@@ -2,7 +2,7 @@
 
 一款可以在浏览器里自由漫步的单人像素校园 RPG。开场在三女神广场，默认操作特别周。按 **J** 打开学园手帐，选择 **出发去宿舍**，就能沿图册 01–07 的顺序开始迎新巡礼。
 
-**V1.5** 已开放 13 张地图和本机自由交谈。可以在栗东寮醒来，去教室上课，放学后和同学合练，周末参加校内赛或约朋友去府中野餐。详见[一周试玩路线](docs/roadmap.md)和 [Agent 交谈指南](docs/agent-integration.md)。
+**V1.6** 已开放 13 张地图。自由交谈时，同学可以约你放学合练、周末野餐，或一起去商店街。接受后，手帐会记下时间和地点，同学也会调整日程来赴约。详见[一周试玩路线](docs/roadmap.md)和 [Agent 交谈指南](docs/agent-integration.md)。
 
 ![三女神广场实机画面](docs/gameplay.png)
 
@@ -19,7 +19,7 @@ pnpm dev
 
 ### 可选的自由交谈
 
-如果同级目录有已配置模型的新版 `umamusume-agent`，运行 `pnpm dev:agent` 会同时启动游戏与 Agent。打开终端打印的地址，默认 [127.0.0.1:4180](http://127.0.0.1:4180/)。用特别周去大厅找无声铃鹿，选择「自由交谈」或按 **T**，输入「去公告栏看看吧」。同学可以回应、转身或走向设施，按 **Esc** 结束。
+如果同级目录有已配置模型的新版 `umamusume-agent`，运行 `pnpm dev:agent` 会同时启动游戏与 Agent。打开终端打印的地址，默认 [127.0.0.1:4180](http://127.0.0.1:4180/)。上午用特别周去大厅找无声铃鹿，按 **T**，问「放学后想一起做点什么？」。也可以点「一起逛街」填入邀约，再按 **Enter** 发送。收到邀约卡后点「接受邀约」，按 **Esc** 结束交谈，再按 **J** 查看安排、等到见面时间或前往约定地点。
 
 发送对白会使用 Agent 配置的模型，可能产生费用。已经部署服务的用户也可以通过本机网关连接，见[配置与试玩](docs/agent-integration.md)。静态站点保留日常对话。
 
@@ -73,7 +73,7 @@ pnpm dev
 
 - [地图数据](src/game/world.ts) 定义坐标、设施占地、双向出口、人物路线和巡礼目标。[寻路](src/game/navigation.ts) 与手动移动共享碰撞网格。
 - [模拟](src/game/simulation.ts) 处理游戏时钟、移动、对话和计时，独立于画面更新。[生活系统](src/game/life.ts) 定义存档、物品、好感和任务。
-- [作息](src/game/schedule.ts)、[约定](src/game/friendship.ts)、[校历](src/game/calendar.ts)和[出游](src/game/outings.ts)管理跨区域、跨日与跨周活动。
+- [作息](src/game/schedule.ts)、[邀约](src/game/invitations.ts)、[合练](src/game/friendship.ts)、[校历](src/game/calendar.ts)和[出游](src/game/outings.ts)管理跨区域、跨日与跨周活动。
 - [地面](src/art/ground.ts)、[场景物件](src/art/scenery.ts)、[镜头与绘制](src/art/view.ts)、[全景导览](src/art/guide.ts) 共同构成地图。场景美术及原始提示词见 [制作记录](docs/scenery.md)。
 - [ChibiWeaver](tools/chibi_weaver/README.md) 包含自有角色工具、技能、测试和示例。运行资源集中在 [content/characters](content/characters)。游戏不依赖项目外的同级仓库。
 
