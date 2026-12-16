@@ -1,104 +1,59 @@
-# umamusume-agent-stage
+# 特雷森学园 · 春日物语
 
-特雷森学院的浏览器端 2D 演出与交互舞台。训练员可以在多张地图间移动，角色能够行走、对话、跟随与留守；同一套舞台既可以响应 [`umamusume-agent`](https://github.com/quantumxiaol/umamusume-agent) 的结构化动作，也可以回放 JSON 短剧。
+一款可以在浏览器里自由漫步的单人像素校园 RPG。开场在三女神广场，默认操作特别周。按 **J** 打开学园手帐，选择 **出发去宿舍**，就能沿图册 01–07 的顺序开始迎新巡礼。
 
-![爱慕织姬在夜间训练场跑步](pngs/av1.png)
+![三女神广场实机画面](docs/gameplay.png)
 
-<p align="center">爱慕织姬 · 夜间训练场运行示例</p>
+## 运行
 
-## 能做什么
+使用 Node.js 24 和 pnpm 11。项目自带地图和 59 套角色图集，无需后端、API 密钥或 Python 即可运行。
 
-- 在明亮学院风的响应式舞台中查看角色，同行角色、画布和对话分区清晰，技术诊断默认收起；
-- 加载 ChibiWeaver base20 角色包，并切换制服/决胜服；
-- 在特雷森学院场景中碰撞行走、A* 寻路、跨 Portal 换图；
-- 让角色接近、跟随、停止跟随、转向、沿训练路线行动并显示对白；
-- 在角色跟随镜头、固定场景镜头和当前地图全图预览间切换，支持小地图与昼夜天气；
-- 查看传送点目的地、独立的世界连接总览，以及逐张地图的出口路线；
-- 连接 Agent 进行单人/多人角色扮演，让 Director 根据对话和实时环境返回舞台动作；
-- 回放 `PerformanceScript`，或兼容带有额外 `stage` 字段的 `umamusume-anime` JSON。
-
-详细实现清单和阶段边界见 [`docs/current-capabilities.md`](docs/current-capabilities.md)。
-
-## 快速启动
-
-需要 Node.js 24 与 pnpm 11，依赖版本已固定在 `pnpm-lock.yaml`。
-
-```bash
-pnpm install
-cp .env.example .env
-```
-
-本地联调时，在 `.env` 中指向正在运行的 `umamusume-agent`：
-
-```text
-UMAMUSUME_AGENT_URL=http://127.0.0.1:1111
-UMAMUSUME_AGENT_API_ACCESS_KEY=与 Agent 后端 API_ACCESS_KEY 相同
-```
-
-启动 Stage：
-
-```bash
+```sh
+pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-打开 `http://127.0.0.1:4173/`。Agent 不可用时，角色与服装切换、地图移动、寻路、Portal、天气、镜头和 JSON 短剧仍可独立测试。
+浏览器打开 [本地游戏](http://127.0.0.1:4173/)。`pnpm check` 会做类型检查、运行测试、构建静态站点。构建结果在 `dist/`，可用 `pnpm preview` 预览。
 
-### 纯前端试玩模式
+## 第一天
 
-GitHub Pages 当前配置为发布 **playground** 版本，不连接 HF Space、不创建 Agent 会话、不请求 LLM，也不注入 Agent 地址或访问 key。仍可行走、换图、让角色过来／跟随／停止跟随、查看世界路线、切换天气镜头，以及播放预置短剧与现成配音。右侧显示玩法与角色操作，不显示聊天输入框。
+1. 点击头顶有对话气泡的同学，自动走近后交谈。每天初次交谈增加好感，还能送一枝粉玫瑰。
+2. 按 **J** 开始巡礼。到达一站后，点击下方的「巡礼」按钮走向下一站。也可以自己过街、穿过林荫道和蓝顶拱廊，绕过喷泉走进钟楼。
+3. 按 **M** 查看全学园。点击地名可跨区步行。「本区详情」会标出你、同学和出口。下方的设施和人物按钮可以直接寻路。
+4. 在大厅左侧桌旁自习，到训练场方格旗旁开始计时。逆时针通过六个计时点，按 **E** 可沿跑道跑到下一段，离开跑道按三倍计时。体能影响冲刺速度，学识减少跑步消耗。
+5. 在商店街购买面包、花或种子，回宿舍区点击菜圃播种。在栗东寮过夜，次日再来收获。手帐记录每日奖励、巡礼进度和六地集章。
 
-本地临时试玩（不会修改 `.env`）：
-
-```bash
-VITE_STAGE_MODE=playground pnpm dev
-```
-
-`VITE_STAGE_MODE` 支持 `playground` / `agent`。未指定时，`pnpm dev` 保持 Agent 联调，生产构建默认纯前端试玩；显式设置 `VITE_STAGE_MODE=agent` 可启用对话模式。该开关在启动／构建时生效，不是网页中的联网开关。
-
-## 操作
-
-| 操作 | 快捷键或入口 |
+| 操作 | 键鼠和触摸 |
 | --- | --- |
-| 移动训练员 | `W A S D` 或方向键 |
-| 显示/隐藏小地图 | `M`，或舞台下方“视野”区域的“小地图”按钮 |
-| 进入/退出当前地图全图预览 | `O`，或“视野”区域的“全图预览”按钮 |
-| 查看世界连接与换图路线 | `G`，或“地点”区域的“校园路线”；`Esc` / `G` 关闭 |
-| 跟随角色/训练员、定镜 | 展开“镜头、活动与场景管理” |
-| 角色过来/跟随/停止跟随 | 左侧同行角色下方的互动按钮 |
-| 昼夜和天气 | 舞台下方“环境”控件 |
+| 步行与奔跑 | WASD 或方向键，按住 Shift 奔跑，也可以点地面 |
+| 互动与确认 | E、空格或点击人物、设施和按钮 |
+| 学园地图、学园手帐 | M、J 或点击左上角地图、底栏红色手帐 |
+| 背包、角色与服装 | B、C 或点击背包进入，支持 29 位学生和训练员 |
+| 快捷栏 | 数字 1–7 或点物品。前三格可直接进食 |
+| 停止寻路、返回、设置 | Esc 或右下角齿轮。设置内可调缩放和声音 |
 
-输入框、选择框或可编辑区域聚焦时，地图移动和镜头快捷键不会抢占键盘输入。退出全图预览后会恢复进入前的跟随或定镜状态；小地图开关会在跨地图后保留。
+游戏暂停在打开面板的时刻。自然跨过午夜或在宿舍睡觉都会进入次日。角色、地点、时间、物品、属性、好感和已完成的任务会保存到当前浏览器同一站点的 localStorage。跑到一半的计时和未完成的移动会在刷新时停止。设置中的「重新开始」需要二次点击确认。
 
-地图里的蓝色（边界）和黄色（图内）传送点会标注“前往哪里”。世界总览显示全部 19 张地图的连接，点选目的地即可查看最少换图路线和每一步的出口位置；它只用于查路，不直接传送或移动角色。总览打开时屏蔽舞台移动按键，关闭后恢复。详见 [`docs/map-coverage.md`](docs/map-coverage.md#传送点与世界导航)。
+## 地图和实现
 
-## Agent 对话与 JSON 短剧
+[校园图册](docs/Tracen_Atlas.pdf) 和 [导览图](docs/Tracen_Map.png) 用作空间关系参考。地图朝上通往主楼，比例和道路宽度经过游戏化处理。宿舍分栋、校外连接和室内站位都带有推定。当前范围为六个可走动区域，商店与宿舍可在门前互动。
 
-在 `agent` 模式，网页从 `.env` 自动连接 Agent，核对 Stage 能力和出演人数上限，并为所选 cast 建立 Stage 会话。每轮提交当前地图的实时状态、留守角色的真实位置和可旅行目的地。支持跨图的后端可以让角色逐图前往其他地点；留守角色也能被“快过来”召回，到场后再接近或跟随训练员。NPC 跨图时训练员可继续移动，离开的角色会从旧 Runtime 退场，可见切换会保留最后一帧避免闪屏。旧后端继续使用同图对话，并会在跨图召回时提示需要升级。对话可主动取消，换图会取消旧轮次；会话失效或动作失败后可按提示重连并重发。协议和动作语义见 [`docs/agent-integration.md`](docs/agent-integration.md)。
+| 地图 | 逻辑格 | 可辨识地标 |
+| --- | --- | --- |
+| `dormitory` | 96×64 | 红蓝屋顶的宿舍群、菜圃 |
+| `academy_gate` | 64×96 | 斑马线、红砖门柱、林荫道，西侧足球场、东侧网球场 |
+| `goddess_plaza` | 80×64 | 蓝顶拱廊、三女神喷泉、钟楼、东侧露天舞台 |
+| `main_lobby` | 64×48 | H0 迎宾处、H1 桌座、H2 导览板、H3 软凳、H4 公告栏、H5 点唱机与贩卖机 |
+| `training_ground` | 160×96 | 椭圆跑道、内圈练习道、看台、起跑旗 |
+| `shopping_street` | 96×48 | 面包屋、花铺、咖啡店 |
 
-“播放星光短剧”会回放 [`content/performances/admire-vega-starlight.anime.json`](content/performances/admire-vega-starlight.anime.json)。原始对白、字幕、音频与立绘字段保持兼容，网页会播放现成 TTS 并按音频实际长度推进字幕；额外的 `stage` 字段负责编排地图、角色行动、镜头和环境。格式见 [`docs/performance-script.md`](docs/performance-script.md)。
+游戏由 Phaser 和 TypeScript 驱动，采用固定正交视角与分层像素画。建筑使用预绘立面。角色按脚底坐标排序，遮住玩家的前景会淡化。同学随早午晚时段轮换，活动路线和对白由本地脚本控制。
 
-演出过程中可以“暂停／继续”或“结束演出”。暂停会同步冻结角色、镜头、音频与段落等待；切到后台标签页时自动暂停，回来后手动继续。结束演出会保留当前已加载的场景位置并恢复自由操作，不回滚整场剧情。
+- [地图数据](src/game/world.ts) 定义坐标、设施占地、双向出口、人物路线和巡礼目标。[寻路](src/game/navigation.ts) 与手动移动共享碰撞网格。
+- [模拟](src/game/simulation.ts) 处理游戏时钟、移动、对话和计时，独立于画面更新。[生活系统](src/game/life.ts) 定义存档、物品、好感和任务。
+- [地面](src/art/ground.ts)、[场景物件](src/art/scenery.ts)、[镜头与绘制](src/art/view.ts)、[全景导览](src/art/guide.ts) 共同构成地图。场景美术及原始提示词见 [制作记录](docs/scenery.md)。
+- [ChibiWeaver](tools/chibi_weaver/README.md) 包含自有角色工具、技能、测试和示例。运行资源集中在 [content/characters](content/characters)。游戏不依赖项目外的同级仓库。
 
-## 文档
+## 声明
 
-- [`docs/current-capabilities.md`](docs/current-capabilities.md)：当前能力、内容覆盖、项目结构和已知边界；
-- [`docs/architecture.md`](docs/architecture.md)：Runtime 权威、数据流、跨地图 Presence 与技术栈；
-- [`docs/agent-integration.md`](docs/agent-integration.md)：Agent Stage API、角色绑定和动作协议；
-- [`docs/performance-script.md`](docs/performance-script.md)：JSON 短剧与 anime 兼容格式；
-- [`docs/content-pipeline.md`](docs/content-pipeline.md)：角色和地图的制作、同步与校验；
-- [`docs/map-coverage.md`](docs/map-coverage.md)：地图覆盖、环境表现和后续打磨顺序；
-- [`docs/deployment.md`](docs/deployment.md)：GitHub Pages 与 HF Space 部署。
-
-## 校验
-
-```bash
-pnpm check
-```
-
-该命令覆盖内容编译、JSON Schema、TypeScript、单元测试和生产构建。
-
-## 版权声明
-
-本项目是非官方、非商业的粉丝工具项目，与 Cygames, Inc. 无关联，也未获得其认可或赞助。《ウマ娘 プリティーダービー》及相关角色、名称和设计的权利归其各自权利人所有。
-
-角色像素素材与特雷森场景扩展由项目作者制作；共享基础 tileset 中使用的 Kenney Roguelike/RPG Pack 为 CC0-1.0，完整来源记录见 [`content/tilesets/tracen-campus/license-manifest.json`](content/tilesets/tracen-campus/license-manifest.json)。
+这是非官方、非商业的粉丝项目，与 Cygames, Inc. 无关联。《ウマ娘 プリティーダービー》相关名称、角色和设计归其各自权利人所有。图册仅作开发参考，不随游戏构建发布。
