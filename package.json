@@ -1,12 +1,13 @@
 {
   "name": "tracen-campus",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.20.0",
   "engines": { "node": ">=24.0.0" },
   "scripts": {
     "dev": "vite",
+    "dev:agent": "node tools/dev-agent.mjs",
     "preview": "vite preview",
     "build": "vite build",
     "typecheck": "tsc --noEmit",

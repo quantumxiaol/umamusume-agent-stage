@@ -1,5 +1,5 @@
 {
-  "include": ["src", "tests", "vite.config.ts"],
+  "include": ["src", "server", "tests", "vite.config.ts"],
   "compilerOptions": {
     "noUnusedLocals": true,
     "noUnusedParameters": true,
