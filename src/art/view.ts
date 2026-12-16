@@ -4,6 +4,7 @@ import { bundle } from "../game/life";
 import { Campus, type Focus } from "../game/simulation";
 import {
   checkpoints,
+  indoors,
   clamp,
   dist,
   names,
@@ -182,6 +183,10 @@ export class View {
       this.hit(site, left, top, w, h);
       if (this.hover === site) glint(c, x, top - 5, 5);
     }
+    if (p.kind === "stairs" || p.kind === "dormRed" || p.kind === "door" || p.kind === "bakery") {
+      const door = g.zone.exits.find((e) => e.x === p.x && e.y === p.y + 1);
+      if (door) this.hit(door, left, top, w, h);
+    }
     if (p.kind === "hall") this.hit(g.zone.exits[0]!, x - 48, y - 86, 96, 103);
   }
 
@@ -201,18 +206,22 @@ export class View {
     }
     const target = g.moving && a.facing === "down" ? 0.54 : 0.675;
     this.high = changed ? 0.675 : this.high + (target - this.high) * Math.min(1, dt * 2);
-    const left = Math.round(
-      clamp(a.pos.x * X - w / 2, Math.min(0, (z.w * X - w) / 2), Math.max(0, z.w * X - w)),
-    );
-    const top = Math.round(clamp(a.pos.y * Y - h * this.high, -110, z.h * Y - h + 100));
+    const left =
+      w > z.w * X
+        ? Math.round((z.w * X - w) / 2)
+        : Math.round(clamp(a.pos.x * X - w / 2, Math.min(0, (z.w * X - w) / 2), Math.max(0, z.w * X - w)));
+    const top =
+      indoors(z.id) && z.id !== "main_lobby" && h > z.h * Y - 68
+        ? Math.round((z.h * Y - h) / 2)
+        : Math.round(clamp(a.pos.y * Y - h * this.high, -110, z.h * Y - h + 100));
     this.camera = point(left, top);
     this.hits = [];
     c.save();
     c.imageSmoothingEnabled = false;
-    box(c, z.id === "main_lobby" ? "#443248" : "#538f50", 0, 0, w, h);
+    box(c, indoors(z.id) ? "#443248" : "#538f50", 0, 0, w, h);
     c.translate(-left, -top);
     c.drawImage(this.ground!, 0, 0);
-    if (z.id !== "main_lobby")
+    if (!indoors(z.id))
       for (let i = -1; i <= Math.ceil(w / 100); i++) {
         const x = (Math.floor(left / 100) + i) * 100;
         if (top < 75) c.drawImage(this.props.tree, x, -149);
@@ -241,14 +250,15 @@ export class View {
     }
     drawThrough(Infinity);
     this.lighting(c, z, a.minute);
-    if (z.id !== "main_lobby") this.petals(c, left, top);
+    if (!indoors(z.id)) this.petals(c, left, top);
     for (const e of z.exits) {
       const x = e.x * X,
         y = e.y * Y;
       const label = names[e.to];
       const near = dist(e, a.pos) < 12;
       if (near && dist(e, a.pos) > 2.25) {
-        const y0 = y + (e.face === "up" ? -58 : e.face === "down" ? 20 : -30) + bob(this.time);
+        const y0 =
+          y + (e.face === "up" ? -58 : e.face === "down" ? (indoors(z.id) ? -4 : 20) : -30) + bob(this.time);
         box(c, "#502f2cdd", x - 38, y0 - 9, 76, 19);
         c.font = "bold 11px sans-serif";
         c.textAlign = "center";
@@ -312,14 +322,7 @@ export class View {
     const dusk = clamp((minute - 990) / 150, 0, 1);
     if (!dusk) return;
     box(c, "rgba(255,124,48," + Math.sin(dusk * Math.PI) * 0.24 + ")", x, y, this.width, this.height);
-    box(
-      c,
-      "rgba(24,28,82," + dusk * (z.id === "main_lobby" ? 0.26 : 0.62) + ")",
-      x,
-      y,
-      this.width,
-      this.height,
-    );
+    box(c, "rgba(24,28,82," + dusk * (indoors(z.id) ? 0.26 : 0.62) + ")", x, y, this.width, this.height);
     for (const p of z.props)
       if (p.kind === "lamp" || p.kind === "jukebox" || p.kind === "hall" || p.kind === "vendor") {
         const px = p.x * X,

@@ -4,6 +4,9 @@ import type { buildScenery } from "./scenery";
 
 type Pictures = ReturnType<typeof buildScenery>;
 const regions: Record<Place, Point> = {
+  bedroom: { x: 124, y: 480 },
+  classroom: { x: 124, y: 177 },
+  corridor: { x: 124, y: 224 },
   dormitory: { x: 328, y: 480 },
   academy_gate: { x: 328, y: 375 },
   goddess_plaza: { x: 328, y: 267 },

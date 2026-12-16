@@ -11,6 +11,7 @@ export const sheets = [
   "details",
   "stand",
   "arcade",
+  "furniture",
 ] as const;
 type Source = (key: string) => HTMLImageElement;
 
@@ -31,6 +32,13 @@ export function buildScenery(image: Source) {
     return c.canvas;
   }
   const result: Record<Kind, HTMLCanvasElement> = {
+    bed: sprite("furniture", 95, 114, 56, 10, 342, 409),
+    wardrobe: sprite("furniture", 82, 112, 472, 0, 303, 413),
+    desk: sprite("furniture", 98, 86, 841, 18, 393, 391),
+    chalkboard: sprite("furniture", 168, 113, 3, 451, 439, 347),
+    pupil: sprite("furniture", 52, 54, 476, 455, 305, 369),
+    window: sprite("furniture", 102, 111, 844, 418, 403, 409),
+    door: door(),
     tree: sprite("trees", 162, 154, 0, 0, 615, 568),
     cherry: sprite("trees", 187, 164, 619, 0, 635, 572),
     linden: sprite("trees", 116, 174, 66, 576, 448, 645),
@@ -69,6 +77,21 @@ export function buildScenery(image: Source) {
   return result;
 }
 
+function door() {
+  const c = paper(84, 114);
+  box(c, "#5e3530", 0, 0, 84, 114);
+  box(c, "#a85c35", 3, 3, 78, 111);
+  for (const x of [7, 43]) {
+    box(c, "#743831", x, 7, 34, 106);
+    box(c, "#c9814d", x + 2, 9, 30, 102);
+    box(c, "#ffe8b4", x + 5, 13, 24, 44);
+    for (const y of [16, 36]) box(c, "#a6d9db", x + 7, y, 20, 17);
+    box(c, "#955132", x + 5, 66, 24, 38);
+    box(c, "#e29a59", x + 7, 68, 20, 33);
+    box(c, "#ffeb93", x + 14, 60, 6, 5);
+  }
+  return c.canvas;
+}
 function net(goal: boolean) {
   const w = X * (goal ? 5 : 7),
     h = goal ? 53 : 24;

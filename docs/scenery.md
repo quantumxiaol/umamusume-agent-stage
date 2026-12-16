@@ -1,6 +1,6 @@
 # 场景素材制作记录
 
-使用内置 ImageGen 生成以下十张透明图集，使用 WebP 编码打包。英文原提示词与游戏中使用的文件一一对应。图册提供空间关系和场景元素，游戏运行时按图集坐标和遮挡关系组合物件。角色图集来自项目原有素材，未在这次重构中重绘。
+使用内置 ImageGen 生成以下十一张透明图集，使用 WebP 编码打包。英文原提示词与游戏中使用的文件一一对应。图册提供空间关系和场景元素，游戏运行时按图集坐标和遮挡关系组合物件。角色图集来自项目原有素材，未在这次重构中重绘。
 
 游戏图集切片见 [scenery.ts](../src/art/scenery.ts)。背景铺装、球场、跑道、动态水光、影子和花瓣由 TypeScript 绘制。图集中的非角色美术是对校园主题的原创演绎。
 
@@ -64,3 +64,10 @@ All six full sprites visible. No floors, no text, no people, no frames, no visib
 ## [stand.webp](../content/scenery/stand.webp)
 
 Use case: stylized-concept. Design one complete isolated small campus stadium grandstand sprite for a gorgeous Japanese high school sports pixel RPG. Very wide landscape canvas ratio 3:1. One object. A continuous compact single tier open air grandstand for spectators at a school's running track. Precisely straight-on frontal elevation orthographic view from above, looking down on rows of little pale turquoise blue stadium seats with white concrete stair aisles, between steel supporting poles. A broad overhanging dark teal blue metal roof with slender steel truss frame sheltering the back rows. Several festive small blue and gold triangular pennants hanging loosely from a cord under the eaves. Railings, steps, a few planters of greenery at the base. Bright sunlight with lavender cool shadows. Rich polished detail, clearly visible square pixel clusters like authentic handcrafted 16-bit pixel art, clear and charming like a premium farming simulator RPG. Completely horizontal base, not diagonal. Entire object centered with margin all around. Transparent background, alpha cutout all around. No floor, no grass, no surrounding scenery, no exterior shadows, no people, no text or characters.
+
+## [furniture.webp](../content/scenery/furniture.webp)
+
+Use case: stylized-concept. Create an original, gorgeous pixel art SPRITE SHEET of exactly NINE isolated detailed game objects for a cozy Japanese academy life 2D RPG. Transparent canvas, square image, strict 3 columns and 3 rows grid of equal square cells. Each object centered, fully visible in its own cell, fit to cell width with clear empty transparent margins on every side. Orthographic straight-on front-facing, perfectly horizontal bases, slight elevated top-down view so tops are visible like classic 16-bit JRPG furniture. No isometric angles. Crisp visible pixel clusters, fine dark warm outlines, intricate detail, luminous highlights, lush warm spring sunlight, varnished honey wood, teal, cherry, cream and gold palette. No grid lines, no characters, no background, no floor, no type or letters, no labels, no watermark.
+ROW 1, left: a cozy single wooden bed, pillow at the top, fluffy white pillow, coral pink quilt with gold diamond pattern and white lace, carved footboard. Center: elegant tall double door mahogany wardrobe with golden pulls and carved panels. Right: wooden writing bureau with open book, quill, green glass desk lamp and a few colorful books.
+ROW 2, left: a long dark green school chalkboard in carved wood frame, white chalk drawing of an athletics oval and arrows, eraser and chalk on ledge. Center: single Japanese school desk with wooden chair on near side, metal legs, open notebook. Right: a tall white framed multi pane window with blue sky and green foliage through it, curtains parted on each side, tiny pot of flowers on sill.
+ROW 3, left: bakery display case, glass and wood counter filled with golden breads and croissants. Center: ornate copper arched brick bread oven with small amber fire and loaves. Right: a wide symmetrical Japanese suburban train station entrance building, cream walls with stone trim, turquoise copper gabled roof, round clock above a wide open entrance, ticket gates, long platform awning.

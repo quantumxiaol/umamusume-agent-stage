@@ -1,7 +1,15 @@
 export type Point = { x: number; y: number };
 export type Facing = "left" | "right" | "up" | "down";
 export type Place =
-  "academy_gate" | "goddess_plaza" | "main_lobby" | "training_ground" | "dormitory" | "shopping_street";
+  | "academy_gate"
+  | "goddess_plaza"
+  | "main_lobby"
+  | "training_ground"
+  | "dormitory"
+  | "shopping_street"
+  | "bedroom"
+  | "corridor"
+  | "classroom";
 export const names: Record<Place, string> = {
   academy_gate: "学园正门",
   goddess_plaza: "三女神广场",
@@ -9,8 +17,20 @@ export const names: Record<Place, string> = {
   training_ground: "训练场",
   dormitory: "学生宿舍",
   shopping_street: "府中商店街",
+  bedroom: "栗东寮寝室",
+  corridor: "二楼走廊",
+  classroom: "战术教室",
 };
 export const places = Object.keys(names) as Place[];
+export const stamps: Place[] = [
+  "academy_gate",
+  "goddess_plaza",
+  "main_lobby",
+  "training_ground",
+  "dormitory",
+  "shopping_street",
+];
+export const indoors = (id: Place) => ["bedroom", "corridor", "classroom", "main_lobby"].includes(id);
 export const point = (x: number, y: number): Point => ({ x, y });
 export const dist = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y);
 export const round = (p: Point) => point(Math.round(p.x), Math.round(p.y));
@@ -50,7 +70,14 @@ export type Kind =
   | "stairs"
   | "flag"
   | "plot"
-  | "stage";
+  | "stage"
+  | "bed"
+  | "wardrobe"
+  | "desk"
+  | "chalkboard"
+  | "pupil"
+  | "window"
+  | "door";
 export type EventId =
   | "wish"
   | "rest"
@@ -67,7 +94,9 @@ export type EventId =
   | "garden"
   | "coffee"
   | "outfit"
-  | "show";
+  | "show"
+  | "journal"
+  | "lesson";
 export interface Prop extends Point {
   kind: Kind;
   width: number;
@@ -281,6 +310,7 @@ function lobby() {
   site("drink", "H5 · 自动贩卖机", prop("vendor", 49, 26, 2));
   prop("bench", 47, 30, 3);
   exit("goddess_plaza", 32, 38, "down", 2);
+  exit("corridor", 22, 20, "up", 1.4);
   walk(27, 23, 21, 26);
   walk(37, 26, 42, 28);
   walk(35, 19, 30, 20);
@@ -361,7 +391,8 @@ function dorms() {
     for (const dx of [13, 34]) {
       for (const y of [24, 56]) {
         const building = prop(side < 0 ? "dormRed" : "dormBlue", x(dx), y, 17, 12);
-        if (y === 24)
+        if (y === 24 && x(dx) === 35) exit("bedroom", 35, 25, "up", 1.5);
+        else if (y === 24)
           site(
             side < 0 ? "sleep" : "outfit",
             side < 0 ? "栗东寮 · 休息过夜" : "美浦寮 · 更衣室",
@@ -418,6 +449,59 @@ function shops() {
   return z;
 }
 
+// Interior layouts are gameplay interpretations. All share the same window and wall baseline.
+function room(id: Place, w: number, h: number, start: Point) {
+  const kit = layout(id, w, h, start);
+  kit.block(0, 0, w, 12);
+  kit.block(0, h - 5, w, 5);
+  kit.block(0, 0, 5, h);
+  kit.block(w - 5, 0, 5, h);
+  return kit;
+}
+
+function bedroom() {
+  const { z, prop, site, exit } = room("bedroom", 34, 32, point(17, 21));
+  exit("dormitory", 17, 26, "down", 1.5);
+  prop("window", 12, 11, 4, 0);
+  prop("window", 22, 11, 4, 0);
+  prop("plant", 6, 13);
+  prop("plant", 27, 14);
+  site("sleep", "床铺 · 睡到早晨", prop("bed", 9, 18, 4, 6), 2.8);
+  site("outfit", "衣柜 · 更衣", prop("wardrobe", 25, 14, 3, 2));
+  site("journal", "书桌 · 今日安排", prop("desk", 17, 14, 4, 2), 2.6);
+  prop("shelf", 7, 25, 4, 2);
+  prop("sofa", 25, 20, 3);
+  prop("table", 25, 24, 3, 2);
+  prop("plant", 27, 25);
+  return z;
+}
+
+function corridor() {
+  const { z, prop, exit, site } = room("corridor", 44, 27, point(22, 17));
+  exit("main_lobby", 10, 21, "down", 1.5);
+  exit("classroom", 31, 12, "up", 1);
+  prop("door", 31, 11, 3, 0);
+  for (const x of [9, 15, 21, 26, 36]) prop("window", x, 11, 4, 0);
+  site("rest", "走廊长椅", prop("bench", 14, 13, 3));
+  site("news", "周计划", prop("board", 23, 13, 3));
+  for (const x of [6, 17, 28, 34, 37]) prop("plant", x, 13);
+  return z;
+}
+
+function classroom() {
+  const { z, prop, exit, site } = room("classroom", 38, 36, point(19, 24));
+  exit("corridor", 19, 30, "down", 1.5);
+  for (const x of [9, 28]) prop("window", x, 11, 4, 0);
+  site("lesson", "黑板 · 参加上午课", prop("chalkboard", 19, 11, 7, 0), 3);
+  prop("shelf", 6, 14, 4, 2);
+  prop("plant", 31, 14);
+  prop("plant", 6, 28);
+  prop("plant", 31, 28);
+  for (const y of [17, 22, 27])
+    for (const x of [10, 15, 23, 28]) site("lesson", "课桌 · 听课", prop("pupil", x, y, 2, 2));
+  return z;
+}
+
 export const world: Record<Place, Zone> = {
   academy_gate: avenue(),
   goddess_plaza: plaza(),
@@ -425,4 +509,7 @@ export const world: Record<Place, Zone> = {
   training_ground: track(),
   dormitory: dorms(),
   shopping_street: shops(),
+  bedroom: bedroom(),
+  corridor: corridor(),
+  classroom: classroom(),
 };

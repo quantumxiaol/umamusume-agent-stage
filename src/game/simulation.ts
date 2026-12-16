@@ -23,6 +23,7 @@ import {
   lane,
   names,
   places,
+  stamps,
   point,
   round,
   tour,
@@ -95,6 +96,9 @@ const replies: Record<string, string> = {
   "special-week": "早上吃过的胡萝卜面包真的好香！要是把家乡寄来的胡萝卜也种下去就好了。",
 };
 const smalltalk: Record<Place, string> = {
+  bedroom: "明天也一起去上课吧。",
+  corridor: "教室在靠窗的那一头。",
+  classroom: "最后一个弯道，什么时候开始加速好呢？",
   goddess_plaza: "在喷泉旁边站一会儿吧。水花溅到手背上，凉丝丝的。",
   academy_gate: "穿过两排树往北走，就能看见蓝顶拱廊。南边过了斑马线就是宿舍。",
   dormitory: "菜圃里的胡萝卜发芽了！明天早上来看看，说不定能收一大篮。",
@@ -328,11 +332,12 @@ export class Campus {
     this.populate();
     const oldCount = this.a.visited.length;
     visit(this.a, e.to);
+    const count = stamps.filter((p) => this.a.visited.includes(p)).length;
     const stamp =
-      this.a.visited.length > oldCount
-        ? this.a.visited.length === places.length
+      this.a.visited.length > oldCount && stamps.includes(e.to)
+        ? count === stamps.length
           ? "全地点集章完成 · 金币 +300"
-          : "新地点 · 集章 " + this.a.visited.length + "/6"
+          : "新地点 · 集章 " + count + "/" + stamps.length
         : names[e.to];
     this.toast(stamp);
     this.save();
@@ -554,6 +559,28 @@ export class Campus {
         ],
       });
     switch (target.event) {
+      case "journal":
+        return this.open("journal");
+      case "lesson": {
+        if (a.done.includes("lesson")) return this.finish("今天的课已结束，明早再来吧。");
+        if (a.minute >= 720) return this.finish("上午课已结束，明天中午前来上课吧。");
+        if (a.stamina < 10) return this.finish("听课需要 10 点体力。");
+        return dialog("《弯道与节奏》 · 听课至中午，体力 −10，学识 +2。", "开始听课", () => {
+          a.done.push("lesson");
+          a.knowledge += 2;
+          a.stamina -= 10;
+          a.minute = 720;
+          this.populate();
+          this.open({
+            title: "午休铃声",
+            body: "弯道保持节奏，出弯再加速。学识 +2。趁午休去大厅找人约一场合练吧。",
+            actions: [
+              { label: "去大厅", run: () => this.travel("main_lobby", point(22, 29)) },
+              { label: "留在教室", run: close },
+            ],
+          });
+        });
+      }
       case "wish": {
         if (a.done.includes("wish")) return this.finish("水面映着蓝天。明天再来许愿吧。");
         return dialog("水花在阳光下闪闪发亮。今天想许个什么愿望？", "许愿", () => {

@@ -2,7 +2,7 @@ import { activePlan, inviting } from "../game/friendship";
 import { scheduled, studentAt, meetStart, meetEnd, meeting } from "../game/schedule";
 import { bundle, clock, items, roster, tasks, type Item } from "../game/life";
 import { Campus, labelOf, type Page, type PopUp } from "../game/simulation";
-import { names, places, tour, type Place } from "../game/world";
+import { names, places, stamps, tour, type Place } from "../game/world";
 import { regionAt } from "../art/guide";
 import type { View } from "../art/view";
 import { route } from "../game/navigation";
@@ -351,7 +351,8 @@ export class Hud {
             .join("") +
           "</div>" +
           '<h2>附近的同学</h2><div class="sites">' +
-          g.walkers.map((w) => button("find/" + w.id, roster[w.id]!)).join("") +
+          (g.walkers.map((w) => button("find/" + w.id, roster[w.id]!)).join("") ||
+            "<small>此刻四周很安静。</small>") +
           "</div>"
         );
       }
@@ -400,7 +401,7 @@ export class Hud {
                 a.tourStep < 0 ? "出发去宿舍" : "继续前往" + tour[a.tourStep]!.label,
                 "primary",
               )) +
-          "</div>" +
+          `</div><h2>今日课程</h2><div class="tasks">${button("go/classroom", a.done.includes("lesson") ? "✓ 上午课已完成" : a.minute < 720 ? "战术教室 · 中午前听课" : "明早开课 · 查看教室")}${button("go/bedroom", "返回寝室")}</div>` +
           this.appointment() +
           '<h2>今日安排</h2><div class="tasks">' +
           tasks
@@ -417,11 +418,24 @@ export class Hud {
             )
             .join("") +
           "</div><h2>校园集章　" +
+          a.visited.filter((p) => stamps.includes(p)).length +
+          " / " +
+          stamps.length +
+          "</h2><p>" +
+          a.visited
+            .filter((p) => stamps.includes(p))
+            .map((id) => names[id])
+            .join(" · ") +
+          "</p><p>探索足迹 · " +
           a.visited.length +
-          " / 6</h2><p>" +
-          a.visited.map((id) => names[id]).join(" · ") +
+          " / " +
+          places.length +
           "</p><footer>" +
-          button("map", a.visited.length === 6 ? "已领取 300 金" : "走遍校园可得 300 金", "primary") +
+          button(
+            "map",
+            stamps.every((p) => a.visited.includes(p)) ? "已领取 300 金" : "走遍校园可得 300 金",
+            "primary",
+          ) +
           "</footer>"
         );
       case "wardrobe":

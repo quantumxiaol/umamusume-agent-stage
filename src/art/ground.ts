@@ -1,4 +1,4 @@
-import { type Zone } from "../game/world";
+import { indoors, type Zone } from "../game/world";
 
 export const X = 24,
   Y = 14;
@@ -281,6 +281,11 @@ export function floor(z: Zone) {
       }
       break;
     }
+    case "bedroom":
+    case "corridor":
+    case "classroom":
+      woodRoom(c, z);
+      break;
     case "main_lobby": {
       rect("#443248", 0, 0, 64, 48);
       rect(c.createPattern(pavers(false, true), "repeat")!, 10, 10, 44, 30);
@@ -346,7 +351,7 @@ export function floor(z: Zone) {
       oval(c, "#53305633", x + 4, y + 2, p.width * X * 0.55, 6);
     }
   }
-  if (z.id !== "main_lobby")
+  if (!indoors(z.id))
     for (let i = 0; i < z.w * z.h * 0.3; i++) {
       const x = rnd() * c.canvas.width,
         y = rnd() * c.canvas.height;
@@ -355,4 +360,73 @@ export function floor(z: Zone) {
       if (rnd() < 0.45) box(c, "#fff4ed", x + 1, y - 2, 2, 1);
     }
   return c.canvas;
+}
+
+// The cutaway walls and thresholds use the same boundaries as room() in the world model.
+function woodRoom(c: Brush, z: Zone) {
+  const rnd = random(81);
+  const x = 4.5 * X,
+    y = 11.5 * Y,
+    w = (z.w - 10) * X,
+    h = (z.h - 17) * Y;
+  box(c, "#443248", 0, 0, c.canvas.width, c.canvas.height);
+  box(c, "#301e34", x - 14, y - 142, w + 28, h + 166);
+  box(c, "#bd6843", x - 10, y - 140, w + 20, h + 154);
+  box(c, "#ffeab1", x - 7, y - 137, w + 14, h + 145);
+  box(c, "#a86744", x, y, w, h);
+  c.save();
+  c.beginPath();
+  c.rect(x, y, w, h);
+  c.clip();
+  for (let j = 0; j < h; j += 14)
+    for (let i = -(j % 84); i < w; i += 112) {
+      const col = ["#d29159", "#dda260", "#e7af70", "#e3a763", "#f1ba79"][Math.floor(rnd() * 5)]!;
+      box(c, col, x + i, y + j, 111, 13);
+      box(c, "#fff1b879", x + i + 1, y + j, 110, 1);
+      for (let t = 0; t < 7; t++)
+        box(c, "#a0523326", x + i + 4 + rnd() * 82, y + j + 2 + rnd() * 9, rnd() * 22, 1);
+    }
+  if (z.id !== "classroom") {
+    const runner = z.id === "corridor",
+      dx = runner ? 0 : 132,
+      dy = runner ? 42 : 62;
+    for (const [b, color] of [
+      [0, "#844348"],
+      [3, "#fcd489"],
+      [6, "#c75051"],
+      [10, "#ffcf81"],
+      [12, "#a63f46"],
+    ] as const)
+      box(c, color, x + dx + b, y + dy + b, w - dx * 2 - b * 2, h - dy * 2 - b * 2);
+    for (let i = dx + 24; i < w - dx - 14; i += 23)
+      for (const j of [dy + 18, h - dy - 18]) {
+        box(c, "#ffd686", x + i - 3, y + j, 7, 1);
+        box(c, "#ffd686", x + i, y + j - 3, 1, 7);
+      }
+  }
+  for (const p of z.props)
+    if (p.kind === "window") {
+      for (let j = 0; j < 105; j++)
+        for (const dx of [-42, 2]) box(c, "#fffed735", p.x * X + dx - j * 0.48, y + j, 40, 1);
+    }
+  c.restore();
+  for (let i = 0; i < w; i += 12) {
+    box(c, "#efcd98", x + i, y - 131, 12, 131);
+    box(c, z.id === "bedroom" ? "#ffe7b8" : "#ffedc6", x + i, y - 131, 10, 131);
+  }
+  for (let i = 0; i < w; i += 24) {
+    box(c, "#7e493a", x + i, y - 34, 24, 34);
+    box(c, "#bd7952", x + i + 2, y - 31, 20, 26);
+    box(c, "#a56244", x + i + 4, y - 29, 16, 22);
+  }
+  for (const j of [-131, -36, -4, h]) {
+    box(c, "#7c4434", x, y + j, w, 6);
+    box(c, "#dc9251", x, y + j, w, 3);
+    box(c, "#ffe8a4", x, y + j, w, 1);
+  }
+  for (const e of z.exits)
+    if (e.face === "down") {
+      box(c, "#6a3934", e.x * X - 48, y + h, 96, 14);
+      for (let d = 0; d < 4; d++) box(c, "#d38d52", e.x * X - 44, y + h + d * 4, 88, 2);
+    }
 }

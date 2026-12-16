@@ -1,6 +1,6 @@
 import { remember, validSocial, type DatePlan, type Memory } from "./friendship";
 import students from "./students.json";
-import { clamp, places, tour, world, type Facing, type Place, type Point } from "./world";
+import { clamp, places, stamps, tour, world, type Facing, type Place, type Point } from "./world";
 import { free, isExit } from "./navigation";
 
 export const roster: Record<string, string> = { ...students, trainer: "训练员" };
@@ -125,15 +125,15 @@ export function sleep(a: Progress) {
   a.minute = 420;
   a.stamina = 100;
   a.done = [];
-  a.place = "dormitory";
+  a.place = "bedroom";
   a.facing = "down";
-  a.pos = { x: 35, y: 26 };
+  a.pos = { x: 11, y: 19 };
   visit(a, a.place);
 }
 export function visit(a: Progress, place: Place) {
   if (!a.visited.includes(place)) {
     a.visited.push(place);
-    if (a.visited.length === places.length) a.coins += 300;
+    if (stamps.includes(place) && stamps.every((p) => a.visited.includes(p))) a.coins += 300;
   }
 }
 
