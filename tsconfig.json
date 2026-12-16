@@ -1,5 +1,8 @@
 {
+  "include": ["src", "tests", "vite.config.ts"],
   "compilerOptions": {
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "target": "ES2023",
     "useDefineForClassFields": true,
     "module": "ESNext",

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#4e883e" />
+    <title>特雷森学园 · 春日物语</title>
+  </head>
+  <body>
+    <main id="game" aria-label="特雷森学园 · 春日物语"></main>
+    <div id="hud" hidden>
+      <button id="location" class="plate" data-do="map" title="打开学园地图 (M)">
+        <span class="icon map"></span><span id="where"></span><kbd>M</kbd>
+      </button>
+      <section id="status">
+        <div class="plate date">
+          <span id="weather" class="icon sun"></span>
+          <div>
+            <div id="day"></div>
+            <time></time>
+          </div>
+        </div>
+        <div class="plate coins"><span class="icon coin"></span><span id="coins"></span></div>
+      </section>
+      <div id="stamina" class="plate">
+        <span class="icon heart"></span>
+        <div class="bar"><div></div></div>
+      </div>
+      <div id="action"></div>
+      <aside id="notice" role="status" hidden></aside>
+      <nav id="belt" class="plate" aria-label="快捷栏"></nav>
+      <button id="gear" class="plate" data-do="options" title="操作与设置 (Esc)" aria-label="操作与设置">
+        <span class="icon gear"></span>
+      </button>
+    </div>
+    <div id="overlay" hidden></div>
+    <div id="loading">特雷森学园<small>正在准备春日校园…</small></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,4 +1,4 @@
-name: Deploy Stage to GitHub Pages
+name: Deploy Tracen Campus to GitHub Pages
 
 on:
   push:
@@ -28,12 +28,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
-        env:
-          # Public demo: no HF requests and no Agent credentials in browser assets.
-          VITE_STAGE_MODE: playground
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: apps/web/dist
+          path: dist
 
   deploy:
     environment:
