@@ -99,6 +99,13 @@ class Academy extends Phaser.Scene {
     window.addEventListener(
       "keydown",
       (e) => {
+        if (this.hud.talk.active) {
+          if (!e.isComposing && e.key === "Escape") {
+            e.preventDefault();
+            this.hud.talk.close();
+          }
+          return;
+        }
         if (e.metaKey || e.ctrlKey || e.altKey) return;
         if (e.target instanceof HTMLButtonElement && ["Enter", " "].includes(e.key)) return;
         const key = e.key.toLowerCase();
@@ -112,7 +119,10 @@ class Academy extends Phaser.Scene {
     );
     window.addEventListener("keyup", (e) => this.keys.delete(e.key.toLowerCase()), { signal });
     window.addEventListener("blur", () => this.keys.clear(), { signal });
-    window.addEventListener("pagehide", () => g.save(), { signal });
+    window.addEventListener("pagehide", () => {
+      this.hud.talk.close(false);
+      g.save();
+    }, { signal });
     document.addEventListener(
       "visibilitychange",
       () => {
@@ -120,7 +130,10 @@ class Academy extends Phaser.Scene {
       },
       { signal },
     );
-    this.events.once("shutdown", () => this.eventsAbort.abort());
+    this.events.once("shutdown", () => {
+      this.hud.talk.close(false);
+      this.eventsAbort.abort();
+    });
   }
   override update(_now: number, ms: number) {
     if (this.failed) return;
@@ -128,6 +141,7 @@ class Academy extends Phaser.Scene {
     if (g.page) this.keys.clear();
     const held = (a: string, b: string) => Number(this.keys.has(a) || this.keys.has(b));
     const dt = Math.min(ms / 1000, 0.06);
+    this.hud.talk.tick(dt);
     g.tick(
       dt,
       held("d", "arrowright") - held("a", "arrowleft"),

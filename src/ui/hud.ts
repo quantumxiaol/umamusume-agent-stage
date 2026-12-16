@@ -7,6 +7,7 @@ import { names, places, stamps, tour, world, type Place } from "../game/world";
 import { regionAt } from "../art/guide";
 import type { View } from "../art/view";
 import { free, route } from "../game/navigation";
+import { TalkPanel } from "./conversation";
 
 const get = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const icon = (i: string) => '<span class="icon ' + i + '"></span>';
@@ -28,6 +29,7 @@ const titles: Record<Page, string> = {
 const dayName = (n: number) => "春 " + n + " 日　周" + "一二三四五六日"[(n - 1) % 7];
 
 export class Hud {
+  readonly talk: TalkPanel;
   private overlay = get("#overlay");
   private ui = get("#hud");
   private oldRevision = -1;
@@ -52,6 +54,7 @@ export class Hud {
     private g: Campus,
     private view: View,
   ) {
+    this.talk = new TalkPanel(g, this.overlay);
     get("#loading").hidden = true;
     this.ui.hidden = false;
     this.ui.addEventListener("click", (e) => this.click(e));
@@ -63,7 +66,7 @@ export class Hud {
       b.blur();
       this.run(b.dataset.do);
     }
-    if (e.target === this.overlay) this.g.open(null);
+    if (e.target === this.overlay && !this.talk.active) this.g.open(null);
   }
   private run(op: string) {
     const g = this.g;
@@ -126,6 +129,10 @@ export class Hud {
       case "choice":
         if (g.page && typeof g.page !== "string") g.page.actions[Number(value)]?.run();
         break;
+      case "talk":
+        if (g.page && typeof g.page !== "string" && g.page.contact)
+          this.talk.open(g.page, portrait(g.page.contact.id, g.a.place === "training_ground"));
+        break;
       case "slot":
         this.slot(Number(value));
         break;
@@ -166,6 +173,10 @@ export class Hud {
   }
   key(key: string) {
     const g = this.g;
+    if (this.talk.active) {
+      if (key === "escape") this.talk.close();
+      return;
+    }
     const shortcut: Record<string, Page> = {
       m: "map",
       b: "bag",
@@ -178,6 +189,7 @@ export class Hud {
       return;
     }
     if (g.page && typeof g.page !== "string") {
+      if (key === "t" && this.overlay.querySelector('[data-do="talk"]')) this.run("talk");
       if (["enter", "e", " "].includes(key)) this.run("choice/0");
       if (/^[1-9]$/.test(key)) this.run("choice/" + (Number(key) - 1));
       return;
@@ -288,6 +300,7 @@ export class Hud {
     if (pg === "map") this.drawMap();
   }
   private dialogue(p: PopUp) {
+    const enabled = p.contact && ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname);
     return (
       '<div class="talk">' +
       (p.portrait
@@ -295,7 +308,9 @@ export class Hud {
         : "") +
       "<p>" +
       p.body +
-      "</p></div><footer>" +
+      "</p></div>" +
+      (enabled ? button("talk", "<span>•••</span> 自由交谈 <kbd>T</kbd>", "open-talk") : "") +
+      "<footer>" +
       p.actions.map((action, i) => button("choice/" + i, action.label, i === 0 ? "primary" : "")).join("") +
       "</footer>"
     );

@@ -114,7 +114,7 @@ export class View {
     } else {
       const actor = p as Campus["walkers"][number];
       this.hit(actor, x - 19, y - 77, 38, 82);
-      if (
+      if (g.stageFocus ? actor === g.stageFocus :
         inviting(g.a, id) ||
         activePlan(g.a)?.id === id ||
         this.hover === actor ||
@@ -207,16 +207,17 @@ export class View {
       this.sorted = z.props.slice().sort((a, b) => a.y - b.y);
       this.hover = undefined;
     }
-    const target = z.id === "riverbank" ? 0.42 : g.moving && a.facing === "down" ? 0.54 : 0.675;
+    const focus = g.stageFocus ?? a.pos;
+    const target = g.stageFocus ? 0.39 : z.id === "riverbank" ? 0.42 : g.moving && a.facing === "down" ? 0.54 : 0.675;
     this.high = changed ? target : this.high + (target - this.high) * Math.min(1, dt * 2);
     const left =
       w > z.w * X
         ? Math.round((z.w * X - w) / 2)
-        : Math.round(clamp(a.pos.x * X - w / 2, Math.min(0, (z.w * X - w) / 2), Math.max(0, z.w * X - w)));
+        : Math.round(clamp(focus.x * X - w / 2, Math.min(0, (z.w * X - w) / 2), Math.max(0, z.w * X - w)));
     const top =
       indoors(z.id) && z.id !== "main_lobby" && h > z.h * Y - 68
         ? Math.round((z.h * Y - h) / 2)
-        : Math.round(clamp(a.pos.y * Y - h * this.high, -110, z.h * Y - h + 100));
+        : Math.round(clamp(focus.y * Y - h * this.high, -110, z.h * Y - h + 100));
     this.camera = point(left, top);
     this.hits = [];
     c.save();
@@ -243,7 +244,7 @@ export class View {
         p: walker,
         id: walker.id,
         face: walker.facing,
-        moving: walker.moving,
+        moving: walker.moving && (!g.stageFocus || g.stageFocus === walker),
       })),
       { p: a.pos, id: a.player, face: a.facing, moving: g.moving },
     ].sort((a, b) => a.p.y - b.p.y);

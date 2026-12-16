@@ -1,0 +1,146 @@
+import { browserTransport } from "../agent/client";
+import { Conversation } from "../agent/conversation";
+import { roster } from "../game/life";
+import type { Campus, PopUp } from "../game/simulation";
+
+// Reuse the original popup underneath. Returning must never award another greeting.
+export class TalkPanel {
+  private chat: Conversation;
+  private lastSecond = 0;
+  private render: () => void = () => {};
+  constructor(private g: Campus, private overlay: HTMLElement) {
+    this.chat = new Conversation(g, browserTransport());
+    this.chat.onChange = () => this.render();
+  }
+  get active() { return this.chat.active; }
+  tick(dt: number) {
+    this.chat.tick(dt);
+    if (this.active && this.chat.cooldown !== this.lastSecond) this.render();
+  }
+  close(back = true) {
+    if (!this.active) return;
+    const page = back && this.chat.nearby ? this.g.page : null;
+    this.chat.close();
+    this.g.open(page);
+  }
+  open(page: PopUp, portrait: string) {
+    const w = page.contact;
+    if (!w || !this.g.walkers.includes(w) || this.g.lap || this.active) return;
+    const chat = this.chat;
+    const host = this.overlay;
+    host.classList.add("chatting");
+    // All user and model text goes through textContent or value, never markup.
+    host.innerHTML = `
+      <section role="dialog" aria-modal="true" aria-label="自由交谈" class="plate window stage">
+        <div class="stage-who">${portrait}<strong></strong></div>
+        <div class="stage-main">
+          <header>
+            <h1>自由交谈</h1>
+            <span class="stage-status" role="status"></span>
+            <button class="recent" aria-expanded="false" aria-controls="recent-talk">回看</button>
+            <button class="close" aria-label="结束交谈" title="返回 (Esc)">×</button>
+          </header>
+          <div id="recent-talk" hidden></div>
+          <p class="stage-line" aria-live="polite" dir="auto"></p>
+          <form>
+            <input type="text" maxlength="360" aria-label="输入对白" autocomplete="off" enterkeyhint="send">
+            <button type="submit" class="primary">发送</button>
+          </form>
+          <small></small>
+        </div>
+      </section>`;
+    const name = roster[w.id]!;
+    const el = <T extends HTMLElement = HTMLElement>(selector: string) => host.querySelector<T>(selector)!;
+    el("strong").textContent = name;
+    const input = el<HTMLInputElement>("input");
+    const submit = el<HTMLButtonElement>("button[type=submit]");
+    const recent = el<HTMLButtonElement>(".recent");
+    const history = el("#recent-talk");
+    const line = el(".stage-line");
+    const status = el(".stage-status");
+    const hint = el("small");
+    const form = el<HTMLFormElement>("form");
+    const original = page.body.split(/　(?:好感|金币)/)[0]!;
+    const suggestion = this.g.a.place === "main_lobby" ? "一起去图书馆看书吗？" : "今天过得怎么样？";
+    input.placeholder = "对" + name + "说…";
+    const toggleHistory = (show: boolean) => {
+      recent.setAttribute("aria-expanded", String(show));
+      recent.textContent = show ? "收起" : "回看";
+      line.hidden = show;
+      history.hidden = !show;
+      if (!show) return;
+      history.replaceChildren();
+      for (const { question, reply } of chat.history) {
+        for (const [speaker, content] of [[roster[this.g.a.player], question], [name, reply]]) {
+          const p = document.createElement("p"), b = document.createElement("b");
+          b.textContent = speaker + "　";
+          p.append(b, document.createTextNode(content!));
+          history.append(p);
+        }
+      }
+      history.scrollTop = history.scrollHeight;
+    };
+    recent.onclick = () => toggleHistory(history.hidden);
+    el<HTMLButtonElement>(".close").onclick = () => this.close();
+    let pending = false;
+    const visual = window.visualViewport;
+    const fit = () => {
+      host.style.height = (visual?.height ?? window.innerHeight) + "px";
+      host.style.top = (visual?.offsetTop ?? 0) + "px";
+    };
+    visual?.addEventListener("resize", fit);
+    visual?.addEventListener("scroll", fit);
+    fit();
+    this.render = () => {
+      if (chat.phase === "closed") {
+        visual?.removeEventListener("resize", fit);
+        visual?.removeEventListener("scroll", fit);
+        host.style.removeProperty("height");
+        host.style.removeProperty("top");
+        host.classList.remove("chatting");
+        this.render = () => {};
+        return;
+      }
+      const { phase } = chat;
+      const waiting = phase === "waiting", walking = phase === "walking", busy = waiting || walking;
+      const checking = phase === "checking", error = phase === "error";
+      this.lastSecond = chat.cooldown;
+      if (pending && !waiting && !chat.lastText) input.value = "";
+      pending = waiting;
+      status.textContent = error ? "连接提示" : busy || checking ? chat.hint : "时间暂停";
+      status.classList.toggle("busy", busy || checking);
+      line.textContent = error ? chat.hint : (chat.history.at(-1)?.reply ?? original);
+      line.classList.toggle("problem", error);
+      line.scrollTop = 0;
+      recent.disabled = !chat.history.length;
+      input.readOnly = waiting;
+      input.disabled = error && !chat.connected;
+      submit.disabled = checking || !!this.lastSecond;
+      submit.textContent = this.lastSecond ? this.lastSecond + "s" : waiting ? "取消" : walking
+        ? "停下" : !chat.connected ? "重连" : chat.canRetry && input.value.trim() === chat.lastText ? "重试" : "发送";
+      submit.classList.toggle("danger", busy);
+      submit.classList.toggle("primary", !busy);
+      hint.textContent = busy ? "可随时停止，按 Esc 结束交谈" : !chat.connected && error
+        ? "按 Esc 返回日常互动" : chat.hint && !error ? chat.hint + "　·　按 Enter 继续交谈"
+        : chat.history.length ? "按 Enter 发送　·　按 Esc 结束交谈"
+        : "发送后会将对白和当前场景交给 AI。试试「" + suggestion + "」";
+    };
+    input.oninput = () => {
+      if (chat.canRetry && !chat.cooldown) submit.textContent = input.value.trim() === chat.lastText ? "重试" : "发送";
+    };
+    input.onkeydown = (e) => {
+      if (e.key === "Enter" && (e.isComposing || e.keyCode === 229 ||
+          chat.phase === "waiting" || chat.phase === "walking")) e.preventDefault();
+    };
+    form.onsubmit = (event) => {
+      event.preventDefault();
+      toggleHistory(false);
+      if (chat.phase === "waiting" || chat.phase === "walking") chat.interrupt();
+      else if (!chat.connected) void chat.connect();
+      else if (input.value.trim()) void chat.send(input.value);
+      input.focus({ preventScroll: true });
+    };
+    void chat.open(w);
+    input.focus({ preventScroll: true });
+  }
+}
