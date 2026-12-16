@@ -24,7 +24,9 @@ const directions = [
   [1, 1],
   [-1, 1],
 ] as const;
-export function path(z: Zone, from: Point, goal: Point, radius = 0, exit?: Exit): Point[] | null {
+export function path(
+  z: Zone, from: Point, goal: Point, radius = 0, exit?: Exit, canStop?: (tile: Point) => boolean,
+): Point[] | null {
   const start = round(from);
   if (!free(z, start.x, start.y)) return null;
   const index = start.y * z.w + start.x;
@@ -37,7 +39,7 @@ export function path(z: Zone, from: Point, goal: Point, radius = 0, exit?: Exit)
   while (head < tail) {
     const id = queue[head++]!;
     const p = point(id % z.w, Math.floor(id / z.w));
-    if (dist(p, goal) <= radius) {
+    if (dist(p, goal) <= radius && (!canStop || canStop(p))) {
       const steps: Point[] = [];
       for (let i = id; i !== index; i = prev[i]!) steps.push(point(i % z.w, Math.floor(i / z.w)));
       if (dist(start, from) > 0.01) steps.push(start);

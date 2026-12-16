@@ -1,5 +1,4 @@
-// Offline adapter for a player and one student. Nothing here makes requests
-// or grants an external process control of a save, a schedule, or the game clock.
+// Wire format and local validation for a player and one student.
 import { clock, roster } from "../game/life";
 import { path } from "../game/navigation";
 import type { Campus } from "../game/simulation";
@@ -15,7 +14,7 @@ export interface StageSession {
 const object = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === "object" && !Array.isArray(value);
 const supported = ["actor.face", "actor.move_to", "dialogue.say"] as const;
-const anchor = (s: Site) => [s.event, s.x, s.y].join("_");
+export const anchor = (s: Site) => [s.event, s.x, s.y].join("_");
 
 export interface ActionResult {
   action_id: string;
@@ -107,6 +106,24 @@ export function stageSnapshot(g: Campus, id: string) {
   };
 }
 
+export function confirmedFacts(g: Campus, id: string) {
+  const a = g.a;
+  const facts = [
+    "春 " + a.day + " 日 " + clock(a.minute) + "，" + names[a.place] + "。",
+    "双方已合练 " + (a.partners[id] ?? 0) + " 次。",
+  ];
+  if (a.plan?.id === id) {
+    facts.push({
+      accepted: "今天已约好放学后合练。", ready: "双方已准备开始合练。",
+      finished: "今天已经一起跑过一圈。", record: "今天合练刷新了个人纪录。",
+      declined: "今天婉拒了合练邀请。",
+    }[a.plan.state]);
+  }
+  if (a.outing === id) facts.push("两人今天正一起出游。");
+  if (a.done.includes("gift:" + id)) facts.push("今天玩家给对方送过一枝玫瑰。");
+  return facts.join("");
+}
+
 export function turnRequest(g: Campus, session: StageSession, id: string, text: string, game?: GameTurn) {
   const live_stage = stageSnapshot(g, id);
   const players = session.participants.filter((p) => p.actor.actor_id === "player");
@@ -134,16 +151,7 @@ export function turnRequest(g: Campus, session: StageSession, id: string, text: 
       game.world_revision < 0)
   )
     throw Error("无效回合 ID 或世界版本");
-  const context =
-    "春 " +
-    g.a.day +
-    " 日 " +
-    clock(g.a.minute) +
-    "，" +
-    names[g.a.place] +
-    "。双方已合练 " +
-    (g.a.partners[id] ?? 0) +
-    " 次。";
+  const context = confirmedFacts(g, id);
   const content = text.trim();
   if (!content || [...content, ...context].length > 10000) throw Error("对白为空或超长");
   return {
@@ -179,6 +187,22 @@ function facing(value: unknown): value is Facing {
   return value === "left" || value === "right" || value === "up" || value === "down";
 }
 
+// The rest of the cast is stationary for this conversation. Reserve their feet
+// on a temporary grid so an occupied destination never changes the map itself.
+function walkingGrid(g: Campus, actor: Point) {
+  const grid = { ...g.zone, blocked: g.zone.blocked.slice() };
+  const start = round(actor);
+  for (const other of [g.a.pos, ...g.walkers]) {
+    if (other === actor) continue;
+    for (let y = Math.max(0, Math.floor(other.y - 2)); y <= Math.min(grid.h - 1, other.y + 2); y++)
+      for (let x = Math.max(0, Math.floor(other.x - 1)); x <= Math.min(grid.w - 1, other.x + 1); x++) {
+        if (x === start.x && y === start.y) continue;
+        if (Math.hypot(x - other.x, (y - other.y) * 0.6) <= 1.2) grid.blocked[y * grid.w + x] = 1;
+      }
+  }
+  return grid;
+}
+
 // Validate one response against a frozen turn. Dialogue is appended after the director's budget.
 export function previewTurn(
   g: Campus,
@@ -187,6 +211,7 @@ export function previewTurn(
   response: unknown,
   maxActions: number,
   currentRevision?: number,
+  blocked?: ActionResult[],
 ): Preview[] {
   const { stage_actor_id: id } = request.actor_bindings[0];
   const actor = g.walkers.find((w) => w.id === id);
@@ -207,6 +232,8 @@ export function previewTurn(
   )
     return [];
   const result: Preview[] = [];
+  const grid = walkingGrid(g, actor);
+  const bystanders = [g.a.pos, ...g.walkers.filter((w) => w !== actor)];
   const ids = new Set<string>();
   let actions = 0,
     said = false,
@@ -214,14 +241,14 @@ export function previewTurn(
   for (const item of response.stage_actions) {
     if (!object(item) || item.actor_id !== id) continue;
     if (item.type === "dialogue.say") {
-      if (!said && typeof item.text === "string" && item.text.trim()) {
+      if (!said && typeof item.text === "string" && item.text.trim() && item.text.length <= 8000) {
         result.push({ type: item.type, text: item.text });
         said = true;
       }
       continue;
     }
     const action_id = item.action_id;
-    if (request.client_turn_id && (typeof action_id !== "string" || !action_id || ids.has(action_id)))
+    if (request.client_turn_id && (typeof action_id !== "string" || !action_id || action_id.length > 128 || ids.has(action_id)))
       continue;
     const receipt = typeof action_id === "string" ? { action_id } : {};
     if (receipt.action_id) ids.add(receipt.action_id);
@@ -230,9 +257,19 @@ export function previewTurn(
       result.push({ type: item.type, facing: item.facing, ...receipt });
     if (item.type === "actor.move_to" && item.slot_id == null) {
       const site = g.zone.sites.find((s) => anchor(s) === item.anchor_id);
-      if (!site) continue;
-      const steps = path(g.zone, from, site, site.radius - 0.15);
-      if (!steps) continue;
+      // A sprite is much taller than its footprint. Prefer a clear spot on
+      // the visible side of the prop, falling back to any unoccupied approach.
+      const steps = site && (
+        path(grid, from, site, site.radius - 0.15, undefined, (p) =>
+          p.y >= site.y && bystanders.every((b) => Math.abs(b.x - p.x) >= 1.7 || Math.abs(b.y - p.y) >= 4.2),
+        ) ?? path(grid, from, site, site.radius - 0.15)
+      );
+      if (!site || !steps) {
+        if (receipt.action_id) blocked?.push({
+          action_id: receipt.action_id, status: "blocked", reason: site ? "没有可走的路径" : "目标不在本区",
+        });
+        continue;
+      }
       result.push({ type: item.type, anchor: anchor(site), steps, ...receipt });
       from = steps.at(-1) ?? from;
     }

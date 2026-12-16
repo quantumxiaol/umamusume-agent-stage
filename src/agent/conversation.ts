@@ -1,0 +1,241 @@
+import { stride, type Campus, type Walker } from "../game/simulation";
+import { dist, type Point } from "../game/world";
+import { StageError, type Transport } from "./client";
+import {
+  anchor, confirmedFacts, previewTurn, recoveryRequest, sessionRequest, supportsGameTurns, turnRequest,
+  type ActionResult, type Preview, type StageSession,
+} from "./stage";
+
+type Turn = ReturnType<typeof turnRequest>;
+type Command = Exclude<Preview, { type: "dialogue.say" }>;
+type Exchange = { question: string; reply: string };
+type Capabilities = { max: number; extended: boolean; recovery: boolean; raw: unknown };
+function capabilities(raw: unknown): Capabilities {
+  const c = raw as Record<string, unknown> | null;
+  const max = c?.max_stage_actions_per_turn;
+  if (c?.schema_version !== "agent_stage_api.v1" || c.turn_schema_version !== "agent_stage_turn.v1" ||
+      c.live_stage_schema_version !== "live_stage.v1" || typeof max !== "number" ||
+      !Number.isSafeInteger(max) || max < 0)
+    throw new StageError(0, "对话服务版本不匹配。");
+  return { max: Math.min(12, max), extended: supportsGameTurns(raw), recovery: c.session_recovery === 1, raw };
+}
+function parseSession(raw: unknown): StageSession {
+  const s = raw as StageSession | null;
+  if (s?.schema_version !== "agent_stage_session.v1" || !Array.isArray(s.participants) ||
+      s.participants.length !== 2 || s.participants.some((p) => !p?.actor?.actor_id) ||
+      typeof s.session_id !== "string" || !s.session_id || typeof s.user_uuid !== "string" ||
+      !s.user_uuid || s.turn_index !== 0)
+    throw new StageError(0, "没有认出本场交谈的参与者。");
+  return s;
+}
+
+// Only the current partner and scene can own a live session. Changing the game,
+// player, partner, area or day discards all pending commands and transcript.
+export class Conversation {
+  private session: StageSession | undefined;
+  private caps: Capabilities | undefined;
+  private request: AbortController | undefined;
+  private retry: { text: string; turn: Turn } | undefined;
+  private receipts: ActionResult[] = [];
+  private commands: Command[] = [];
+  private key = "";
+  private save: Campus["a"] | undefined;
+  private start: Point = { x: 0, y: 0 };
+  private revision = 0;
+  private pageRevision = 0;
+  private until = 0;
+  private version = 0;
+  private walker: Walker | undefined;
+  readonly history: Exchange[] = [];
+  phase: "closed" | "checking" | "ready" | "waiting" | "walking" | "error" = "closed";
+  hint = "";
+  lastText = "";
+  onChange = () => {};
+  constructor(private g: Campus, private api: Transport) {}
+
+  get cooldown() { return Math.max(0, Math.ceil((this.until - Date.now()) / 1000)); }
+  get connected() { return !!this.caps; }
+  get active() { return !!this.walker; }
+  get canRetry() { return !!this.retry; }
+  private change(phase: Conversation["phase"], hint = "") {
+    this.phase = phase;
+    this.hint = hint;
+    this.onChange();
+  }
+  private context(w: Walker) {
+    const a = this.g.a;
+    return [a.player, w.id, a.place, a.day].join("/");
+  }
+  private current(w: Walker, version: number) {
+    return this.version === version && this.walker === w && this.g.stageFocus === w &&
+      this.save === this.g.a && this.key === this.context(w) && this.g.revision === this.pageRevision &&
+      this.g.walkers.includes(w);
+  }
+  private forget() {
+    this.session = undefined;
+    this.receipts = [];
+    this.retry = undefined;
+  }
+  async open(w: Walker) {
+    if (this.active || !this.g.walkers.includes(w) || !this.g.page || this.g.lap) return;
+    const key = this.context(w);
+    if (this.key !== key || this.save !== this.g.a) {
+      this.forget();
+      this.history.length = 0;
+      this.key = key;
+      this.save = this.g.a;
+    }
+    this.pageRevision = this.g.revision;
+    this.start = { x: w.x, y: w.y };
+    w.moving = false;
+    this.walker = this.g.stageFocus = w;
+    this.lastText = "";
+    await this.connect();
+  }
+  async connect() {
+    const w = this.walker;
+    if (!w || this.request) return;
+    if (this.cooldown) return this.change("error", "交谈过于频繁，稍后再试。");
+    if (this.caps && !this.caps.extended && this.g.a.player !== "trainer") this.caps = undefined;
+    if (this.caps) return this.change("ready");
+    const run = ++this.version;
+    const controller = this.request = new AbortController();
+    this.change("checking", "正在连接…");
+    try {
+      const caps = capabilities(await this.api("capabilities", controller.signal));
+      if (!this.current(w, run)) return;
+      if (!caps.extended && this.g.a.player !== "trainer") {
+        throw new StageError(0, "当前服务只支持训练员。可按 C 切换，或启动本机新版 Agent。");
+      }
+      this.caps = caps;
+      this.change("ready");
+    } catch (error) {
+      if (this.current(w, run)) this.fail(error);
+    } finally {
+      if (this.request === controller) this.request = undefined;
+    }
+  }
+  private fail(error: unknown) {
+    const reason = error instanceof StageError ? error : new StageError(0, "交谈中断，请返回后重试。");
+    this.until = Date.now() + reason.delay * 1000;
+    this.change("error", reason.message);
+  }
+  async send(value: string) {
+    const text = value.trim();
+    const w = this.walker, caps = this.caps;
+    if (!w || !caps || this.request || this.cooldown || this.commands.length ||
+        !this.current(w, this.version) || !text || text.length > 360) return;
+    const run = ++this.version;
+    const controller = this.request = new AbortController();
+    const signal = controller.signal;
+    if (this.retry && this.retry.text !== text) this.forget();
+    this.lastText = text;
+    this.change("waiting", "正在想怎么回答…");
+    let submitted: Turn | undefined;
+    try {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        if (!this.session) {
+          const recover = attempt > 0 && caps.recovery;
+          const body = recover
+            ? recoveryRequest(this.g, w.id, caps.raw, confirmedFacts(this.g, w.id))
+            : sessionRequest(this.g, w.id, caps.raw);
+          const data = await this.api(recover ? "sessions/recover" : "sessions", signal, body);
+          if (!this.current(w, run)) return;
+          this.session = parseSession(data);
+        }
+        const session = this.session;
+        const turn = this.retry?.turn ?? turnRequest(this.g, session, w.id, text,
+          caps.extended ? {
+            client_turn_id: crypto.randomUUID(), world_revision: ++this.revision,
+            action_results: this.receipts,
+          } : undefined);
+        submitted = turn;
+        let result: unknown;
+        try {
+          result = await this.api("turn", signal, turn);
+        } catch (e) {
+          if (!this.current(w, run)) return;
+          if (attempt === 0 && e instanceof StageError && e.status === 404) {
+            this.forget();
+            submitted = undefined;
+            continue;
+          }
+          throw e;
+        }
+        if (!this.current(w, run)) return;
+        const blocked: ActionResult[] = [];
+        const plan = previewTurn(this.g, turn, session.turn_index + 1, result, caps.max,
+          caps.extended ? this.revision : undefined, blocked);
+        const line = plan.find((a) => a.type === "dialogue.say");
+        if (!line) throw new StageError(0, "没有收到适用于当前场景的对白，请重新发送。");
+        session.turn_index++;
+        this.retry = undefined;
+        this.receipts = blocked;
+        this.history.push({ question: text, reply: line.text });
+        if (this.history.length > 12) this.history.shift();
+        this.commands = plan.filter((a) => a.type !== "dialogue.say");
+        this.lastText = "";
+        this.advance(0);
+        return;
+      }
+    } catch (e) {
+      if (!this.current(w, run)) return;
+      if (caps.extended && submitted && e instanceof StageError && (e.status >= 500 || e.status === 429))
+        this.retry = { text, turn: submitted };
+      else this.forget();
+      this.fail(e);
+    } finally {
+      if (this.request === controller) this.request = undefined;
+    }
+  }
+  private record(command: Command, status: ActionResult["status"]) {
+    if (command.action_id) this.receipts.push({ action_id: command.action_id, status });
+  }
+  private advance(dt: number) {
+    const w = this.walker!;
+    w.moving = false;
+    while (this.commands.length) {
+      const command = this.commands[0]!;
+      if (command.type === "actor.face") w.facing = command.facing;
+      else if (command.steps.length) {
+        if (dt > 0) w.facing = stride(w, command.steps, dt * 5);
+        w.moving = true;
+        const site = this.g.zone.sites.find((s) => anchor(s) === command.anchor);
+        const hint = "正走向" + (site?.label.replace(/^H\d · /, "") ?? "目的地") + "…";
+        if (this.hint !== hint) this.change("walking", hint);
+        return;
+      }
+      this.record(command, "completed");
+      this.commands.shift();
+    }
+    const blocked = this.receipts.find((r) => r.status === "blocked");
+    this.change("ready", blocked?.reason ?? (this.receipts.length ? "动作已完成" : ""));
+  }
+  tick(dt: number) {
+    if (!this.walker) return;
+    if (!this.current(this.walker, this.version)) return this.close();
+    if (this.phase === "walking") this.advance(dt);
+  }
+  interrupt() {
+    if (!this.walker) return;
+    this.version++;
+    this.request?.abort();
+    this.request = undefined;
+    if (this.phase === "waiting" || this.retry) this.forget();
+    for (const command of this.commands) this.record(command, "interrupted");
+    this.commands = [];
+    this.walker.moving = false;
+    this.change("ready", "已停止");
+  }
+  close() {
+    if (!this.walker) return;
+    const w = this.walker;
+    this.interrupt();
+    this.g.resumeWalker(w, this.start);
+    this.walker = undefined;
+    this.change("closed");
+  }
+  get nearby() {
+    return !!this.walker && dist(this.walker, this.g.a.pos) <= 2.5;
+  }
+}

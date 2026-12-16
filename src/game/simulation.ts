@@ -44,6 +44,7 @@ export type PopUp = {
   body: string;
   actions: { label: string; run: () => void }[];
   portrait?: string;
+  contact?: Walker;
 };
 export interface Walker extends Point {
   id: string;
@@ -54,6 +55,7 @@ export interface Walker extends Point {
   itinerary: [Point, Point];
   steps: Point[];
   circuit?: Point[];
+  returning?: { wait: number; steps: Point[]; destination: Point };
 }
 export type Focus = Site | Exit | Walker;
 export const labelOf = (t: Focus) =>
@@ -62,7 +64,7 @@ const reach = (t: Focus) => ("id" in t ? 2.3 : "to" in t ? 2 : t.radius);
 const direction = (x: number, y: number): Facing =>
   Math.abs(x) > Math.abs(y) ? (x < 0 ? "left" : "right") : y < 0 ? "up" : "down";
 
-function stride(pos: Point, steps: Point[], length: number) {
+export function stride(pos: Point, steps: Point[], length: number) {
   const p = steps[0]!;
   const d = dist(p, pos);
   const facing = direction(p.x - pos.x, p.y - pos.y);
@@ -117,6 +119,7 @@ const smalltalk: Record<Place, string> = {
 export class Campus {
   a: Progress;
   walkers: Walker[] = [];
+  stageFocus: Walker | undefined;
   steps: Point[] = [];
   moving = false;
   sprint = false;
@@ -159,6 +162,7 @@ export class Campus {
     return (this.a.day - 1) * 3 + (this.a.minute >= 1020 ? 2 : this.a.minute >= 720 ? 1 : 0);
   }
   populate() {
+    this.stageFocus = undefined;
     this.shift = this.period();
     const students = rotation.filter((id) => id !== this.a.player && !scheduled.includes(id));
     // Give every public area a visitor before assigning the next route in any area.
@@ -200,6 +204,15 @@ export class Campus {
     });
     this.syncSchedule();
   }
+  resumeWalker(w: Walker, start: Point) {
+    this.stageFocus = undefined;
+    w.moving = false;
+    if (!this.walkers.includes(w) || dist(w, start) < 0.01) return;
+    // Retain the original itinerary. Walk back before resuming any unfinished steps.
+    const destination = w.returning?.destination ?? start;
+    const steps = path(this.zone, w, round(destination));
+    if (steps) w.returning = { wait: 1.5, steps, destination };
+  }
   private syncSchedule() {
     for (const id of scheduled) {
       if (id === this.a.player) continue;
@@ -239,6 +252,14 @@ export class Campus {
         continue;
       }
       const pose = { ...state.pos, moving: state.moving, facing: state.facing };
+      if (w?.returning) {
+        const route = w.returning;
+        if (dist(route.destination, state.pos) > 1) {
+          const steps = path(this.zone, w, round(state.pos));
+          if (steps) Object.assign(route, { steps, destination: state.pos });
+        }
+        continue;
+      }
       if (w) Object.assign(w, pose);
       else this.walkers.push({ ...pose, id, wait: 0, next: 0, itinerary: [state.pos, state.pos], steps: [] });
     }
@@ -247,6 +268,16 @@ export class Campus {
     if (this.shift !== this.period() && !this.approach) this.populate();
     this.syncSchedule();
     for (const w of this.walkers) {
+      if (w.returning) {
+        const back = w.returning;
+        w.moving = false;
+        if ((back.wait -= dt) > 0) continue;
+        if (back.steps.length) {
+          w.moving = true;
+          w.facing = stride(w, back.steps, dt * 5);
+        } else delete w.returning;
+        continue;
+      }
       if (scheduled.includes(w.id)) continue;
       w.moving = false;
       if (this.approach === w || (!w.circuit && dist(w, this.a.pos) < 1.6)) {
@@ -596,6 +627,7 @@ export class Campus {
       this.open({
         title: roster[id]!,
         portrait: id,
+        ...(!this.lap ? { contact: target } : {}),
         body:
           recollection(a, id) +
           line +
