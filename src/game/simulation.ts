@@ -1,0 +1,544 @@
+import {
+  bond,
+  complete,
+  eat,
+  fresh,
+  garden,
+  items,
+  purchase,
+  restore,
+  roster,
+  sleep,
+  visit,
+  type Item,
+  type Progress,
+} from "./life";
+import { free, isExit, path, route } from "./navigation";
+import {
+  checkpoints,
+  clamp,
+  dist,
+  lane,
+  names,
+  places,
+  point,
+  round,
+  tour,
+  world,
+  type Facing,
+  type Place,
+  type Point,
+  type Exit,
+  type Site,
+} from "./world";
+
+export type Page = "map" | "bag" | "journal" | "wardrobe" | "options";
+export type PopUp = {
+  title: string;
+  body: string;
+  actions: { label: string; run: () => void }[];
+  portrait?: string;
+};
+export interface Walker extends Point {
+  id: string;
+  facing: Facing;
+  moving: boolean;
+  wait: number;
+  next: number;
+  itinerary: [Point, Point];
+  steps: Point[];
+  circuit?: Point[];
+}
+export type Focus = Site | Exit | Walker;
+export const labelOf = (t: Focus) =>
+  "id" in t ? "和" + roster[t.id] + "交谈" : "to" in t ? "前往" + names[t.to] : t.label;
+const reach = (t: Focus) => ("id" in t ? 2.3 : "to" in t ? 2 : t.radius);
+const direction = (x: number, y: number): Facing =>
+  Math.abs(x) > Math.abs(y) ? (x < 0 ? "left" : "right") : y < 0 ? "up" : "down";
+
+function stride(pos: Point, steps: Point[], length: number) {
+  const p = steps[0]!;
+  const d = dist(p, pos);
+  const facing = direction(p.x - pos.x, p.y - pos.y);
+  if (length >= d) {
+    Object.assign(pos, p);
+    steps.shift();
+  } else {
+    pos.x += ((p.x - pos.x) * length) / d;
+    pos.y += ((p.y - pos.y) * length) / d;
+  }
+  return facing;
+}
+
+const classmates = [
+  "silence-suzuka",
+  "tokai-teio",
+  "mejiro-mcqueen",
+  "rice-shower",
+  "admire-vega",
+  "daiwa-scarlet",
+  "kitasan-black",
+  "satono-diamond",
+  "manhattan-cafe",
+  "nice-nature",
+];
+const others = Object.keys(roster).filter((id) => !classmates.includes(id) && id !== "trainer");
+const rotation = [...classmates, ...others];
+const replies: Record<string, string> = {
+  "silence-suzuka": "刚才沿着林荫道跑了一趟。穿过拱门的时候，迎面吹来的风很舒服。一起去跑一圈吗？",
+  "tokai-teio": "今天的步子轻得像要飞起来啦！等会儿去训练场，看看谁先绕完一圈？",
+  "mejiro-mcqueen": "听说商店街那家面包店又出新品了……只吃一小块的话，应该没关系吧？",
+  "rice-shower": "米浴在花铺挑了好久。你觉得，粉色的玫瑰会让收到它的人开心吗？",
+  "admire-vega": "傍晚来这里吧。灯亮之前，能看见第一颗星星落在水里。",
+  "special-week": "早上吃过的胡萝卜面包真的好香！要是把家乡寄来的胡萝卜也种下去就好了。",
+};
+const smalltalk: Record<Place, string> = {
+  goddess_plaza: "在喷泉旁边站一会儿吧。水花溅到手背上，凉丝丝的。",
+  academy_gate: "穿过两排树往北走，就能看见蓝顶拱廊。南边过了斑马线就是宿舍。",
+  dormitory: "菜圃里的胡萝卜发芽了！明天早上来看看，说不定能收一大篮。",
+  training_ground: "起跑旗旁边可以计时。先去右边的弯道，逆时针绕一整圈，记得留点体力冲刺！",
+  main_lobby: "自习结束了。要不要去右边的点唱机听首曲子？",
+  shopping_street: "街角的花店今天进了粉玫瑰。挑一枝送给朋友吧！",
+};
+
+export class Campus {
+  a: Progress;
+  walkers: Walker[] = [];
+  steps: Point[] = [];
+  moving = false;
+  sprint = false;
+  approach: Focus | undefined;
+  trip: Place | undefined;
+  private destination: Point | undefined;
+  page: Page | PopUp | null = null;
+  notice = "";
+  noticeTime = 0;
+  revision = 0;
+  lap: { checkpoint: number; seconds: number; offTrack: boolean } | null = null;
+  music = false;
+  onSound: (cue: "click" | "travel" | "reward") => void = () => {};
+  onSave: (a: Progress) => void = () => {};
+  private shift = -1;
+  private lastSave = 0;
+  constructor(raw: string | null = null) {
+    this.a = restore(raw);
+    this.populate();
+  }
+  get zone() {
+    return world[this.a.place];
+  }
+  get targets(): Focus[] {
+    return [...this.walkers, ...this.zone.sites, ...this.zone.exits];
+  }
+  near() {
+    return this.targets
+      .filter((t) => dist(t, this.a.pos) <= reach(t))
+      .sort((a, b) => dist(a, this.a.pos) - dist(b, this.a.pos))[0];
+  }
+  private period() {
+    return (this.a.day - 1) * 3 + (this.a.minute >= 1020 ? 2 : this.a.minute >= 720 ? 1 : 0);
+  }
+  populate() {
+    this.shift = this.period();
+    const students = rotation.filter((id) => id !== this.a.player);
+    let start = 0;
+    for (const place of places) {
+      if (place === this.a.place) break;
+      start += world[place].walks.length;
+    }
+    // Assign a unique student to each available route. Rotate between classes.
+    this.walkers = this.zone.walks.flatMap<Walker>((itinerary, i) => {
+      if (start + i >= students.length) return [];
+      const id = students[(start + i + this.shift * 7 + students.length - 5) % students.length]!;
+      if (this.a.place === "training_ground" && (i === 0 || i === 2)) {
+        const loop = lane(i === 0 ? 25 : 28);
+        const circuit = i === 0 ? loop : [...loop.slice(loop.length / 2), ...loop.slice(0, loop.length / 2)];
+        return [
+          {
+            ...circuit[0]!,
+            id,
+            facing: "right" as Facing,
+            moving: false,
+            wait: 1,
+            next: 1,
+            itinerary,
+            circuit,
+            steps: circuit.slice(1),
+          },
+        ];
+      }
+      return [
+        {
+          ...itinerary[0],
+          id,
+          facing: (i === 1 ? "left" : "down") as Facing,
+          moving: false,
+          wait: 3 + i * 1.8,
+          next: 1,
+          itinerary,
+          steps: [],
+        },
+      ];
+    });
+  }
+  private moveWalkers(dt: number) {
+    if (this.shift !== this.period() && !this.approach) this.populate();
+    for (const w of this.walkers) {
+      w.moving = false;
+      if (this.approach === w || (!w.circuit && dist(w, this.a.pos) < 1.6)) {
+        w.facing = direction(this.a.pos.x - w.x, this.a.pos.y - w.y);
+        continue;
+      }
+      if ((w.wait -= dt) > 0) continue;
+      if (!w.steps.length) {
+        w.steps = path(this.zone, w, w.itinerary[w.next]!) ?? [];
+        w.next = 1 - w.next;
+      }
+      if (w.steps.length) {
+        w.moving = true;
+        w.facing = stride(w, w.steps, dt * (this.a.place === "training_ground" ? 5 : 1.65));
+      }
+      if (!w.steps.length && w.circuit) w.steps = [...w.circuit];
+      else if (!w.steps.length) w.wait = 4 + (w.id.length % 6);
+    }
+  }
+  toast(message: string) {
+    this.notice = message;
+    this.noticeTime = 3;
+  }
+  save() {
+    this.lastSave = 0;
+    this.onSave(this.a);
+  }
+  cancel() {
+    this.steps = [];
+    this.approach = undefined;
+    this.trip = undefined;
+    this.destination = undefined;
+    this.moving = false;
+  }
+  open(page: Page | PopUp | null) {
+    this.cancel();
+    this.page = page;
+    this.revision++;
+    this.onSound("click");
+    this.save();
+  }
+  private finish(message: string) {
+    this.open(null);
+    this.toast(message);
+  }
+  moveTo(p: Point, target?: Focus) {
+    this.cancel();
+    const goal = target ?? round(p);
+    const exit = target && "to" in target ? target : this.zone.exits.find((e) => isExit(e, goal));
+    const steps = path(
+      this.zone,
+      this.a.pos,
+      exit ?? goal,
+      exit ? 0 : target ? reach(target) - 0.15 : 0,
+      exit,
+    );
+    if (!steps) {
+      this.toast("这里走不过去，试试旁边的空地。");
+      return;
+    }
+    this.steps = steps;
+    this.approach = target;
+    if (!steps.length && target) this.interact(target);
+  }
+  travel(to: Place, goal = world[to].start) {
+    this.open(null);
+    const exit = route(this.a.place, to)[0];
+    this.moveTo(exit ?? goal, exit);
+    if (this.steps.length) {
+      this.trip = to;
+      this.destination = goal;
+    }
+  }
+  followTour() {
+    if (this.a.tourStep < 0) this.a.tourStep = 0;
+    const target = tour[this.a.tourStep];
+    if (target) this.travel(target.place, target);
+  }
+  private checkTour() {
+    const a = this.a;
+    const target = tour[a.tourStep];
+    if (!target || target.place !== a.place || dist(a.pos, target) > 1.45) return;
+    a.tourStep++;
+    if (a.tourStep === tour.length) {
+      a.coins += 200;
+      a.bag.bun += 3;
+      this.finish("迎新巡礼完成 · 金币 +200 · 胡萝卜面包 +3");
+    } else {
+      this.toast("已到达 · " + target.label + "　" + a.tourStep + " / " + tour.length);
+      this.save();
+    }
+    this.onSound("reward");
+  }
+  private enter(e: Exit) {
+    const dest = this.trip;
+    const goal = this.destination;
+    const previous = this.a.place;
+    this.cancel();
+    this.lap = null;
+    this.a.place = e.to;
+    const arrival = this.zone.exits.find((port) => port.to === previous)!;
+    this.a.pos = { ...arrival.spawn };
+    this.a.facing = e.face;
+    this.populate();
+    const oldCount = this.a.visited.length;
+    visit(this.a, e.to);
+    const stamp =
+      this.a.visited.length > oldCount
+        ? this.a.visited.length === places.length
+          ? "全地点集章完成 · 金币 +300"
+          : "新地点 · 集章 " + this.a.visited.length + "/6"
+        : names[e.to];
+    this.toast(stamp);
+    this.save();
+    this.onSound("travel");
+    if (dest) {
+      const next = route(this.a.place, dest)[0];
+      this.moveTo(next ?? goal ?? this.zone.start, next);
+      if (this.steps.length) {
+        this.trip = dest;
+        this.destination = goal;
+      }
+    }
+  }
+  runSection() {
+    if (!this.lap) return;
+    const loop = lane();
+    const nearest = (goal: Point) =>
+      loop.reduce((i, p, j) => (dist(p, goal) < dist(loop[i]!, goal) ? j : i), 0);
+    const start = nearest(this.a.pos),
+      end = nearest(checkpoints[this.lap.checkpoint]!);
+    this.cancel();
+    const approach = path(this.zone, this.a.pos, round(loop[start]!));
+    if (!approach) return;
+    const arc = start <= end ? loop.slice(start, end + 1) : [...loop.slice(start), ...loop.slice(0, end + 1)];
+    this.steps = [...approach, ...arc];
+  }
+  tick(dt: number, x = 0, y = 0, run = false) {
+    if (this.page) return;
+    const a = this.a;
+    this.noticeTime = Math.max(0, this.noticeTime - dt);
+    a.minute += dt * 1.5;
+    if (a.minute >= 1440) {
+      this.nextDay();
+      return;
+    }
+    this.moveWalkers(dt);
+    const manual = !!(x || y);
+    if (manual) this.cancel();
+    const before = { ...a.pos };
+    this.sprint = (run || !!this.trip || !!this.lap) && a.stamina > 0;
+    // Fitness improves sprint pace. Reading reduces exertion on longer trips.
+    const speed = dt * (this.sprint ? 8.25 + Math.min(1.5, a.fitness * 0.1) : 5.15);
+    if (manual) {
+      const f = speed / Math.hypot(x, y);
+      a.facing = direction(x, y);
+      const p = a.pos;
+      if (free(this.zone, p.x + x * f, p.y)) p.x += x * f;
+      if (free(this.zone, p.x, p.y + y * f)) p.y += y * f;
+    } else if (this.steps.length) a.facing = stride(a.pos, this.steps, speed);
+    this.moving = dist(before, a.pos) > 0;
+    if (this.moving && this.sprint)
+      a.stamina = Math.max(0, a.stamina - dt * Math.max(0.3, 0.55 - a.knowledge * 0.02));
+    if (this.lap) {
+      const r = dist(a.pos, point(clamp(a.pos.x, 46, 114), 41.5));
+      this.lap.offTrack = r < 22.5 || r > 31;
+      this.lap.seconds += dt * (this.lap.offTrack ? 3 : 1);
+      if (
+        dist(a.pos, checkpoints[this.lap.checkpoint]!) < 5 &&
+        ++this.lap.checkpoint === checkpoints.length
+      ) {
+        const seconds = this.lap.seconds;
+        a.record = a.record ? Math.min(a.record, seconds) : seconds;
+        a.fitness++;
+        a.coins += 60;
+        const reward = 60 + complete(a, "practice");
+        this.lap = null;
+        this.finish("完赛 " + seconds.toFixed(1) + " 秒 · 体能 +1 · 金币 +" + reward);
+        this.onSound("reward");
+      }
+    }
+    const portal = this.zone.exits.find((e) => isExit(e, a.pos));
+    if (portal) this.enter(portal);
+    else if (!this.steps.length) {
+      this.trip = undefined;
+      this.destination = undefined;
+      if (this.approach) this.interact(this.approach);
+    }
+    this.checkTour();
+    this.lastSave += dt;
+    if (this.lastSave > 4) this.save();
+  }
+  nextDay() {
+    sleep(this.a);
+    this.lap = null;
+    this.populate();
+    this.finish("第 " + this.a.day + " 天 · 一觉醒来，体力充沛！");
+    this.onSound("reward");
+  }
+  reset() {
+    this.a = fresh();
+    this.music = false;
+    this.lap = null;
+    this.populate();
+    this.finish("新学期开始了！");
+  }
+  change(id: string, race = false) {
+    this.a.player = id;
+    this.a.race = race && id !== "trainer";
+    this.populate();
+    this.finish(roster[id] + " · " + (this.a.race ? "决胜服" : "日常装"));
+  }
+  use(item: Item) {
+    this.finish(eat(this.a, item));
+  }
+  interact(target = this.near()) {
+    this.cancel();
+    if (!target) {
+      this.toast("靠近同学或设施后再互动。");
+      return;
+    }
+    if ("to" in target) {
+      this.enter(target);
+      return;
+    }
+    const a = this.a;
+    a.facing = direction(target.x - a.pos.x, target.y - a.pos.y);
+    const close = () => this.open(null);
+    if ("id" in target) {
+      const id = target.id;
+      const bonus = bond(a, id),
+        reward = complete(a, "talk");
+      const actions = [{ label: "回头见", run: close }];
+      if (a.bag.rose && !a.done.includes("gift:" + id) && (a.hearts[id] ?? 0) < 100)
+        actions.unshift({
+          label: "送一枝玫瑰",
+          run: () => {
+            const gained = bond(a, id, true);
+            this.finish("谢谢你！ · " + roster[id] + " 好感 +" + gained);
+            this.onSound("reward");
+          },
+        });
+      this.open({
+        title: roster[id]!,
+        portrait: id,
+        body:
+          (a.done.includes("gift:" + id) ? "花香还留在手上呢。" : (replies[id] ?? smalltalk[a.place])) +
+          (bonus ? "　好感 +" + bonus : "") +
+          (reward ? "　金币 +" + reward : ""),
+        actions,
+      });
+      return;
+    }
+    const title = target.label;
+    const dialog = (body: string, label: string, run: () => void) =>
+      this.open({
+        title,
+        body,
+        actions: [
+          { label, run },
+          { label: "离开", run: close },
+        ],
+      });
+    const shop = (body: string, ...stock: Item[]) =>
+      this.open({
+        title,
+        body,
+        actions: [
+          ...stock.map((i) => ({
+            label: items[i].name + " · " + items[i].price + " 金",
+            run: () => this.finish(purchase(a, i)),
+          })),
+          { label: "离开", run: close },
+        ],
+      });
+    switch (target.event) {
+      case "wish": {
+        if (a.done.includes("wish")) return this.finish("水面映着蓝天。明天再来许愿吧。");
+        return dialog("水花在阳光下闪闪发亮。今天想许个什么愿望？", "许愿", () => {
+          a.done.push("wish");
+          a.bag.rose++;
+          this.finish("池边飘来一枝粉玫瑰。");
+          this.onSound("reward");
+        });
+      }
+      case "meet":
+        return dialog("钟声从玻璃穹顶传来。这里是大家约好见面的地方。", "查看同学", () =>
+          this.open("wardrobe"),
+        );
+      case "music":
+      case "show":
+        return dialog("曲目　春风练习曲", this.music ? "停止播放" : "播放音乐", () => {
+          this.music = !this.music;
+          if (this.music) a.muted = false;
+          this.finish(this.music ? "正在播放 · 春风练习曲" : "音乐已停止");
+        });
+      case "read": {
+        if (a.done.includes("read")) return this.finish("今天的功课完成了，明天再来吧。");
+        if (a.stamina < 8) return this.finish("自习需要 8 点体力。");
+        return dialog("花 30 分钟研读《赛道与步幅》，消耗 8 点体力。", "开始自习", () => {
+          a.stamina -= 8;
+          a.knowledge++;
+          a.minute += 30;
+          this.finish("学识 +1 · 金币 +" + complete(a, "read"));
+        });
+      }
+      case "guide":
+        return this.open("map");
+      case "news":
+        return this.open("journal");
+      case "outfit":
+        return this.open("wardrobe");
+      case "rest":
+        return dialog("休息半小时，恢复 25 点体力。", "坐一会儿", () => {
+          a.minute += 30;
+          a.stamina = Math.min(100, a.stamina + 25);
+          this.finish("稍作休息，精神好多了。");
+        });
+      case "sleep":
+        return dialog("睡到明早 7 点，恢复全部体力，刷新每日任务。", "休息过夜", () => this.nextDay());
+      case "practice": {
+        if (this.lap)
+          return dialog("已通过 " + this.lap.checkpoint + " / 6 个计时点。", "结束本次训练", () => {
+            this.lap = null;
+            this.finish("已停止计时");
+          });
+        if (a.stamina < 15) return this.finish("训练需要 15 点体力，先去看台歇会儿吧。");
+        return dialog(
+          "逆时针通过 6 个计时点。按 E 或点计时条沿跑道跑一段，也可以自己跑。离开跑道按三倍计时。消耗 15 体力，完赛奖励 60 金。",
+          "开始计时",
+          () => {
+            a.stamina -= 15;
+            this.lap = { checkpoint: 0, seconds: 0, offTrack: false };
+            close();
+          },
+        );
+      }
+      case "garden": {
+        const seeds = a.bag.seed;
+        const message = garden(a, target);
+        const reward = seeds !== a.bag.seed ? complete(a, "garden") : 0;
+        return this.finish(message + (reward ? " 金币 +" + reward : ""));
+      }
+      case "drink":
+        return shop("一瓶冰牛奶能恢复 25 点体力。", "milk");
+      case "bread":
+        return shop("刚出炉的面包，带着一点胡萝卜的甜味。", "bun", "carrot");
+      case "flowers":
+        return shop("粉玫瑰可以送给同学，种子可以种在宿舍菜圃。", "rose", "seed");
+      case "coffee":
+        return dialog("一杯拿铁，恢复 40 点体力，售价 50 金。", "点一杯", () => {
+          if (a.coins < 50) return this.finish("金币不足");
+          a.coins -= 50;
+          a.stamina = Math.min(100, a.stamina + 40);
+          this.finish("喝完了拿铁。");
+        });
+    }
+  }
+}
