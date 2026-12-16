@@ -89,6 +89,11 @@ export function restore(raw: string | null) {
   if (raw)
     try {
       const a: Progress = JSON.parse(raw);
+      // Older saves can be standing on tiles that became doors during the expansion.
+      if (places.includes(a.place) && nonnegative(a.pos?.x) && nonnegative(a.pos?.y)) {
+        const door = world[a.place].exits.find((e) => isExit(e, a.pos));
+        if (door) a.pos = { ...door.spawn };
+      }
       a.tourStep ??= -1;
       a.plan ??= null;
       a.outing ??= null;
