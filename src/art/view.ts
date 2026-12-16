@@ -1,9 +1,11 @@
 import type Phaser from "phaser";
+import { raceGoal } from "../game/calendar";
 import { activePlan, inviting } from "../game/friendship";
 import { bundle } from "../game/life";
 import { Campus, type Focus } from "../game/simulation";
 import {
   checkpoints,
+  lane,
   indoors,
   clamp,
   dist,
@@ -19,6 +21,7 @@ import { box, floor, oval, tau, X, Y, type Brush } from "./ground";
 import { campusGuide, localGuide } from "./guide";
 import { buildScenery } from "./scenery";
 
+const paceLane = lane(29.5);
 const bob = (t: number) => Math.round(Math.sin(t * 3) * 2);
 function glint(c: Brush, x: number, y: number, r: number) {
   box(c, "#fffad6", x - r, y, 2 * r + 1, 1);
@@ -279,6 +282,20 @@ export class View {
       glint(c, spot.x * X, spot.y * Y - 16 + bob(this.time), 6);
     }
     if (g.lap) {
+      if (g.lap.competition) {
+        const ratio = Math.min(1, g.lap.seconds / raceGoal(a.day));
+        const position = ratio * paceLane.length;
+        const first = paceLane[Math.floor(position) % paceLane.length]!;
+        const next = paceLane[(Math.floor(position) + 1) % paceLane.length]!;
+        const x = (first.x + (next.x - first.x) * (position % 1)) * X;
+        const y = (first.y + (next.y - first.y) * (position % 1)) * Y;
+        ellipse(c, x, y, 16, 7, "#fffa9d");
+        box(c, "#833938", x - 23, y - 29, 46, 17);
+        c.fillStyle = "#fff9df";
+        c.font = "bold 11px sans-serif";
+        c.textAlign = "center";
+        c.fillText("目标配速", x, y - 16);
+      }
       const p = checkpoints[g.lap.checkpoint]!;
       const x = p.x * X,
         y = p.y * Y;

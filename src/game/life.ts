@@ -1,3 +1,4 @@
+import { newWeek, validWeek, type Week } from "./calendar";
 import { remember, validSocial, type DatePlan, type Memory } from "./friendship";
 import students from "./students.json";
 import { clamp, places, stamps, tour, world, type Facing, type Place, type Point } from "./world";
@@ -41,6 +42,9 @@ export type Progress = {
   tourStep: number;
   plan: DatePlan | null;
   memory: Memory | null;
+  partners: Record<string, number>;
+  week: Week;
+  lastWeek: Week | null;
 };
 export const saveKey = "tracen.spring.v1";
 export function fresh(): Progress {
@@ -66,6 +70,9 @@ export function fresh(): Progress {
     tourStep: -1,
     plan: null,
     memory: null,
+    partners: {},
+    week: newWeek(),
+    lastWeek: null,
   };
 }
 
@@ -79,8 +86,14 @@ export function restore(raw: string | null) {
       a.tourStep ??= -1;
       a.plan ??= null;
       a.memory ??= null;
+      a.partners ??= {};
+      a.week ??= newWeek();
+      a.lastWeek ??= null;
       if (
         validSocial(a) &&
+        validWeek(a.week) &&
+        (!a.lastWeek || validWeek(a.lastWeek)) &&
+        countMap(a.partners) &&
         Number.isInteger(a.tourStep) &&
         a.tourStep >= -1 &&
         a.tourStep <= tour.length &&
@@ -121,6 +134,10 @@ export function clock(minute: number) {
 
 export function sleep(a: Progress) {
   remember(a);
+  if (a.day % 7 === 0) {
+    a.lastWeek = a.week;
+    a.week = newWeek();
+  }
   a.day++;
   a.minute = 420;
   a.stamina = 100;

@@ -35,8 +35,26 @@ function walk(start: number, end: number, from: Stop, to: Stop): Leg {
 const lobby: Stop = { place: "main_lobby", pos: point(21, 29) };
 const stand: Stop = { place: "training_ground", pos: meeting };
 const home: Stop = { place: "dormitory", pos: point(41, 30) };
+const classroom: Stop = { place: "classroom", pos: point(16, 19) };
+const hall: Stop = { place: "corridor", pos: point(19, 15) };
+const garden: Stop = { place: "goddess_plaza", pos: point(48, 34) };
 const plans: Record<string, Leg[]> = {
   "silence-suzuka": [walk(870, meetStart, lobby, stand), walk(meetEnd, 1170, stand, home)],
+  "tokai-teio": [
+    walk(720, 732, classroom, hall),
+    walk(858, meetStart, hall, { place: "training_ground", pos: point(82, 78) }),
+    walk(meetEnd, 1105, { place: "training_ground", pos: point(82, 78) }, garden),
+  ],
+  "mejiro-mcqueen": [
+    walk(690, 710, { place: "main_lobby", pos: point(29, 19) }, garden),
+    walk(880, meetStart, garden, { place: "training_ground", pos: point(75, 78) }),
+    walk(
+      meetEnd,
+      1150,
+      { place: "training_ground", pos: point(75, 78) },
+      { place: "shopping_street", pos: point(47, 24) },
+    ),
+  ],
 };
 export const scheduled = Object.keys(plans);
 export function studentAt(id: string, minute: number): Stop & { moving: boolean; facing: Facing } {

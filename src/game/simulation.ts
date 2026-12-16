@@ -1,3 +1,4 @@
+import { eligible, finishRace, raceGoal, recap, weekend, weeklyGoal, weekNumber } from "./calendar";
 import {
   bond,
   complete,
@@ -120,7 +121,13 @@ export class Campus {
   notice = "";
   noticeTime = 0;
   revision = 0;
-  lap: { checkpoint: number; seconds: number; offTrack: boolean; partner?: string } | null = null;
+  lap: {
+    checkpoint: number;
+    seconds: number;
+    offTrack: boolean;
+    partner?: string;
+    competition?: boolean;
+  } | null = null;
   music = false;
   onSound: (cue: "click" | "travel" | "reward") => void = () => {};
   onSave: (a: Progress) => void = () => {};
@@ -262,6 +269,7 @@ export class Campus {
     this.save();
   }
   private finish(message: string) {
+    if (this.a.minute >= 1440) return this.nextDay();
     this.open(null);
     this.toast(message);
   }
@@ -403,14 +411,17 @@ export class Campus {
       ) {
         const seconds = this.lap.seconds;
         const improved = a.record > 0 && seconds < a.record;
-        const partner = this.lap.partner;
+        const { partner, competition } = this.lap;
+        a.week.laps++;
         a.record = a.record ? Math.min(a.record, seconds) : seconds;
         a.fitness++;
         a.coins += 60;
         const reward = 60 + complete(a, "practice");
         this.lap = null;
-        const summary = "完赛 " + seconds.toFixed(1) + " 秒 · 体能 +1 · 金币 +" + reward;
+        const summary = "完赛 " + seconds.toFixed(1) + " 秒 · 体能 +1 · 金币 +" + reward + weeklyGoal(a);
+        const result = competition ? finishRace(a, seconds) : "";
         if (partner && a.plan?.id === partner && a.plan.state === "ready") {
+          a.partners[partner] = (a.partners[partner] ?? 0) + 1;
           a.plan.state = improved ? "record" : "finished";
           a.hearts[partner] = Math.min(100, (a.hearts[partner] ?? 0) + 10);
           this.open({
@@ -421,6 +432,15 @@ export class Campus {
               "　" +
               summary,
             actions: [{ label: "明天见", run: () => this.open(null) }],
+          });
+        } else if (competition) {
+          this.open({
+            title: "校内赛 · 第 " + weekNumber(a.day) + " 周",
+            body: summary + "。" + result,
+            actions: [
+              { label: "查看手帐", run: () => this.open("journal") },
+              { label: "继续散步", run: () => this.open(null) },
+            ],
           });
         } else this.finish(summary);
         this.onSound("reward");
@@ -493,7 +513,16 @@ export class Campus {
         });
       let line = a.done.includes("gift:" + id) ? "花香还留在手上呢。" : (replies[id] ?? smalltalk[a.place]);
       if (!this.lap && inviting(a, id)) {
-        line = "放学后一起跑一圈吗？15:00 到 18:00，我在训练场看台旁等你。";
+        const count = a.partners[id] ?? 0;
+        const invitation =
+          id === "tokai-teio"
+            ? "今天来比比谁的末段冲刺更快吧！"
+            : id === "mejiro-mcqueen"
+              ? "能陪我试试均匀的配速吗？"
+              : "放学后一起跑一圈吗？";
+        line =
+          (count ? "已经合练 " + count + " 次了，今天也一起吧！" : invitation) +
+          "15:00 到 18:00，我在训练场看台旁等你。";
         actions.unshift(
           {
             label: "一起跑吧",
@@ -562,18 +591,21 @@ export class Campus {
       case "journal":
         return this.open("journal");
       case "lesson": {
+        if (weekend(a.day)) return this.finish("周末休课 · 公告栏可以报名校内赛。");
         if (a.done.includes("lesson")) return this.finish("今天的课已结束，明早再来吧。");
         if (a.minute >= 720) return this.finish("上午课已结束，明天中午前来上课吧。");
         if (a.stamina < 10) return this.finish("听课需要 10 点体力。");
         return dialog("《弯道与节奏》 · 听课至中午，体力 −10，学识 +2。", "开始听课", () => {
           a.done.push("lesson");
+          a.week.lessons++;
+          const bonus = weeklyGoal(a);
           a.knowledge += 2;
           a.stamina -= 10;
           a.minute = 720;
           this.populate();
           this.open({
             title: "午休铃声",
-            body: "弯道保持节奏，出弯再加速。学识 +2。趁午休去大厅找人约一场合练吧。",
+            body: "弯道保持节奏，出弯再加速。学识 +2。趁午休去大厅找人约一场合练吧。" + bonus,
             actions: [
               { label: "去大厅", run: () => this.travel("main_lobby", point(22, 29)) },
               { label: "留在教室", run: close },
@@ -613,8 +645,30 @@ export class Campus {
       }
       case "guide":
         return this.open("map");
-      case "news":
-        return this.open("journal");
+      case "news": {
+        const w = a.week;
+        const actions = [{ label: "打开手帐", run: () => this.open("journal") }];
+        if (!w.enrolled)
+          actions.unshift({
+            label: "报名校内赛",
+            run: () => {
+              w.enrolled = true;
+              this.finish("报名成功 · 周六或周日去训练场起跑旗参赛！");
+            },
+          });
+        else if (w.result === null)
+          actions.unshift({ label: "前往训练场", run: () => this.travel("training_ground") });
+        this.open({
+          title: "第 " + weekNumber(a.day) + " 周 · 校内公告",
+          body:
+            "听课 2 次、跑圈 2 次可得 120 金。周末起跑旗集合，单圈目标 " +
+            raceGoal(a.day) +
+            " 秒，完赛 100 金，达标 250 金。　" +
+            recap(w, a.day).replace("未参赛", "已报名"),
+          actions,
+        });
+        return;
+      }
       case "outfit":
         return this.open("wardrobe");
       case "rest":
@@ -633,16 +687,30 @@ export class Campus {
           });
         if (a.stamina < 15) return this.finish("训练需要 15 点体力，先去看台歇会儿吧。");
         const partner = a.plan?.state === "ready" && rendezvous(a, a.plan.id) ? a.plan.id : null;
-        return dialog(
-          (partner ? "与" + roster[partner] + "合练。 " : "") +
+        const start = (competition: boolean) => {
+          a.stamina -= 15;
+          this.lap = {
+            checkpoint: 0,
+            seconds: 0,
+            offTrack: false,
+            competition,
+            ...(partner && !competition ? { partner } : {}),
+          };
+          close();
+        };
+        const actions = [
+          { label: partner ? "开始合练" : "开始计时", run: () => start(false) },
+          { label: "离开", run: close },
+        ];
+        if (eligible(a)) actions.unshift({ label: "参加校内赛", run: () => start(true) });
+        return this.open({
+          title,
+          actions,
+          body:
+            (eligible(a) ? "周末校内赛 · 目标 " + raceGoal(a.day) + " 秒。 " : "") +
+            (partner ? "与" + roster[partner] + "合练。 " : "") +
             "逆时针通过 6 个计时点。按 E 或点计时条沿跑道跑一段，也可以自己跑。离开跑道按三倍计时。消耗 15 体力，完赛奖励 60 金。",
-          partner ? "开始合练" : "开始计时",
-          () => {
-            a.stamina -= 15;
-            this.lap = { checkpoint: 0, seconds: 0, offTrack: false, ...(partner ? { partner } : {}) };
-            close();
-          },
-        );
+        });
       }
       case "garden": {
         const seeds = a.bag.seed;

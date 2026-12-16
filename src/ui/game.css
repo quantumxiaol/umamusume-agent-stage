@@ -669,3 +669,23 @@ dd {
     padding: 6px 1px 5px;
   }
 }
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  gap: 3px;
+}
+.week span {
+  padding: 7px 0;
+  background: #ffdf9e;
+  border-radius: 5px;
+}
+.week small {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+}
+.week .today {
+  background: #8d442d;
+  color: #fff5d6;
+}

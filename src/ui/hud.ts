@@ -1,11 +1,12 @@
+import { raceGoal, recap, weekend, weekNumber } from "../game/calendar";
 import { activePlan, inviting } from "../game/friendship";
-import { scheduled, studentAt, meetStart, meetEnd, meeting } from "../game/schedule";
+import { scheduled, studentAt, meetStart, meetEnd } from "../game/schedule";
 import { bundle, clock, items, roster, tasks, type Item } from "../game/life";
 import { Campus, labelOf, type Page, type PopUp } from "../game/simulation";
-import { names, places, stamps, tour, type Place } from "../game/world";
+import { names, places, stamps, tour, world, type Place } from "../game/world";
 import { regionAt } from "../art/guide";
 import type { View } from "../art/view";
-import { route } from "../game/navigation";
+import { free, route } from "../game/navigation";
 
 const get = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const icon = (i: string) => '<span class="icon ' + i + '"></span>';
@@ -75,11 +76,13 @@ export class Hud {
         g.waitUntil(Number(value));
         break;
       case "friend": {
-        if (activePlan(g.a)) g.travel("training_ground", meeting);
-        else {
-          const s = studentAt(value!, g.a.minute);
-          g.travel(s.place, s.pos);
-        }
+        const s = studentAt(value!, activePlan(g.a) ? meetStart : g.a.minute);
+        const near = { x: s.pos.x + 1, y: s.pos.y + 1 };
+        g.travel(s.place, free(world[s.place], near.x, near.y) ? near : s.pos);
+        break;
+      }
+      case "board": {
+        g.travel("main_lobby", { x: 36, y: 18 });
         break;
       }
       case "follow":
@@ -249,7 +252,12 @@ export class Hud {
     }
     if (g.lap)
       get("#split").textContent =
-        (g.lap.offTrack ? "离道 ×3　" : "") + g.lap.seconds.toFixed(1) + "s　" + g.lap.checkpoint + "/6";
+        (g.lap.competition ? "目标" + raceGoal(a.day) + "s · " : "") +
+        (g.lap.offTrack ? "离道 ×3　" : "") +
+        g.lap.seconds.toFixed(1) +
+        "s　" +
+        g.lap.checkpoint +
+        "/6";
     if (this.oldRevision === g.revision) return;
     this.oldRevision = g.revision;
     this.overlay.hidden = !g.page;
@@ -297,8 +305,19 @@ export class Hud {
     let text = "",
       actions = "";
     if (!p) {
-      text = name + "在" + names[studentAt(id, a.minute).place] + "，放学前去打个招呼吧。";
-      actions = button("friend/" + id, "去找" + name);
+      text = "14:30 前可约一位同学训练，点击名字去找她。";
+      actions = scheduled
+        .filter((key) => inviting(a, key))
+        .map((key) =>
+          button(
+            "friend/" + key,
+            roster[key] +
+              " · " +
+              names[studentAt(key, a.minute).place] +
+              (a.partners[key] ? " ♥" + a.partners[key] : ""),
+          ),
+        )
+        .join("");
     } else if (activePlan(a)) {
       if (a.player === id) text = "切换到其他角色后，可继续与" + name + "的约定。";
       else if (a.minute >= meetEnd && !this.g.lap) text = "今天错过了合练，明天再约吧。";
@@ -316,6 +335,50 @@ export class Hud {
           ? "今天自由活动，明天可以再约。"
           : "与" + name + "合练完成" + (p.state === "record" ? " · 新纪录！" : " · 明天再见");
     return "<h2>放学后一起跑一圈</h2><p>" + text + '</p><div class="sites">' + actions + "</div>";
+  }
+  private calendar() {
+    const a = this.g.a,
+      w = a.week;
+    const schedule = ["一", "二", "三", "四", "五", "六", "日"]
+      .map(
+        (d, i) =>
+          '<span class="' +
+          (i === (a.day - 1) % 7 ? "today" : "") +
+          '">' +
+          d +
+          "<small>" +
+          (i >= 5 ? "比赛" : "上课") +
+          "</small></span>",
+      )
+      .join("");
+    const status =
+      w.result === null
+        ? w.enrolled
+          ? "已报名 · 周末到起跑旗参赛"
+          : "到公告栏报名"
+        : "成绩 " + w.result.toFixed(1) + " 秒";
+    return (
+      "<h2>第 " +
+      weekNumber(a.day) +
+      ' 周 · 校内赛</h2><div class="week">' +
+      schedule +
+      "</div><p>听课 " +
+      w.lessons +
+      "/2　跑圈 " +
+      w.laps +
+      "/2　" +
+      (w.bonus ? "✓ 已获 120 金" : "达成 +120 金") +
+      "<br>单圈目标 " +
+      raceGoal(a.day) +
+      " 秒 · " +
+      status +
+      "</p>" +
+      '<div class="sites">' +
+      button("board", "大厅公告栏") +
+      button("go/training_ground", "前往训练场") +
+      "</div>" +
+      (a.lastWeek ? "<p>上周 · " + recap(a.lastWeek, a.day - 7) + "</p>" : "")
+    );
   }
   private render(page: Page) {
     const g = this.g,
@@ -401,8 +464,9 @@ export class Hud {
                 a.tourStep < 0 ? "出发去宿舍" : "继续前往" + tour[a.tourStep]!.label,
                 "primary",
               )) +
-          `</div><h2>今日课程</h2><div class="tasks">${button("go/classroom", a.done.includes("lesson") ? "✓ 上午课已完成" : a.minute < 720 ? "战术教室 · 中午前听课" : "明早开课 · 查看教室")}${button("go/bedroom", "返回寝室")}</div>` +
+          `</div><h2>今日课程</h2><div class="tasks">${button("go/classroom", weekend(a.day) ? "周末休课 · 前往教室" : a.done.includes("lesson") ? "✓ 上午课已完成" : a.minute < 720 ? "战术教室 · 中午前听课" : "明早开课 · 查看教室")}${button("go/bedroom", "返回寝室")}</div>` +
           this.appointment() +
+          this.calendar() +
           '<h2>今日安排</h2><div class="tasks">' +
           tasks
             .map((t) =>
