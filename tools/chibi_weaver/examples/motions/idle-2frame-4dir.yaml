@@ -1,0 +1,13 @@
+schema_version: 1
+motion_id: idle
+directions: [down, left, right, up]
+frame_count: 2
+fps: 2
+loop: true
+in_place: true
+anchor: bottom_center
+pose_notes:
+  - two subtle breathing poses form a slow seamless idle loop
+  - feet remain planted while the torso rises by at most one logical pixel
+  - long hair and tail sway gently between opposing silhouettes
+  - ears, accessories and outfit construction remain stable

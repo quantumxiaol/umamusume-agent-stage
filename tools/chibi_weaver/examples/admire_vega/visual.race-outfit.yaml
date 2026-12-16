@@ -1,0 +1,73 @@
+schema_version: 1
+character_id: admire_vega_race_outfit
+display_name: Admire Vega
+body: chibi_f_01
+skin:
+  palette: light_warm
+  color: "#F4C8B5"
+ears:
+  shape: long_tapered_horse_ear
+  palette: ash_brown
+  outer_color: "#59443D"
+  inner_color: "#AD7E75"
+  accessory:
+    type: blue_right_ear_cover_and_black_left_band
+    side: both
+hair:
+  style: waist_length_layered_wave_with_long_side_locks
+  palette: ash_brown
+  base: "#59443D"
+  highlight: "#8A6658"
+eyes:
+  style: half_lidded_round_soft
+  palette: rose_violet
+  iris: "#B76586"
+outfit:
+  outfit_id: race_outfit_v1
+  top: royal_blue_fitted_bodice_with_dark_cape_sleeves_and_gold_fasteners
+  bottom: split_blue_skirt_with_cyan_points_and_gold_trim
+  tights: dark_mauve_thigh_high_tights
+  shoes: white_and_navy_lace_up_ankle_boots_with_gold_trim
+  palette:
+    royal_blue: "#215EB6"
+    navy: "#172B61"
+    cyan: "#66D8E8"
+    gold: "#D2A149"
+    mauve: "#5D4E65"
+    white: "#EBE8E7"
+  silhouette_notes:
+    - asymmetric dark cape sleeve volume
+    - fitted waist and split pointed skirt
+    - tall lace-up ankle boots
+  signature_details:
+    - repeated gold knot fasteners down bodice
+    - cyan triangular skirt insets
+    - white neck scarf
+tail:
+  style: very_long_full_wavy_tail
+  palette: ash_brown
+  color: "#59443D"
+  tip_color: "#D8D3CE"
+signature_features:
+  - blue cover on character_right ear
+  - black band at base of character_left ear
+  - long ash-brown wavy hair silhouette
+  - very long full tail with pale tip
+  - sleepy rose-violet eyes
+  - royal blue and gold asymmetrical race outfit
+  - repeated gold bodice fasteners
+identity_invariants:
+  - character-side ear accessories never swap under rotation
+  - tail remains separate from hair and emerges anatomically from lower back
+  - cape sleeve remains on its designed side under rotation
+  - cyan skirt points and gold fasteners stay readable in pixel abstraction
+reference_images:
+  - path: result-images/Admire Vega/Jsf_103301.png
+    role: race_outfit
+    notes: primary outfit and character identity reference
+  - path: result-images/Admire Vega/Zf_103301.png
+    role: identity
+    notes: secondary reference for hair, ears, eyes, tail, and accessories
+notes:
+  - Side and back views are inferred because the supplied references are front three-quarter views.
+  - Approve a four-direction anchor before requesting animation frames.

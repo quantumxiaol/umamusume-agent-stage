@@ -1,0 +1,13 @@
+schema_version: 1
+profile_id: pixel_48x64
+mode: pixel
+frame_width: 48
+frame_height: 64
+character_height: 56
+palette_limit: 32
+alpha_threshold: 24
+antialias: false
+resampling: nearest
+transparent_background: true
+outline: one_pixel
+padding: 3

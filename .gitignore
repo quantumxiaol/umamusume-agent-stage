@@ -16,5 +16,7 @@ __pycache__/
 !.env.example
 
 draft/
-!content/draft/
-!content/draft/**
+
+.pytest_cache/
+.ruff_cache/
+/tools/chibi_weaver/output/

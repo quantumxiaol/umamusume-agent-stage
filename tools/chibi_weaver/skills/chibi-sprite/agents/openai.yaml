@@ -1,0 +1,4 @@
+interface:
+  display_name: "Chibi Sprite"
+  short_description: "Build identity-consistent chibi sprites and game assets"
+  default_prompt: "Use $chibi-sprite to turn my character references into a validated pixel sprite and exportable game assets."

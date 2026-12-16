@@ -1,0 +1,71 @@
+schema_version: 1
+character_id: admire_vega_uniform
+display_name: Admire Vega
+body: chibi_f_01
+skin:
+  palette: light_warm
+  color: "#F4C8B5"
+ears:
+  shape: long_tapered_horse_ear
+  palette: ash_brown
+  outer_color: "#59443D"
+  inner_color: "#AD7E75"
+  accessory:
+    type: blue_right_ear_cover_and_black_left_band
+    side: both
+hair:
+  style: waist_length_layered_wave_with_long_side_locks
+  palette: ash_brown
+  base: "#59443D"
+  highlight: "#8A6658"
+eyes:
+  style: half_lidded_round_soft
+  palette: rose_violet
+  iris: "#B76586"
+outfit:
+  outfit_id: academy_uniform_v1
+  top: white_lavender_sailor_top_with_large_purple_bow
+  bottom: white_pleated_skirt_with_purple_double_border_and_ruffle
+  tights: asymmetric_lavender_knee_sock_and_white_thigh_high
+  shoes: brown_low_heel_loafers_with_gold_buckles
+  palette:
+    white: "#EDEAF2"
+    lavender: "#9A8BD0"
+    purple: "#403063"
+    gold: "#D5A62D"
+    brown: "#5B4038"
+  silhouette_notes:
+    - oversized sailor bow centered on upper torso
+    - flared pleated skirt with visible white ruffle hem
+    - asymmetrical legwear must remain visible
+  signature_details:
+    - gold crescent ring at bow center
+    - pale mint ribbon behind neck
+tail:
+  style: very_long_full_wavy_tail
+  palette: ash_brown
+  color: "#59443D"
+  tip_color: "#D8D3CE"
+signature_features:
+  - blue cover on character_right ear
+  - black band at base of character_left ear
+  - long ash-brown wavy hair silhouette
+  - very long full tail with pale tip
+  - sleepy rose-violet eyes
+  - pale mint nape ribbon
+  - asymmetric lavender and white legwear
+identity_invariants:
+  - character-side ear accessories never swap under rotation
+  - both horse ears remain visible whenever viewpoint permits
+  - tail remains separate from hair and emerges anatomically from lower back
+  - hair length and tail volume do not collapse on side or back views
+reference_images:
+  - path: result-images/Admire Vega/Zf_103301.png
+    role: uniform
+    notes: primary uniform construction and front three-quarter identity reference
+  - path: result-images/Admire Vega/Jsf_103301.png
+    role: identity
+    notes: high-detail reference for hair, ears, eyes, tail, and accessory construction
+notes:
+  - Side and back views are inferred because the supplied references are front three-quarter views.
+  - Approve a four-direction anchor before requesting animation frames.

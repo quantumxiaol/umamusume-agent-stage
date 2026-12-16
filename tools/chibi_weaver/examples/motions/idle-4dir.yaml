@@ -1,0 +1,12 @@
+schema_version: 1
+motion_id: idle
+directions: [down, left, right, up]
+frame_count: 1
+fps: 4
+loop: true
+in_place: true
+anchor: bottom_center
+pose_notes:
+  - neutral relaxed standing pose
+  - both feet remain on one shared baseline
+  - ears and tail remain fully readable

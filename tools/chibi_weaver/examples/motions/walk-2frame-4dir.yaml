@@ -1,0 +1,13 @@
+schema_version: 1
+motion_id: walk
+directions: [down, left, right, up]
+frame_count: 2
+fps: 8
+loop: true
+in_place: true
+anchor: bottom_center
+pose_notes:
+  - two opposing contact poses form a seamless alternating walk loop
+  - arms counter-swing against the legs with restrained chibi motion
+  - body bob, long hair and tail follow-through stay subtle
+  - feet keep one bottom-center anchor with no translation inside the frame

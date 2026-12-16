@@ -1,0 +1,12 @@
+schema_version: 1
+motion_id: walk
+directions: [down, left, right, up]
+frame_count: 6
+fps: 8
+loop: true
+in_place: true
+anchor: bottom_center
+pose_notes:
+  - contact down passing contact up phases form a seamless loop
+  - restrained chibi arm swing and tail follow-through
+  - no translation inside the frame

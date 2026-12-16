@@ -1,0 +1,13 @@
+schema_version: 1
+profile_id: chibi_hd_256
+mode: chibi_hd
+frame_width: 256
+frame_height: 256
+character_height: 232
+palette_limit: null
+alpha_threshold: 8
+antialias: true
+resampling: lanczos
+transparent_background: true
+outline: one_pixel
+padding: 12
