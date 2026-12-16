@@ -1,0 +1,38 @@
+import { expect, it } from "vitest";
+import { free } from "../src/game/navigation";
+import { scheduled, studentAt } from "../src/game/schedule";
+import { Campus } from "../src/game/simulation";
+import { world } from "../src/game/world";
+
+it("samples continuous walkable routes, including the lobby, plaza and stand", () => {
+  for (const id of scheduled) {
+    let prev = studentAt(id, 420);
+    const seen = new Set([prev.place]);
+    for (let t = 420; t < 1440; t += 0.25) {
+      const s = studentAt(id, t);
+      if (!free(world[s.place], s.pos.x, s.pos.y)) throw Error(id + " blocked at " + t);
+      if (s.place !== prev.place) {
+        expect(world[prev.place].exits.some((e) => e.to === s.place)).toBe(true);
+        seen.add(s.place);
+      }
+      prev = s;
+    }
+    expect([...seen]).toContain("training_ground");
+    if (id === "silence-suzuka") expect([...seen]).toEqual(["main_lobby","goddess_plaza","training_ground","academy_gate","dormitory"]);
+  }
+});
+it("recreates the same position after changing areas, reloading or switching players", () => {
+  const g = new Campus();
+  g.a.minute = 886;
+  const id = "silence-suzuka";
+  const s = studentAt(id, g.a.minute);
+  g.a.place = s.place;
+  g.a.pos = { ...g.zone.start };
+  g.populate();
+  const loaded = new Campus(JSON.stringify(g.a));
+  expect(loaded.walkers.find((w) => w.id === id)).toMatchObject(s.pos);
+  loaded.change(id);
+  expect(loaded.walkers.some((w) => w.id === id)).toBe(false);
+  loaded.change("trainer");
+  expect(loaded.walkers.find((w) => w.id === id)).toMatchObject(s.pos);
+});

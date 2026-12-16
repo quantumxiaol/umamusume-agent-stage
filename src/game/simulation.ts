@@ -13,6 +13,7 @@ import {
   type Item,
   type Progress,
 } from "./life";
+import { scheduled, studentAt } from "./schedule";
 import { free, isExit, path, route } from "./navigation";
 import {
   checkpoints,
@@ -140,7 +141,7 @@ export class Campus {
   }
   populate() {
     this.shift = this.period();
-    const students = rotation.filter((id) => id !== this.a.player);
+    const students = rotation.filter((id) => id !== this.a.player && !scheduled.includes(id));
     let start = 0;
     for (const place of places) {
       if (place === this.a.place) break;
@@ -180,10 +181,33 @@ export class Campus {
         },
       ];
     });
+    this.syncSchedule();
+  }
+  private syncSchedule() {
+    for (const id of scheduled) {
+      if (id === this.a.player) continue;
+      const state = studentAt(id, this.a.minute);
+      const w = this.walkers.find((walker) => walker.id === id);
+      if (state.place !== this.a.place) {
+        if (w) {
+          this.walkers.splice(this.walkers.indexOf(w), 1);
+          if (w === this.approach) {
+            this.cancel();
+            this.toast(roster[id] + "已经前往" + names[state.place]);
+          }
+        }
+        continue;
+      }
+      const pose = { ...state.pos, moving: state.moving, facing: state.facing };
+      if (w) Object.assign(w, pose);
+      else this.walkers.push({ ...pose, id, wait: 0, next: 0, itinerary: [state.pos, state.pos], steps: [] });
+    }
   }
   private moveWalkers(dt: number) {
     if (this.shift !== this.period() && !this.approach) this.populate();
+    this.syncSchedule();
     for (const w of this.walkers) {
+      if (scheduled.includes(w.id)) continue;
       w.moving = false;
       if (this.approach === w || (!w.circuit && dist(w, this.a.pos) < 1.6)) {
         w.facing = direction(this.a.pos.x - w.x, this.a.pos.y - w.y);
@@ -369,7 +393,10 @@ export class Campus {
     else if (!this.steps.length) {
       this.trip = undefined;
       this.destination = undefined;
-      if (this.approach) this.interact(this.approach);
+      if (this.approach) {
+        if (dist(a.pos, this.approach) > reach(this.approach)) this.moveTo(this.approach, this.approach);
+        else this.interact(this.approach);
+      }
     }
     this.checkTour();
     this.lastSave += dt;
