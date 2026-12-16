@@ -1,5 +1,8 @@
 // Wire format and local validation for a player and one student.
 import { clock, roster } from "../game/life";
+import {
+  activities, availableInvitations, cancelledActivities, expired, isActivity, summary, type Invitation,
+} from "../game/invitations";
 import { path } from "../game/navigation";
 import type { Campus } from "../game/simulation";
 import { dist, names, round, type Facing, type Point, type Site } from "../game/world";
@@ -18,13 +21,14 @@ export const anchor = (s: Site) => [s.event, s.x, s.y].join("_");
 
 export interface ActionResult {
   action_id: string;
-  status: "completed" | "blocked" | "interrupted" | "failed";
+  status: "completed" | "blocked" | "interrupted" | "failed" | "accepted" | "declined";
   reason?: string;
 }
 export interface GameTurn {
   client_turn_id: string;
   world_revision: number;
   action_results?: ActionResult[];
+  invites?: boolean;
 }
 
 // Only opt into the extended protocol after discovery. The older Space supports trainers.
@@ -68,7 +72,7 @@ export function recoveryRequest(g: Campus, id: string, caps: unknown, confirmed:
   if (!confirmed_context || [...confirmed_context].length > 4000) throw Error("已确认的前情为空或超长");
   return { ...sessionRequest(g, id, caps), confirmed_context };
 }
-export function stageSnapshot(g: Campus, id: string) {
+export function stageSnapshot(g: Campus, id: string, invites = false) {
   assertPair(g, id);
   const z = g.zone;
   function actor(
@@ -88,6 +92,11 @@ export function stageSnapshot(g: Campus, id: string) {
     };
   }
   return {
+    ...(invites ? {
+      invitation_options: availableInvitations(g.a, id).map((o) => ({
+        kind: o.kind, summary: summary(g.a.day, o),
+      })),
+    } : {}),
     schema_version: "live_stage.v1" as const,
     stage_id: "tracen_spring",
     scene_id: z.id,
@@ -113,19 +122,28 @@ export function confirmedFacts(g: Campus, id: string) {
     "双方已合练 " + (a.partners[id] ?? 0) + " 次。",
   ];
   if (a.plan?.id === id) {
+    const missed = a.minute >= activities.practice.end;
     facts.push({
-      accepted: "今天已约好放学后合练。", ready: "双方已准备开始合练。",
+      accepted: missed ? "今天错过了合练。" : "今天已约好放学后合练。",
+      ready: missed ? "今天错过了合练。" : "双方已准备开始合练。",
       finished: "今天已经一起跑过一圈。", record: "今天合练刷新了个人纪录。",
       declined: "今天婉拒了合练邀请。",
     }[a.plan.state]);
   }
-  if (a.outing === id) facts.push("两人今天正一起出游。");
+  if (a.outing === id) facts.push(a.done.includes("shared") ? "两人今天已一起野餐。" : "两人今天正一起出游。");
+  for (const date of a.bookings) {
+    if (date.id !== id) continue;
+    const state = expired(a, date) ? "已错过的约定" : date.together ? "正在同行" : "已确认的约定";
+    facts.push(state + "：" + summary(a.day, date) + "。");
+  }
+  for (const title of cancelledActivities(a, id)) facts.push("玩家后来在手帐取消了双方的" + title + "约定。");
+  if (a.done.includes("shopping:" + id)) facts.push("双方今天已经一起逛过街。");
   if (a.done.includes("gift:" + id)) facts.push("今天玩家给对方送过一枝玫瑰。");
   return facts.join("");
 }
 
 export function turnRequest(g: Campus, session: StageSession, id: string, text: string, game?: GameTurn) {
-  const live_stage = stageSnapshot(g, id);
+  const live_stage = stageSnapshot(g, id, game?.invites);
   const players = session.participants.filter((p) => p.actor.actor_id === "player");
   const player = players[0]?.actor;
   const participants = session.participants.filter((p) => p.actor.actor_id !== "player");
@@ -151,7 +169,11 @@ export function turnRequest(g: Campus, session: StageSession, id: string, text: 
       game.world_revision < 0)
   )
     throw Error("无效回合 ID 或世界版本");
-  const context = confirmedFacts(g, id);
+  const options = live_stage.invitation_options;
+  const choices = options?.map((o) => o.summary).join("。");
+  const context = confirmedFacts(g, id) + (options
+    ? choices ? "本轮可邀约日程：" + choices + "。双方确认后才记入手帐。" : "当前没有空闲的邀约时段。"
+    : "");
   const content = text.trim();
   if (!content || [...content, ...context].length > 10000) throw Error("对白为空或超长");
   return {
@@ -159,7 +181,7 @@ export function turnRequest(g: Campus, session: StageSession, id: string, text: 
       ? {
           client_turn_id: game.client_turn_id,
           world_revision: game.world_revision,
-          allowed_actions: [...supported],
+          allowed_actions: [...supported, ...(choices ? ["activity.invite"] : [])],
           action_results: (game.action_results ?? []).map(({ action_id, status, reason }) => ({
             action_id,
             status,
@@ -181,6 +203,7 @@ export function turnRequest(g: Campus, session: StageSession, id: string, text: 
 
 export type Preview =
   | { type: "dialogue.say"; text: string }
+  | { type: "activity.invite"; offer: Invitation; action_id: string }
   | { type: "actor.face"; facing: Facing; action_id?: string }
   | { type: "actor.move_to"; anchor: string; steps: Point[]; action_id?: string };
 function facing(value: unknown): value is Facing {
@@ -253,6 +276,14 @@ export function previewTurn(
     const receipt = typeof action_id === "string" ? { action_id } : {};
     if (receipt.action_id) ids.add(receipt.action_id);
     if (++actions > maxActions) continue;
+    if (item.type === "activity.invite" && typeof action_id === "string" &&
+        request.allowed_actions?.includes("activity.invite") && isActivity(item.kind)) {
+      const option = request.live_stage.invitation_options?.find((o) => o.kind === item.kind);
+      const offer = availableInvitations(g.a, id).find((o) => o.kind === item.kind);
+      if (option && offer && option.summary === summary(g.a.day, offer) && !result.some((p) => p.type === item.type))
+        result.push({ type: item.type, offer, action_id });
+      else blocked?.push({ action_id, status: "blocked", reason: "邀约时段已不可用" });
+    }
     if (item.type === "actor.face" && facing(item.facing))
       result.push({ type: item.type, facing: item.facing, ...receipt });
     if (item.type === "actor.move_to" && item.slot_id == null) {
@@ -274,5 +305,5 @@ export function previewTurn(
       from = steps.at(-1) ?? from;
     }
   }
-  return result;
+  return said ? result : result.filter((action) => action.type !== "activity.invite");
 }

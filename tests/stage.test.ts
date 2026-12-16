@@ -10,6 +10,7 @@ import {
   type StageSession,
 } from "../src/agent/stage";
 import { Campus } from "../src/game/simulation";
+import { acceptInvitation } from "../src/game/invitations";
 import { places, world } from "../src/game/world";
 import { go } from "./helpers";
 
@@ -189,4 +190,42 @@ it.each(["trainer", "special-week"])("round-trips a library turn as %s", (player
     { type: "dialogue.say", text: "一起看书吧。" },
   ]);
   if (!legacy) expect(plan[0]).toHaveProperty("action_id");
+});
+
+it("round-trips an invitation, keeps the original slot and conveys acceptance on the next turn", () => {
+  const g = new Campus();
+  go(g, "main_lobby");
+  const create = sessionRequest(g, id, caps);
+  const metadata = { ...game, invites: true };
+  const text = "放学后一起去逛逛吗？";
+  const turn = turnRequest(g, student, id, text, metadata);
+  const offer = { kind: "shopping", day: 1, id } as const;
+  const booked = new Campus(JSON.stringify(g.a));
+  expect(acceptInvitation(booked.a, offer)).toBe(true);
+  const followUp = turnRequest(booked, student, id, "那就说定了。", {
+    client_turn_id: "talk-2", world_revision: 8, invites: true,
+    action_results: [{ action_id: "fixture", status: "accepted" }],
+  });
+  expect(followUp.live_stage.invitation_options?.some((o) => o.kind === "shopping")).toBe(false);
+  expect(followUp.events[0]!.content).toContain("已确认的约定");
+  const python = process.env.TRACEN_AGENT_PYTHON;
+  const reply = python
+    ? JSON.parse(execFileSync(python, ["-B", "tools/check_stage_contract.py"], {
+        input: JSON.stringify({ create, turn, followUp }), encoding: "utf8",
+      }))
+    : {
+        caps: { ...caps, activity_invites: 1, action_types: ["activity.invite"] },
+        session: student, result: { ...game, ...response([
+          { type: "activity.invite", actor_id: id, action_id: "offer", kind: "shopping" },
+          { type: "dialogue.say", actor_id: id, text: "今天下午四点在晴见花铺见，一起逛街吧？" },
+        ]) },
+      };
+  expect(reply.caps.activity_invites).toBe(1);
+  expect(reply.caps.action_types).toContain("activity.invite");
+  const bound = turnRequest(g, reply.session, id, text, metadata);
+  expect(previewTurn(g, bound, 1, reply.result, 4, metadata.world_revision)).toMatchObject([
+    { type: "activity.invite", offer, action_id: expect.any(String) },
+    { type: "dialogue.say", text: expect.stringContaining("晴见花铺") },
+  ]);
+  expect(g.a.bookings).toEqual([]);
 });

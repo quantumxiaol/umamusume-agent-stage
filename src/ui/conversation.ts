@@ -1,6 +1,7 @@
 import { browserTransport } from "../agent/client";
 import { Conversation } from "../agent/conversation";
 import { roster } from "../game/life";
+import { activities, availableInvitations, summary, when } from "../game/invitations";
 import type { Campus, PopUp } from "../game/simulation";
 
 // Reuse the original popup underneath. Returning must never award another greeting.
@@ -19,7 +20,7 @@ export class TalkPanel {
   }
   close(back = true) {
     if (!this.active) return;
-    const page = back && this.chat.nearby ? this.g.page : null;
+    const page = back && this.chat.nearby && !this.chat.booked ? this.g.page : null;
     this.chat.close();
     this.g.open(page);
   }
@@ -42,6 +43,15 @@ export class TalkPanel {
           </header>
           <div id="recent-talk" hidden></div>
           <p class="stage-line" aria-live="polite" dir="auto"></p>
+          <section class="invite-card" aria-label="待确认的邀约" aria-live="polite" hidden>
+            <span class="icon journal" aria-hidden="true"></span>
+            <div><b></b><time></time><span></span></div>
+            <div class="invite-choices">
+              <button type="button" class="decline">婉拒</button>
+              <button type="button" class="primary accept">接受邀约</button>
+            </div>
+          </section>
+          <div class="ideas" role="group" aria-label="邀约话题" hidden></div>
           <form>
             <input type="text" maxlength="360" aria-label="输入对白" autocomplete="off" enterkeyhint="send">
             <button type="submit" class="primary">发送</button>
@@ -60,6 +70,15 @@ export class TalkPanel {
     const status = el(".stage-status");
     const hint = el("small");
     const form = el<HTMLFormElement>("form");
+    const invite = el(".invite-card");
+    const ideas = el(".ideas");
+    const decide = (yes: boolean) => {
+      chat.decide(yes);
+      toggleHistory(false);
+      input.focus({ preventScroll: true });
+    };
+    el<HTMLButtonElement>(".accept").onclick = () => decide(true);
+    el<HTMLButtonElement>(".decline").onclick = () => decide(false);
     const original = page.body.split(/　(?:好感|金币)/)[0]!;
     const suggestion = this.g.a.place === "main_lobby" ? "一起去图书馆看书吗？" : "今天过得怎么样？";
     input.placeholder = "对" + name + "说…";
@@ -70,12 +89,17 @@ export class TalkPanel {
       history.hidden = !show;
       if (!show) return;
       history.replaceChildren();
-      for (const { question, reply } of chat.history) {
+      for (const { question, reply, decision } of chat.history) {
         for (const [speaker, content] of [[roster[this.g.a.player], question], [name, reply]]) {
           const p = document.createElement("p"), b = document.createElement("b");
           b.textContent = speaker + "　";
           p.append(b, document.createTextNode(content!));
           history.append(p);
+        }
+        if (decision) {
+          const note = document.createElement("div");
+          note.textContent = decision;
+          history.append(note);
         }
       }
       history.scrollTop = history.scrollHeight;
@@ -104,6 +128,38 @@ export class TalkPanel {
       const { phase } = chat;
       const waiting = phase === "waiting", walking = phase === "walking", busy = waiting || walking;
       const checking = phase === "checking", error = phase === "error";
+      const offer = phase === "ready" && chat.proposal?.offer;
+      invite.hidden = !offer;
+      form.hidden = !!offer;
+      if (offer) {
+        const slot = activities[offer.kind];
+        el(".invite-card b").textContent = slot.title + " · " + slot.location;
+        el(".invite-card time").textContent = when(this.g.a.day, offer);
+        el(".invite-card div span").textContent = slot.note;
+      }
+      const options = !offer && phase === "ready" && chat.supportsInvites
+        ? availableInvitations(this.g.a, w.id) : [];
+      ideas.hidden = options.length === 0;
+      ideas.replaceChildren();
+      for (const option of options) {
+        const chip = document.createElement("button");
+        const slot = activities[option.kind];
+        chip.type = "button";
+        chip.textContent = slot.title;
+        chip.title = summary(this.g.a.day, option);
+        chip.onclick = () => {
+          const date = option.day === this.g.a.day ? "今天" : option.day === this.g.a.day + 1 ? "明天" : "周六";
+          input.value = {
+            practice: "放学后要不要一起去训练场合练？",
+            picnic: date + "一起去滑梯公园野餐好吗？我来准备便当。",
+            shopping: "今天一起去商店街逛逛吧？我们在晴见花铺门口见，怎么样？",
+          }[option.kind];
+          toggleHistory(false);
+          input.focus({ preventScroll: true });
+          input.select();
+        };
+        ideas.append(chip);
+      }
       this.lastSecond = chat.cooldown;
       if (pending && !waiting && !chat.lastText) input.value = "";
       pending = waiting;
@@ -120,10 +176,10 @@ export class TalkPanel {
         ? "停下" : !chat.connected ? "重连" : chat.canRetry && input.value.trim() === chat.lastText ? "重试" : "发送";
       submit.classList.toggle("danger", busy);
       submit.classList.toggle("primary", !busy);
-      hint.textContent = busy ? "可随时停止，按 Esc 结束交谈" : !chat.connected && error
+      hint.textContent = offer ? "接受后写入双方日程。按 Esc 离开不会预约。" : busy ? "可随时停止，按 Esc 结束交谈" : !chat.connected && error
         ? "按 Esc 返回日常互动" : chat.hint && !error ? chat.hint + "　·　按 Enter 继续交谈"
         : chat.history.length ? "按 Enter 发送　·　按 Esc 结束交谈"
-        : "发送后会将对白和当前场景交给 AI。试试「" + suggestion + "」";
+        : "发送后会将对白和当前场景交给 AI。" + (options.length ? "点选话题可填写邀约。" : "试试「" + suggestion + "」");
     };
     input.oninput = () => {
       if (chat.canRetry && !chat.cooldown) submit.textContent = input.value.trim() === chat.lastText ? "重试" : "发送";

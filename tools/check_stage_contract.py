@@ -39,13 +39,17 @@ async def check(pair, root):
     settings.DIRECTOR_HISTORY_DIRECTORY = str(root / "director")
     request = pair["turn"]
     binding, = request["actor_bindings"]
-    anchor = next(a for a in request["live_stage"]["anchors"] if "read" in a["tags"])
-    move = {
-        "type": "actor.move_to", "actor_id": binding["stage_actor_id"], "anchor_id": anchor["id"],
-    }
+    invite = "activity.invite" in request.get("allowed_actions", [])
+    if invite:
+        action = {"type": "activity.invite", "actor_id": binding["stage_actor_id"], "kind": "shopping"}
+        line = "今天下午四点在晴见花铺见，一起逛街吧？"
+    else:
+        anchor = next(a for a in request["live_stage"]["anchors"] if "read" in a["tags"])
+        action = {"type": "actor.move_to", "actor_id": binding["stage_actor_id"], "anchor_id": anchor["id"]}
+        line = "一起看书吧。"
     generate = AsyncMock(side_effect=[
-        completion({"action": "无", "dialogue": "一起看书吧。"}),
-        completion({"stage_actions": [move]}),
+        completion({"action": "无", "dialogue": line}),
+        completion({"stage_actions": [action]}),
         completion({"action": "无", "dialogue": "好，我们就在这里吧。"}),
         completion({"stage_actions": []}),
     ])
@@ -70,8 +74,9 @@ async def check(pair, root):
             receipt["action_id"] = result["stage_actions"][0]["action_id"]
             reply = (await client.post("/stage/turn", json=follow_up)).raise_for_status().json()
             assert reply["turn_index"] == 2
-            assert receipt["reason"] in reply["events"][0]["content"]
-            assert receipt["reason"] in generate.await_args_list[2].kwargs["messages"][-1]["content"]
+            expected = "玩家已接受邀约" if invite else receipt["reason"]
+            assert expected in reply["events"][0]["content"]
+            assert expected in generate.await_args_list[2].kwargs["messages"][-1]["content"]
             state = (await client.get("/stage/sessions/" + session["session_id"])).raise_for_status()
             assert state.json()["pending_actions"] == []
         return {"caps": caps, "session": session, "result": result}
