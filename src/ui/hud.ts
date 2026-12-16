@@ -1,0 +1,442 @@
+import { bundle, clock, items, roster, tasks, type Item } from "../game/life";
+import { Campus, labelOf, type Page, type PopUp } from "../game/simulation";
+import { names, places, tour, type Place } from "../game/world";
+import { regionAt } from "../art/guide";
+import type { View } from "../art/view";
+import { route } from "../game/navigation";
+
+const get = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+const icon = (i: string) => '<span class="icon ' + i + '"></span>';
+const portrait = (id: string, race = false) =>
+  '<span class="portrait" style="background-image:url(./characters/' +
+  bundle(id, race) +
+  '/atlas.png)"></span>';
+const button = (op: string, body: string, cls = "") =>
+  '<button class="' + cls + '" data-do="' + op + '">' + body + "</button>";
+const itemIds = Object.keys(items) as Item[];
+const belt = [...itemIds, "journal", "bag"] as const;
+const titles: Record<Page, string> = {
+  map: "学园地图",
+  bag: "随身背包",
+  journal: "学园手帐",
+  wardrobe: "角色与换装",
+  options: "操作与设置",
+};
+const dayName = (n: number) => "春 " + n + " 日　周" + "一二三四五六日"[(n - 1) % 7];
+
+export class Hud {
+  private overlay = get("#overlay");
+  private ui = get("#hud");
+  private oldRevision = -1;
+  private oldStatus = "";
+  private oldBelt = "";
+  private oldAction = "";
+  private selected = 0;
+  private wide = true;
+  private resetConfirm = false;
+  private action = get("#action");
+  private notice = get("#notice");
+  private who = get("#where");
+  private date = get("#day");
+  private coins = get("#coins");
+  private time = get("time");
+  private meter = get("#stamina");
+  private bar = get(".bar div");
+  private sun = get("#weather");
+  private quick = get("#belt");
+  onZoom: (n: number) => void = () => {};
+  constructor(
+    private g: Campus,
+    private view: View,
+  ) {
+    get("#loading").hidden = true;
+    this.ui.hidden = false;
+    this.ui.addEventListener("click", (e) => this.click(e));
+    this.overlay.addEventListener("click", (e) => this.click(e));
+  }
+  private click(e: MouseEvent) {
+    const b = (e.target as Element).closest("button");
+    if (b?.dataset.do) {
+      b.blur();
+      this.run(b.dataset.do);
+    }
+    if (e.target === this.overlay) this.g.open(null);
+  }
+  private run(op: string) {
+    const g = this.g;
+    const [cmd, value] = op.split("/");
+    switch (cmd) {
+      case "close":
+        g.open(null);
+        break;
+      case "follow":
+        g.followTour();
+        break;
+      case "run":
+        g.runSection();
+        break;
+      case "stop":
+        g.lap = null;
+        g.cancel();
+        g.toast("已停止计时");
+        break;
+      case "switchMap":
+        this.wide = !this.wide;
+        g.open("map");
+        break;
+      case "go":
+        g.travel(value as Place);
+        break;
+      case "find": {
+        const walker = g.walkers.find((w) => w.id === value);
+        if (walker) {
+          g.open(null);
+          g.moveTo(walker, walker);
+        }
+        break;
+      }
+      case "locate": {
+        const target = g.zone.sites[Number(value)]!;
+        g.open(null);
+        g.moveTo(target, target);
+        break;
+      }
+      case "cancel":
+        g.cancel();
+        break;
+      case "act":
+        g.interact();
+        break;
+      case "choice":
+        if (g.page && typeof g.page !== "string") g.page.actions[Number(value)]?.run();
+        break;
+      case "slot":
+        this.slot(Number(value));
+        break;
+      case "use":
+        g.use(value as Item);
+        break;
+      case "wear":
+        g.change(value!, g.a.race);
+        break;
+      case "change":
+        g.change(g.a.player, !g.a.race);
+        break;
+      case "sound":
+        g.a.muted = !g.a.muted;
+        g.open("options");
+        break;
+      case "zoom":
+        this.onZoom(Number(value));
+        break;
+      case "reset":
+        this.resetConfirm = true;
+        g.open("options");
+        break;
+      case "restart":
+        g.reset();
+        break;
+      default:
+        if (Object.hasOwn(titles, op)) g.open(op as Page);
+    }
+    if (op !== "reset") this.resetConfirm = false;
+  }
+  private slot(i: number) {
+    const id = belt[i];
+    if (!id) return;
+    this.selected = i;
+    if (id === "bag" || id === "journal") this.g.open(id);
+    else this.g.use(id);
+  }
+  key(key: string) {
+    const g = this.g;
+    const shortcut: Record<string, Page> = {
+      m: "map",
+      b: "bag",
+      j: "journal",
+      c: "wardrobe",
+      escape: "options",
+    };
+    if (key === "escape" && g.page) {
+      this.run("close");
+      return;
+    }
+    if (g.page && typeof g.page !== "string") {
+      if (["enter", "e", " "].includes(key)) this.run("choice/0");
+      if (/^[1-9]$/.test(key)) this.run("choice/" + (Number(key) - 1));
+      return;
+    }
+    if (key === "escape" && g.steps.length) this.run("cancel");
+    else if (shortcut[key]) this.run(g.page === shortcut[key] ? "close" : shortcut[key]!);
+    else if (!g.page) {
+      if (/^[1-7]$/.test(key)) this.slot(Number(key) - 1);
+      if (key === "e" || key === " " || key === "enter") g.lap ? g.runSection() : g.interact();
+    }
+  }
+  update() {
+    const g = this.g,
+      a = g.a;
+    const stamp = [a.day, Math.floor(a.minute), a.place, a.coins, Math.ceil(a.stamina)].join(".");
+    if (this.oldStatus !== stamp) {
+      this.who.textContent = names[a.place];
+      this.date.textContent = dayName(a.day);
+      this.coins.textContent = String(a.coins);
+      this.sun.className = "icon " + (a.minute < 1110 ? "sun" : "moon");
+      this.time.textContent = clock(a.minute);
+      this.bar.style.width = a.stamina + "%";
+      this.meter.title = "体力 " + Math.ceil(a.stamina) + " / 100";
+      this.oldStatus = stamp;
+    }
+    const barKey = [this.selected, ...Object.values(a.bag), a.tourStep].join(".");
+    if (this.oldBelt !== barKey) {
+      this.quick.innerHTML = belt
+        .map((id, i) => {
+          const label = id === "bag" || id === "journal" ? titles[id] : items[id].name;
+          const count =
+            id === "journal" && a.tourStep < 0
+              ? '<b class="quest">!</b>'
+              : id === "bag" || id === "journal"
+                ? ""
+                : "<b>" + a.bag[id] + "</b>";
+          return (
+            '<button data-do="slot/' +
+            i +
+            '" title="' +
+            label +
+            " (" +
+            (i + 1) +
+            ')" aria-label="' +
+            label +
+            '" class="' +
+            (i === this.selected ? "selected" : "") +
+            '"><kbd>' +
+            (i + 1) +
+            "</kbd>" +
+            icon(id) +
+            count +
+            "</button>"
+          );
+        })
+        .join("");
+      this.oldBelt = barKey;
+    }
+    this.notice.hidden = g.noticeTime <= 0 || !!g.page;
+    if (this.notice.textContent !== g.notice) this.notice.textContent = g.notice;
+    const target = g.near();
+    const spot = tour[a.tourStep];
+    const action = g.lap
+      ? button("run", "<kbd>E</kbd> 跑向计时点 <span id='split'></span>") + button("stop", "×")
+      : g.trip
+        ? button("cancel", "前往" + names[g.trip] + "　×")
+        : (target && !g.moving ? button("act", "<kbd>E</kbd> " + labelOf(target)) : "") +
+          (spot && !g.moving ? button("follow", "巡礼 · " + spot.label + " ›") : "");
+    if (this.oldAction !== action) {
+      this.action.innerHTML = action;
+      this.oldAction = action;
+    }
+    if (g.lap)
+      get("#split").textContent =
+        (g.lap.offTrack ? "离道 ×3　" : "") + g.lap.seconds.toFixed(1) + "s　" + g.lap.checkpoint + "/6";
+    if (this.oldRevision === g.revision) return;
+    this.oldRevision = g.revision;
+    this.overlay.hidden = !g.page;
+    this.ui.inert = !!g.page;
+    if (!g.page) {
+      this.overlay.replaceChildren();
+      return;
+    }
+    const pg = g.page;
+    const title = typeof pg === "string" ? titles[pg] : pg.title;
+    const panel = typeof pg === "string" ? pg : "dialogue";
+    this.overlay.innerHTML =
+      '<section role="dialog" aria-modal="true" aria-label="' +
+      title +
+      '" class="plate window ' +
+      panel +
+      '"><header><h1>' +
+      title +
+      "</h1>" +
+      button("close", "×", "close") +
+      '</header><div class="inside">' +
+      (typeof pg === "string" ? this.render(pg) : this.dialogue(pg)) +
+      "</div></section>";
+    if (pg === "map") this.drawMap();
+  }
+  private dialogue(p: PopUp) {
+    return (
+      '<div class="talk">' +
+      (p.portrait
+        ? "<div>" + portrait(p.portrait) + "<small>好感 " + this.g.a.hearts[p.portrait] + "</small></div>"
+        : "") +
+      "<p>" +
+      p.body +
+      "</p></div><footer>" +
+      p.actions.map((action, i) => button("choice/" + i, action.label, i === 0 ? "primary" : "")).join("") +
+      "</footer>"
+    );
+  }
+  private render(page: Page) {
+    const g = this.g,
+      a = g.a;
+    switch (page) {
+      case "map": {
+        const z = g.zone;
+        return (
+          '<div class="mapbody"><div class="local"><canvas></canvas><div class="switch"><p>' +
+          (this.wide ? "点击地名步行" : "红点是你 · 蓝点是同学") +
+          "</p>" +
+          button("switchMap", this.wide ? "本区详情" : "学园全景") +
+          '</div></div><div class="routes">' +
+          places
+            .map((id) =>
+              button(
+                "go/" + id,
+                "<b>" +
+                  names[id] +
+                  "</b><small>" +
+                  (id === a.place ? "当前" : route(a.place, id).length + " 段路") +
+                  "</small>",
+                id === a.place ? "primary" : "",
+              ),
+            )
+            .join("") +
+          "</div></div><h2>" +
+          names[z.id] +
+          ' · 自动寻路</h2><div class="sites">' +
+          z.sites
+            .map((s, i) => button("locate/" + i, s.label))
+            .filter((_, i) => z.sites.findIndex((s) => s.label === z.sites[i]!.label) === i)
+            .join("") +
+          "</div>" +
+          '<h2>附近的同学</h2><div class="sites">' +
+          g.walkers.map((w) => button("find/" + w.id, roster[w.id]!)).join("") +
+          "</div>"
+        );
+      }
+      case "bag":
+        return (
+          "<p>体力 " +
+          Math.ceil(a.stamina) +
+          " / 100　　金币 " +
+          a.coins +
+          '</p><div class="inventory">' +
+          itemIds
+            .map((k) =>
+              button(
+                "use/" + k,
+                icon(k) +
+                  "<span>" +
+                  items[k].name +
+                  " × " +
+                  a.bag[k] +
+                  "</span><small>" +
+                  (items[k].energy ? "体力 +" + items[k].energy : k === "rose" ? "赠送" : "播种") +
+                  "</small>",
+              ),
+            )
+            .join("") +
+          "</div><footer>" +
+          button("wardrobe", "角色与换装") +
+          button("journal", "学园手帐") +
+          "</footer>"
+        );
+      case "journal":
+        return (
+          "<p>体能 " +
+          a.fitness +
+          "　学识 " +
+          a.knowledge +
+          "　最佳圈速 " +
+          (a.record ? a.record.toFixed(1) + " 秒" : "—") +
+          '</p><div class="tour"><h2>迎新巡礼　' +
+          Math.max(0, a.tourStep) +
+          " / 7</h2><p>从两寮之间出发，经过正门、林荫大道、拱廊和喷泉，走进钟楼大厅。</p>" +
+          (a.tourStep === tour.length
+            ? "已完成 · 获得 200 金和 3 个面包"
+            : button(
+                "follow",
+                a.tourStep < 0 ? "出发去宿舍" : "继续前往" + tour[a.tourStep]!.label,
+                "primary",
+              )) +
+          '</div><h2>今日安排</h2><div class="tasks">' +
+          tasks
+            .map((t) =>
+              button(
+                "go/" + t.place,
+                "<span>" +
+                  (a.done.includes(t.flag) ? "✓ " : "◇ ") +
+                  t.title +
+                  "</span><small>" +
+                  (a.done.includes(t.flag) ? "已完成" : "+" + t.reward + " 金") +
+                  "</small>",
+              ),
+            )
+            .join("") +
+          "</div><h2>校园集章　" +
+          a.visited.length +
+          " / 6</h2><p>" +
+          a.visited.map((id) => names[id]).join(" · ") +
+          "</p><footer>" +
+          button("map", a.visited.length === 6 ? "已领取 300 金" : "走遍校园可得 300 金", "primary") +
+          "</footer>"
+        );
+      case "wardrobe":
+        return (
+          '<div class="switch"><b>' +
+          roster[a.player] +
+          " · " +
+          (a.race ? "决胜服" : "日常装") +
+          "</b>" +
+          (a.player !== "trainer" ? button("change", "换上" + (a.race ? "制服" : "决胜服")) : "") +
+          "</div>" +
+          '<div class="cast">' +
+          Object.entries(roster)
+            .map(([k, name]) =>
+              button(
+                "wear/" + k,
+                portrait(k, a.race) + "<span>" + name + "</span><small>♥ " + (a.hearts[k] ?? 0) + "</small>",
+                k === a.player ? "primary" : "",
+              ),
+            )
+            .join("") +
+          "</div>"
+        );
+      case "options":
+        return (
+          "<p>点击地面走动，点击同学或设施会自动走近互动。学园地图可跨区步行。</p>" +
+          "<dl><dt>W A S D / 方向键</dt><dd>移动　Shift 奔跑</dd><dt>E / 空格</dt><dd>互动或确认</dd><dt>M / J</dt><dd>地图 / 手帐</dd><dt>B / C</dt><dd>背包 / 换装</dd><dt>Esc</dt><dd>返回或停止寻路</dd></dl>" +
+          "<footer>" +
+          button("zoom/-1", "缩小") +
+          button("zoom/1", "放大") +
+          button("sound", a.muted ? "开启声音" : "关闭声音") +
+          button("wardrobe", "换装") +
+          "</footer>" +
+          "<footer>" +
+          button(
+            this.resetConfirm ? "restart" : "reset",
+            this.resetConfirm ? "确认清除当前存档" : "重新开始",
+            "danger",
+          ) +
+          button("close", "继续游戏", "primary") +
+          "</footer>"
+        );
+    }
+  }
+  private drawMap() {
+    const canvas = get<HTMLCanvasElement>(".local canvas");
+    const z = this.g.zone;
+    this.view.guide(canvas, this.wide);
+    canvas.onclick = (e) => {
+      const d = canvas.getBoundingClientRect();
+      if (this.wide) {
+        const to = regionAt(((e.clientX - d.left) / d.width) * 720, ((e.clientY - d.top) / d.height) * 526);
+        if (to) this.g.travel(to);
+        return;
+      }
+      const p = { x: ((e.clientX - d.left) / d.width) * z.w, y: ((e.clientY - d.top) / d.height) * z.h };
+      const target = [...z.exits, ...this.g.walkers].find((t) => Math.hypot(t.x - p.x, t.y - p.y) < z.w / 45);
+      this.g.open(null);
+      this.g.moveTo(p, target);
+    };
+  }
+}
