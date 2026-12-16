@@ -1,43 +1,83 @@
-"""Offline test run by tests/stage.test.ts with umamusume-agent's own Python environment."""
+"""Offline integration test for tests/stage.test.ts. Uses the Agent's Python environment."""
+
 import asyncio
 import json
+import logging
+import os
 import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
-from umamusume_agent.dialogue.models import ActorRef
-from umamusume_agent.director.models import SceneEvent
-from umamusume_agent.stage.models import (
-    CreateStageSessionRequest, StageTurnRequest, StageMoveAction,
-)
-from umamusume_agent.stage.service import StageSceneService
+import httpx
+
+os.environ["UMAMUSUME_SKIP_ENV_FILES"] = "1"
+
+from umamusume_agent.config import config
+from umamusume_agent.server.app import create_app
+from umamusume_agent.server.services import build_services
 
 
-async def check():
-    pair = json.load(sys.stdin)
-    create = CreateStageSessionRequest.model_validate(pair["create"])
-    turn = StageTurnRequest.model_validate(pair["turn"])
-    assert create.custom_scene.initial_state.location
-    binding, = turn.actor_bindings
-    actor = ActorRef(actor_id=binding.agent_actor_id, actor_type="umamusume",
-                     display_name=create.character_names[0])
-    session = SimpleNamespace(
-        characters={actor.actor_id: actor}, character_actor_ids=[actor.actor_id],
-        player=ActorRef(actor_id="player", actor_type="trainer", display_name="训练员"),
-    )
+def completion(payload):
+    message = SimpleNamespace(content=json.dumps(payload, ensure_ascii=False))
+    return SimpleNamespace(choices=[SimpleNamespace(message=message, finish_reason="stop")])
 
-    class OfflineDirector:
-        async def execute_single_character_stage_turn(self, session, input_events, **options):
-            stage = options["stage_context"]
-            target = next(a for a in stage["anchors"] if "read" in a["tags"])
-            return [SceneEvent(event_type="character_reply", actor=actor, dialogue="一起看书吧。")], [
-                StageMoveAction(type="actor.move_to", actor_id=binding.stage_actor_id, anchor_id=target["id"])
-            ]
 
-    result = await StageSceneService(OfflineDirector()).execute_turn(
-        session, turn.events, live_stage=turn.live_stage, actor_bindings=turn.actor_bindings,
-    )
-    print(json.dumps([a.model_dump(mode="json",exclude_none=True) for a in result.actions]))
+async def check(pair, root):
+    # Keep real cards, ownership checks, prompts, parsing and HTTP routes. No socket,
+    # model key, real browser credential or persistent history is used.
+    settings = SimpleNamespace(**{key: getattr(config, key) for key in dir(config) if key.isupper()})
+    settings.API_ACCESS_KEY = ""
+    settings.API_RATE_LIMIT_ENABLED = False
+    settings.ENABLE_TTS = False
+    settings.LLM_JSON_ENABLED = True
+    settings.LLM_JSON_OUTPUT_MODE = "auto"
+    settings.DIRECTOR_COMPACTION_ENABLED = False
+    settings.OUTPUTS_DIRECTORY = str(root / "outputs")
+    settings.DIALOGUE_HISTORY_DIRECTORY = str(root / "dialogue")
+    settings.DIRECTOR_HISTORY_DIRECTORY = str(root / "director")
+    request = pair["turn"]
+    binding, = request["actor_bindings"]
+    anchor = next(a for a in request["live_stage"]["anchors"] if "read" in a["tags"])
+    move = {
+        "type": "actor.move_to", "actor_id": binding["stage_actor_id"], "anchor_id": anchor["id"],
+    }
+    generate = AsyncMock(side_effect=[
+        completion({"action": "无", "dialogue": "一起看书吧。"}),
+        completion({"stage_actions": [move]}),
+        completion({"action": "无", "dialogue": "好，我们就在这里吧。"}),
+        completion({"stage_actions": []}),
+    ])
+    llm = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=generate)))
+    services = build_services(settings=settings, llm_client=llm, tts_client=object())
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=create_app(services=services)),
+        base_url="http://testserver", headers={"X-User-Token": "11" * 32},
+    ) as client:
+        caps = (await client.get("/stage/capabilities")).raise_for_status().json()
+        session = (await client.post("/stage/sessions", json=pair["create"])).raise_for_status().json()
+        # Replace the TS fixture's two server-assigned fields, leaving the binding intact.
+        request.update(session_id=session["session_id"], user_uuid=session["user_uuid"])
+        result = (await client.post("/stage/turn", json=request)).raise_for_status().json()
+        if "client_turn_id" in request:
+            replay = (await client.post("/stage/turn", json=request)).raise_for_status().json()
+            assert replay == result
+        assert generate.await_count == 2
+        if follow_up := pair.get("followUp"):
+            follow_up.update(session_id=session["session_id"], user_uuid=session["user_uuid"])
+            receipt, = follow_up["action_results"]
+            receipt["action_id"] = result["stage_actions"][0]["action_id"]
+            reply = (await client.post("/stage/turn", json=follow_up)).raise_for_status().json()
+            assert reply["turn_index"] == 2
+            assert receipt["reason"] in reply["events"][0]["content"]
+            assert receipt["reason"] in generate.await_args_list[2].kwargs["messages"][-1]["content"]
+            state = (await client.get("/stage/sessions/" + session["session_id"])).raise_for_status()
+            assert state.json()["pending_actions"] == []
+        return {"caps": caps, "session": session, "result": result}
 
 
 if __name__ == "__main__":
-    asyncio.run(check())
+    logging.disable(logging.INFO)
+    with TemporaryDirectory() as tmp:
+        print(json.dumps(asyncio.run(check(json.load(sys.stdin), Path(tmp)))))

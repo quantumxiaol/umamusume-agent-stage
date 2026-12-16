@@ -2,8 +2,10 @@ import { execFileSync } from "node:child_process";
 import { expect, it } from "vitest";
 import {
   previewTurn,
+  recoveryRequest,
   sessionRequest,
   stageSnapshot,
+  supportsGameTurns,
   turnRequest,
   type StageSession,
 } from "../src/agent/stage";
@@ -18,14 +20,35 @@ const session: StageSession = {
   user_uuid: "4c47dc5c-63b1-8491-844e-74fb674f4032",
   turn_index: 0,
   participants: [
+    { actor: { actor_id: "player", actor_type: "trainer", display_name: "训练员" } },
     { actor: { actor_id: "uma_silence_suzuka", actor_type: "umamusume", display_name: "无声铃鹿" } },
   ],
 };
+const student: StageSession = {
+  ...session,
+  participants: [
+    { actor: { actor_id: "player", actor_type: "umamusume", display_name: "特别周" } },
+    session.participants[1]!,
+  ],
+};
+const caps = {
+  schema_version: "agent_stage_api.v1",
+  turn_schema_version: "agent_stage_turn.v1",
+  live_stage_schema_version: "live_stage.v1",
+  player_character: 1,
+  client_turn_id: 1,
+  world_revision: 1,
+  allowed_actions: 1,
+  action_results: 1,
+  session_recovery: 1,
+};
+const game = { client_turn_id: "talk-1", world_revision: 7 };
+const question = "一起去图书馆吗？";
 function pair() {
   const g = new Campus();
   g.change("trainer");
   go(g, "main_lobby");
-  return { g, create: sessionRequest(g, id), turn: turnRequest(g, session, id, "一起去图书馆吗？") };
+  return { g, create: sessionRequest(g, id), turn: turnRequest(g, session, id, question) };
 }
 function response(stage_actions: unknown[]) {
   return { session_id: "fixture", turn_index: 1, schema_version: "agent_stage_turn.v1", stage_actions };
@@ -79,25 +102,91 @@ it("does not truncate appended dialogue, move the player, accept stale turns or 
   go(g, "corridor");
   expect(previewTurn(g, turn, 1, answer, 4)).toEqual([]);
 });
-it("round-trips a library request through the Stage v1 action and dialogue envelope", () => {
-  const { g, create, turn } = pair();
+it("requires a student-aware session, carries only confirmed facts and rejects late actions", () => {
+  const g = new Campus();
+  go(g, "main_lobby");
+  expect(supportsGameTurns({ ...caps, action_results: 0 })).toBe(false);
+  expect(() => sessionRequest(g, id, { ...caps, player_character: 0 })).toThrow(/训练员/);
+  expect(() => turnRequest(g, session, id, question, game)).toThrow(/会话角色/);
+  expect(() => recoveryRequest(g, id, caps, " ")).toThrow();
+  const recovered = recoveryRequest(g, id, caps, "已合练一次。");
+  expect(recovered.player_character_name).toBe("特别周");
+  expect(recovered.confirmed_context).toBe("已合练一次。");
+  expect(JSON.stringify(recovered)).not.toMatch(/coins|bag|session_id|pending_actions/);
+  const turn = turnRequest(g, student, id, question, game);
+  expect(turn.live_stage.actors[0]?.actor_id).toBe("special-week");
+  expect(turn.allowed_actions).toEqual(["actor.face", "actor.move_to", "dialogue.say"]);
+  const face = { actor_id: id, type: "actor.face", facing: "left", action_id: "f1" };
+  const answer = { ...response([face, face, { ...face, action_id: "" }]), ...game };
+  expect(previewTurn(g, turn, 1, answer, 4, 7)).toEqual([
+    { type: "actor.face", facing: "left", action_id: "f1" },
+  ]);
+  expect(previewTurn(g, turn, 1, answer, 4, 8)).toEqual([]);
+  expect(previewTurn(g, turn, 1, { ...answer, world_revision: 6 }, 4, 7)).toEqual([]);
+  expect(previewTurn(g, turn, 1, { ...answer, client_turn_id: "other" }, 4, 7)).toEqual([]);
+  const next = turnRequest(g, student, id, "走吧", {
+    client_turn_id: "talk-2",
+    world_revision: 8,
+    action_results: [{ action_id: "f1", status: "completed" }],
+  });
+  expect(next.action_results).toMatchObject([{ action_id: "f1", status: "completed" }]);
+  g.change("trainer");
+  expect(previewTurn(g, turn, 1, answer, 4, 7)).toEqual([]);
+  go(g, "corridor");
+  expect(previewTurn(g, turn, 1, answer, 4, 7)).toEqual([]);
+});
+
+it.each(["trainer", "special-week"])("round-trips a library turn as %s", (player) => {
+  const g = new Campus();
+  g.change(player);
+  go(g, "main_lobby");
+  const legacy = player === "trainer";
+  const metadata = legacy ? undefined : game;
+  const create = sessionRequest(g, id, legacy ? undefined : caps);
+  const turn = turnRequest(g, legacy ? session : student, id, question, metadata);
   expect(create.character_names).toEqual(["无声铃鹿"]);
   expect(turn.actor_bindings[0].agent_actor_id).toBe("uma_silence_suzuka");
+  if (legacy) {
+    expect(create).not.toHaveProperty("player_character_name");
+    expect(turn).not.toHaveProperty("client_turn_id");
+  }
+  const followUp = legacy
+    ? undefined
+    : turnRequest(g, student, id, "那就在这里聊吧。", {
+        client_turn_id: "talk-2",
+        world_revision: 8,
+        action_results: [{ action_id: "fixture", status: "blocked", reason: "桌座已满" }],
+      });
   const python = process.env.TRACEN_AGENT_PYTHON;
-  const actions = python
+  const reply = python
     ? JSON.parse(
         execFileSync(python, ["-B", "tools/check_stage_contract.py"], {
-          input: JSON.stringify({ create, turn }),
+          input: JSON.stringify({ create, turn, followUp }),
           encoding: "utf8",
         }),
       )
-    : [
-        { type: "actor.move_to", actor_id: id, anchor_id: "read_19_28" },
-        { type: "dialogue.say", actor_id: id, text: "一起看书吧。" },
-      ];
-  const plan = previewTurn(g, turn, 1, response(actions), 4);
+    : {
+        caps,
+        session: legacy ? session : student,
+        result: {
+          ...response([
+            {
+              type: "actor.move_to",
+              actor_id: id,
+              anchor_id: "read_19_28",
+              ...(legacy ? {} : { action_id: "m1" }),
+            },
+            { type: "dialogue.say", actor_id: id, text: "一起看书吧。" },
+          ]),
+          ...metadata,
+        },
+      };
+  if (!legacy) expect(supportsGameTurns(reply.caps)).toBe(true);
+  const bound = turnRequest(g, reply.session, id, question, metadata);
+  const plan = previewTurn(g, bound, 1, reply.result, 4, metadata?.world_revision);
   expect(plan).toMatchObject([
     { type: "actor.move_to", anchor: "read_19_28" },
     { type: "dialogue.say", text: "一起看书吧。" },
   ]);
+  if (!legacy) expect(plan[0]).toHaveProperty("action_id");
 });

@@ -1,4 +1,4 @@
-// Offline adapter for the first trainer + one student pilot. Nothing here makes requests
+// Offline adapter for a player and one student. Nothing here makes requests
 // or grants an external process control of a save, a schedule, or the game clock.
 import { clock, roster } from "../game/life";
 import { path } from "../game/navigation";
@@ -12,15 +12,46 @@ export interface StageSession {
   turn_index: number;
   participants: { actor: { actor_id: string; actor_type: string; display_name: string } }[];
 }
+const object = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === "object" && !Array.isArray(value);
+const supported = ["actor.face", "actor.move_to", "dialogue.say"] as const;
 const anchor = (s: Site) => [s.event, s.x, s.y].join("_");
-function assertPair(g: Campus, id: string) {
-  if (g.a.player !== "trainer") throw Error("Stage v1 只有训练员能作为玩家发言");
-  if (!g.walkers.some((w) => w.id === id)) throw Error("对话角色不在当前区域");
+
+export interface ActionResult {
+  action_id: string;
+  status: "completed" | "blocked" | "interrupted" | "failed";
+  reason?: string;
 }
-export function sessionRequest(g: Campus, id: string) {
+export interface GameTurn {
+  client_turn_id: string;
+  world_revision: number;
+  action_results?: ActionResult[];
+}
+
+// Only opt into the extended protocol after discovery. The older Space supports trainers.
+export function supportsGameTurns(caps: unknown) {
+  return (
+    object(caps) &&
+    caps.schema_version === "agent_stage_api.v1" &&
+    caps.turn_schema_version === "agent_stage_turn.v1" &&
+    caps.live_stage_schema_version === "live_stage.v1" &&
+    caps.player_character === 1 &&
+    caps.client_turn_id === 1 &&
+    caps.world_revision === 1 &&
+    caps.allowed_actions === 1 &&
+    caps.action_results === 1
+  );
+}
+function assertPair(g: Campus, id: string) {
+  if (id === g.a.player || !g.walkers.some((w) => w.id === id)) throw Error("对话角色不在当前区域");
+}
+export function sessionRequest(g: Campus, id: string, caps?: unknown) {
+  const student = g.a.player !== "trainer";
+  if (student && !supportsGameTurns(caps)) throw Error("当前服务只支持训练员身份");
   assertPair(g, id);
   const name = names[g.a.place];
   return {
+    ...(student ? { player_character_name: roster[g.a.player]! } : {}),
     character_names: [roster[id]!],
     custom_scene: {
       name,
@@ -31,6 +62,12 @@ export function sessionRequest(g: Campus, id: string) {
       },
     },
   };
+}
+export function recoveryRequest(g: Campus, id: string, caps: unknown, confirmed: string) {
+  if (!object(caps) || caps.session_recovery !== 1) throw Error("当前服务无法恢复会话");
+  const confirmed_context = confirmed.trim();
+  if (!confirmed_context || [...confirmed_context].length > 4000) throw Error("已确认的前情为空或超长");
+  return { ...sessionRequest(g, id, caps), confirmed_context };
 }
 export function stageSnapshot(g: Campus, id: string) {
   assertPair(g, id);
@@ -56,7 +93,7 @@ export function stageSnapshot(g: Campus, id: string) {
     stage_id: "tracen_spring",
     scene_id: z.id,
     actors: [
-      actor("trainer", g.a.pos, g.a.facing, g.moving, "player"),
+      actor(g.a.player, g.a.pos, g.a.facing, g.moving, "player"),
       ...g.walkers.map((w) => actor(w.id, w, w.facing, w.moving, w.id === id ? "agent" : "script")),
     ],
     anchors: z.sites.map((s) => ({ id: anchor(s), display_name: s.label, tags: [s.event] })),
@@ -65,24 +102,38 @@ export function stageSnapshot(g: Campus, id: string) {
       target_scene_id: e.to,
       target_spawn_id: "from_" + z.id,
     })),
-    // Cross-area travel remains unavailable until the game supports action receipts.
+    // This pilot is limited to one area.
     travel_destinations: [],
   };
 }
 
-export function turnRequest(g: Campus, session: StageSession, id: string, text: string) {
+export function turnRequest(g: Campus, session: StageSession, id: string, text: string, game?: GameTurn) {
   const live_stage = stageSnapshot(g, id);
-  const participants = session.participants.filter((p) => p.actor.actor_type === "umamusume");
+  const players = session.participants.filter((p) => p.actor.actor_id === "player");
+  const player = players[0]?.actor;
+  const participants = session.participants.filter((p) => p.actor.actor_id !== "player");
   const who = participants[0]?.actor;
   if (
     session.schema_version !== "agent_stage_session.v1" ||
     !session.session_id ||
     !session.user_uuid ||
+    players.length !== 1 ||
+    player?.display_name !== roster[g.a.player] ||
+    player?.actor_type !== (g.a.player === "trainer" ? "trainer" : "umamusume") ||
     !who?.actor_id ||
+    who.actor_type !== "umamusume" ||
     participants.length !== 1 ||
     who.display_name !== roster[id]
   )
     throw Error("会话角色不匹配");
+  if (!game && g.a.player !== "trainer") throw Error("学生会话需要回合 ID 和世界版本");
+  if (
+    game &&
+    (!/^[a-zA-Z0-9._:-]{1,128}$/.test(game.client_turn_id) ||
+      !Number.isSafeInteger(game.world_revision) ||
+      game.world_revision < 0)
+  )
+    throw Error("无效回合 ID 或世界版本");
   const context =
     "春 " +
     g.a.day +
@@ -96,6 +147,18 @@ export function turnRequest(g: Campus, session: StageSession, id: string, text: 
   const content = text.trim();
   if (!content || [...content, ...context].length > 10000) throw Error("对白为空或超长");
   return {
+    ...(game
+      ? {
+          client_turn_id: game.client_turn_id,
+          world_revision: game.world_revision,
+          allowed_actions: [...supported],
+          action_results: (game.action_results ?? []).map(({ action_id, status, reason }) => ({
+            action_id,
+            status,
+            ...(reason ? { reason } : {}),
+          })),
+        }
+      : {}),
     session_id: session.session_id,
     user_uuid: session.user_uuid,
     generate_voice: false,
@@ -110,10 +173,8 @@ export function turnRequest(g: Campus, session: StageSession, id: string, text: 
 
 export type Preview =
   | { type: "dialogue.say"; text: string }
-  | { type: "actor.face"; facing: Facing }
-  | { type: "actor.move_to"; anchor: string; steps: Point[] };
-const object = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === "object" && !Array.isArray(value);
+  | { type: "actor.face"; facing: Facing; action_id?: string }
+  | { type: "actor.move_to"; anchor: string; steps: Point[]; action_id?: string };
 function facing(value: unknown): value is Facing {
   return value === "left" || value === "right" || value === "up" || value === "down";
 }
@@ -125,23 +186,28 @@ export function previewTurn(
   expectedTurn: number,
   response: unknown,
   maxActions: number,
+  currentRevision?: number,
 ): Preview[] {
   const { stage_actor_id: id } = request.actor_bindings[0];
   const actor = g.walkers.find((w) => w.id === id);
   if (
     !actor ||
-    g.a.player !== "trainer" ||
+    g.a.player !== request.live_stage.actors.find((a) => a.control_owner === "player")?.actor_id ||
     g.a.place !== request.live_stage.scene_id ||
     !object(response) ||
     response.schema_version !== "agent_stage_turn.v1" ||
     response.session_id !== request.session_id ||
     response.turn_index !== expectedTurn ||
+    response.client_turn_id !== request.client_turn_id ||
+    response.world_revision !== request.world_revision ||
+    currentRevision !== request.world_revision ||
     !Array.isArray(response.stage_actions) ||
     !Number.isSafeInteger(maxActions) ||
     maxActions < 0
   )
     return [];
   const result: Preview[] = [];
+  const ids = new Set<string>();
   let actions = 0,
     said = false,
     from: Point = actor;
@@ -154,15 +220,20 @@ export function previewTurn(
       }
       continue;
     }
+    const action_id = item.action_id;
+    if (request.client_turn_id && (typeof action_id !== "string" || !action_id || ids.has(action_id)))
+      continue;
+    const receipt = typeof action_id === "string" ? { action_id } : {};
+    if (receipt.action_id) ids.add(receipt.action_id);
     if (++actions > maxActions) continue;
     if (item.type === "actor.face" && facing(item.facing))
-      result.push({ type: item.type, facing: item.facing });
+      result.push({ type: item.type, facing: item.facing, ...receipt });
     if (item.type === "actor.move_to" && item.slot_id == null) {
       const site = g.zone.sites.find((s) => anchor(s) === item.anchor_id);
       if (!site) continue;
       const steps = path(g.zone, from, site, site.radius - 0.15);
       if (!steps) continue;
-      result.push({ type: item.type, anchor: anchor(site), steps });
+      result.push({ type: item.type, anchor: anchor(site), steps, ...receipt });
       from = steps.at(-1) ?? from;
     }
   }
