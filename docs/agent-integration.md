@@ -1,52 +1,69 @@
-# 特雷森学园与 umamusume-agent 的接入方案
+# V1.5 · 和同学自由交谈
 
-游戏与本地 `umamusume-agent` 已通过 **Stage API v1** 离线联调。浏览器负责走路、碰撞、作息、时间、奖励和存档。导演负责在交谈或剧情节点提出动作和对白。训练员、学生两种玩家身份都已验证。游戏入口仍按本地日程运行，尚未启用在线对话。
+在游戏里靠近一位同学，选择「自由交谈」或按 **T**。当前试点支持同区一对一交谈。游戏继续管理地图、日程、碰撞、物品、奖励和存档。Agent 可以说话、转向，或提出走到当前区域设施旁的请求。
 
-## 已核对的接口
+## 从本机开始
 
-扩展前的基线为 `umamusume-agent` 的 `6cce062`。此前向[部署中的 Space](https://huggingface.co/spaces/quantumxiaol/umamusume-agent) 只读查询了两项能力，均返回 HTTP 200。匿名查询第一项返回 401。下表是当时的观测值。新增能力只在本地验证过，客户端连接时应重新协商。
-
-| 接口 | 实测或源码约定 |
-| --- | --- |
-| [GET /capabilities](https://quantumxiaol-umamusume-agent.hf.space/capabilities) | 实测 `stage_api=1`、`browser_owner_token=1`、`director_max_participants=4` |
-| [GET /stage/capabilities](https://quantumxiaol-umamusume-agent.hf.space/stage/capabilities) | 实测 `agent_stage_api.v1`、`live_stage.v1`、`agent_stage_turn.v1`，导演动作上限 4 |
-| `POST /stage/sessions` | 源码定义。传 `character_names`、`custom_scene` 或场景模板。返回会话、所属用户和参与者 |
-| `POST /stage/turn` | 源码定义。传 `session_id`、`user_uuid`、`events`、`actor_bindings`、`live_stage`。返回 `turn_index`、`events`、`stage_actions` 和 `scene_state` |
-
-线上声明的动作包括 `actor.move_to`、`actor.approach`、`actor.travel_to_scene`、`actor.follow`、`actor.stop_follow`、`actor.face`、`actor.face_actor`、`actor.stop` 和 `dialogue.say`。服务在导演动作后追加对白。若有四个动作加一句话，要保留第五条对白。只播放一次，避免从 events 和 stage_actions 重复显示。
-
-## 本仓库已做的离线验证
-
-[适配器](../src/agent/stage.ts) 从真实 Campus 对象生成开场请求与单人回合。测试使用训练员或特别周在大厅与无声铃鹿谈话。
-
-1. 用中文名创建会话。服务端逻辑 ID 为 `player` 的参与者可能也是学生。校验玩家身份后，将另一位学生的 `participants[].actor.actor_id` 绑定到游戏中的 `silence-suzuka`。29 位学生的中文名已和本地角色卡核对。保持两边的 ID 独立。
-2. 把当前区域、人物、设施锚点和出口打包为 `live_stage.v1`。当前只有一名 player 和一名 agent，其他学生继续由脚本控制。通过 `scene_event` 补充日期、时钟、同伴经历，随后提交玩家对白。物品栏、完整存档和密钥都不进入场景。
-3. 在冻结的回合内预览 `dialogue.say`、`actor.face` 和 `actor.move_to`。例如图书馆桌座对应 `read_19_28`，浏览器根据当前碰撞网格算出可走近的路径。忽略未授权角色、未知锚点、其它会话、区域或回合的动作。预览不会写回游戏。
-
-普通 `pnpm test` 使用固定响应。若同级目录里有装好依赖的 Agent，可在本仓库运行跨项目测试。
+在两个仓库并排存放、Agent 的 Python 环境和模型配置已就绪时，在游戏仓库执行以下命令。
 
 ```sh
-TRACEN_AGENT_PYTHON=../umamusume-agent/.venv/bin/python pnpm test tests/stage.test.ts
+pnpm dev:agent
 ```
 
-[测试](../tests/stage.test.ts) 会运行 [Python 校验脚本](../tools/check_stage_contract.py)。脚本用内存中的 HTTP 客户端访问真实 FastAPI 路由，加载本地角色卡，执行身份和绑定校验、导演计划解析与对白组装。模型输出采用固定样例，历史写进临时目录。重试学生回合时要拿到完全相同的结果，且模型调用次数保持不变。第二轮会上报“桌座已满”，检查角色能看到受阻原因，待确认列表随之清空。
+打开终端打印的游戏地址，默认是 [本机游戏](http://127.0.0.1:4180/)。脚本会在本机回环地址启动同级仓库的 Uvicorn 服务和游戏。停止命令时两者一起退出。已有同端口服务时，使用终端实际打印的地址。
 
-## 本地 Stage 扩展
+- 需要 `umamusume-agent` 提交 `10103df` 或包含对应 Stage 扩展的版本。默认读取 `../umamusume-agent/.venv/bin/python`，自定义位置可通过环境变量 `TRACEN_AGENT_DIR`、`TRACEN_AGENT_PYTHON` 指定。
+- 模型配置来自 Agent 自身。启动时只检查能力。打开交谈窗会查询能力，发送第一句才建立角色会话并请求模型。每轮通常需要角色和导演各一次生成，可能产生模型费用。
+- 普通角色扮演、导演模式和游戏使用各自的会话。新建游戏历史由 Agent 写到独立的 Stage 目录。当前版本没有启用语音。
 
-跨仓库测试对应 `umamusume-agent` 提交 `10103df`。完整请求示例见该仓库的 `docs/stage_api.md`。普通角色扮演接口继续使用原来的提示词和历史目录。
+## 两分钟试玩
 
-| 环节 | 接入方式 |
+1. 使用默认角色特别周，上午按 **J** 选择无声铃鹿前往主楼大厅。也可以按 **M** 前往主楼大厅，再按 **M** 在「附近的同学」中选择无声铃鹿。
+2. 点「自由交谈」，试试输入「我们去公告栏看看有什么比赛吧」，按 **Enter** 或点「发送」。等待期间游戏时钟暂停，仍可取消。
+3. 如果导演提议移动，镜头会跟随无声铃鹿。可点「停下」中断动作。输入「刚才走到哪里啦？」继续交谈，上一轮的执行结果会一并送达。模型可能只回答问题，具体动作取决于生成结果。
+4. 点「回看」查看本次交谈最近 12 轮。按 **Esc** 或点关闭按钮结束交谈。双方仍在近处时会返回原来的互动选项，仍可以约跑或送礼。同学会沿校道回到日程。
+
+![同学走向公告栏，桌面端实机截图。对白和动作来自本地测试模型。](free-talk.png)
+
+## 使用已部署的服务
+
+`pnpm dev` 和 `pnpm preview` 通过本机网关读取游戏仓库的 `.env`。可参考 [配置样例](../.env.example)。服务地址填写站点根地址。密钥仅保存在服务端，修改后重启命令。配置为空时，原有日常活动仍然可玩。
+
+| 本机配置 | 用途 |
 | --- | --- |
-| 能力协商 | 将 `GET /stage/capabilities` 的响应交给 `supportsGameTurns`。旧服务只走训练员路径，学生保留本地交互 |
-| 学生身份 | 把能力对象传给 `sessionRequest`，按需添加 `player_character_name`。服务端从角色卡解析玩家，阻止重复出演 |
-| 可靠回合 | 给 `turnRequest` 传唯一 `client_turn_id` 和本地 `world_revision`。限定 `allowed_actions`。同一请求可在活动会话的重放窗口内重试，冲突返回 409 |
-| 动作回执 | `previewTurn` 需要当前游戏版本。换人、换区或版本不符时丢弃旧提议。预览保留动作 ID。执行后由游戏在下一轮通过 `action_results` 报告完成、受阻、中断或失败 |
-| 断线恢复 | 用 `GET /stage/sessions/{session_id}` 对账。会话过期且服务支持恢复时，用 `recoveryRequest` 构造 `POST /stage/sessions/recover` 请求，只带已确认的短前情。重新绑定角色，丢弃旧动作 |
+| `UMAMUSUME_AGENT_URL` | HTTPS 服务地址或本机 HTTP 地址 |
+| `UMAMUSUME_AGENT_API_ACCESS_KEY` | 服务要求的访问密钥，由网关添加到请求 |
 
-接下来需要把预览接到游戏内的一对一互动。玩家主动开始交谈后暂停本地时钟，为目标角色临时保留控制权。回复按纯文本渲染。移动结束、取消、断线或读档时恢复日程。切图、切换角色、读档时推进游戏版本。合练、野餐等邀约继续由本地校验时间、体力和奖励。模型不能直接发放金币、写好感或改存档。
+本次只读查询 [Hugging Face Space](https://huggingface.co/spaces/quantumxiaol/umamusume-agent) 得到 Stage v1，导演动作上限 4。该次响应未声明学生身份和回执扩展。游戏每次启动后按实际能力协商。遇到旧服务时，按 **C** 切换为训练员，或使用上面的本机新版 Agent。
 
-## 传输与部署
+网关只服务于同源本机游戏，限制来源、路径、请求量和请求体大小。浏览器每次打开页面生成临时的匿名身份。后端访问密钥、模型配置和完整存档都不会随对白发送给浏览器。GitHub Pages 仅发布静态文件，保留日常对话并隐藏自由交谈入口。公开上线仍需部署带用户认证和额度控制的网关，不要把密钥放进 `VITE_*`、网页代码或存档。
 
-- 先采用 HTTPS + JSON，一次交谈一个回合。收到 401 回到本地互动，429 遵守 Retry-After，超时后用脚本对白继续。在服务支持去重前，避免自动重放已经发出的生成请求。[HF 的免费实例可能休眠](https://huggingface.co/docs/hub/spaces-overview)，网络等待期间要允许退出对话。
-- 当前 Space 要求服务访问密钥。建议经受限的同源网关转发指定的 Stage 路由，服务端保存 `X-API-Key`，限制来源、身份、频率和请求体大小。浏览器侧的 `X-User-Token` 是独立的用户归属凭据，沿用 Agent 的匿名身份逻辑，回合使用会话返回的 `user_uuid`。密钥不要进入 Pages、存档或 [Vite 客户端变量](https://vite.dev/guide/env-and-mode)。
-- 若增加流式接口，可用 POST + SSE 分段显示对白，收到已确认的最终事件再执行动作。需要标准前端事件时可评估 [AG-UI](https://docs.ag-ui.com/introduction)。[MCP](https://modelcontextprotocol.io/docs/learn/architecture) 适合给导演提供工具和资料，[A2A](https://a2a-protocol.org/latest/topics/what-is-a2a/) 适合独立 Agent 服务协作。这三个协议都可以留到相应需求出现时再引入。
+## 回合约定
+
+[网关](../server/stage-gateway.ts) 只转发下列接口。请求与响应均为 JSON。详细协议见 Agent 仓库的 `docs/stage_api.md`。
+
+| 路由 | 游戏行为 |
+| --- | --- |
+| `GET /api/stage/capabilities` | 协商协议、学生身份、动作上限、版本、回执和重试能力 |
+| `POST /api/stage/sessions` | 绑定逻辑玩家 `player` 与一名学生。使用服务返回的角色 ID，其他同学继续由游戏控制 |
+| `POST /api/stage/turn` | 发送玩家对白、时刻、地点、双方已确认的共同经历、当前地图上的角色和设施。仅允许 `dialogue.say`、`actor.face`、`actor.move_to` |
+| `POST /api/stage/sessions/recover` | 扩展服务报告会话过期时，按游戏确认的事实重建短会话。旧动作和对白记录不会作为恢复指令导入 |
+
+[交谈控制器](../src/agent/conversation.ts) 按玩家、同学、日期、地图和存档区分会话。浏览器中的交谈状态只保存在内存中。切换身份、重新开始、离开地图和结束对话都会使等待中的回复失效。取消会中止客户端请求，已经发出的生成仍可能计费。
+
+[协议适配器](../src/agent/stage.ts) 校验会话、回合、角色和世界版本。先计算本区可走的路径，再执行动作。移动会绕开其他角色，优先选择设施旁可看清人物的落脚点。成功、受阻、中断的结果只在下一轮一并回传，避免单独触发一次生成。对白作为纯文本显示一次。模型的口头约定不会修改合练任务、好感或金币。
+
+- **超时**　新版服务可手动重试原句，沿用同一请求和回合 ID。编辑文字后会重新建立会话。旧服务没有重放保障。
+- **请求过多**　根据服务返回的等待时间倒计时。等待期间可以返回本地互动。
+- **角色或版本冲突**　丢弃本轮动作，不会更改存档。可重新发送或退出。
+- **会话失效**　重新绑定身份，仅在同一轮尝试一次恢复。服务没有恢复能力时从新会话开始。
+
+## 验证
+
+普通 `pnpm check` 使用离线响应，覆盖状态切换、重试、回执、寻路和网关检查。若同级目录里有装好依赖的 Agent，执行以下命令可额外使用真实 FastAPI 路由和角色卡验证两种玩家身份。
+
+```sh
+TRACEN_AGENT_PYTHON=../umamusume-agent/.venv/bin/python pnpm check
+```
+
+[跨仓库测试](../tools/check_stage_contract.py) 使用临时历史和固定模型输出，检查重复请求、受阻回执和下一轮角色上下文。真实模型的回复质量、费用和网络耗时需在各自的模型配置下确认。
