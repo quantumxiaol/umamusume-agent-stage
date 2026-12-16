@@ -13,7 +13,8 @@ import {
   type Item,
   type Progress,
 } from "./life";
-import { scheduled, studentAt } from "./schedule";
+import { activePlan, inviting, recollection, rendezvous } from "./friendship";
+import { meetStart, meetEnd, scheduled, studentAt } from "./schedule";
 import { free, isExit, path, route } from "./navigation";
 import {
   checkpoints,
@@ -115,7 +116,7 @@ export class Campus {
   notice = "";
   noticeTime = 0;
   revision = 0;
-  lap: { checkpoint: number; seconds: number; offTrack: boolean } | null = null;
+  lap: { checkpoint: number; seconds: number; offTrack: boolean; partner?: string } | null = null;
   music = false;
   onSound: (cue: "click" | "travel" | "reward") => void = () => {};
   onSave: (a: Progress) => void = () => {};
@@ -187,6 +188,14 @@ export class Campus {
     for (const id of scheduled) {
       if (id === this.a.player) continue;
       const state = studentAt(id, this.a.minute);
+      if (this.lap?.partner === id) {
+        state.place = "training_ground";
+        const { x, y } = this.a.pos;
+        const p = point(x, y + (y > 42 ? -1.8 : 1.8));
+        state.pos = free(this.zone, p.x, p.y) ? p : this.a.pos;
+        state.facing = this.a.facing;
+        state.moving = this.moving;
+      }
       const w = this.walkers.find((walker) => walker.id === id);
       if (state.place !== this.a.place) {
         if (w) {
@@ -280,6 +289,12 @@ export class Campus {
       this.destination = goal;
     }
   }
+  waitUntil(minute: number) {
+    if (this.lap || minute <= this.a.minute || minute >= 1440) return;
+    this.a.minute = minute;
+    this.populate();
+    this.finish("时间到了 · 打开手帐查看安排");
+  }
   followTour() {
     if (this.a.tourStep < 0) this.a.tourStep = 0;
     const target = tour[this.a.tourStep];
@@ -348,7 +363,10 @@ export class Campus {
     if (this.page) return;
     const a = this.a;
     this.noticeTime = Math.max(0, this.noticeTime - dt);
+    const previousMinute = a.minute;
     a.minute += dt * 1.5;
+    if (activePlan(a) && previousMinute < meetStart && a.minute >= meetStart)
+      this.toast("合练时间到了 · 同学正在训练场看台等你");
     if (a.minute >= 1440) {
       this.nextDay();
       return;
@@ -379,12 +397,27 @@ export class Campus {
         ++this.lap.checkpoint === checkpoints.length
       ) {
         const seconds = this.lap.seconds;
+        const improved = a.record > 0 && seconds < a.record;
+        const partner = this.lap.partner;
         a.record = a.record ? Math.min(a.record, seconds) : seconds;
         a.fitness++;
         a.coins += 60;
         const reward = 60 + complete(a, "practice");
         this.lap = null;
-        this.finish("完赛 " + seconds.toFixed(1) + " 秒 · 体能 +1 · 金币 +" + reward);
+        const summary = "完赛 " + seconds.toFixed(1) + " 秒 · 体能 +1 · 金币 +" + reward;
+        if (partner && a.plan?.id === partner && a.plan.state === "ready") {
+          a.plan.state = improved ? "record" : "finished";
+          a.hearts[partner] = Math.min(100, (a.hearts[partner] ?? 0) + 10);
+          this.open({
+            title: roster[partner]!,
+            portrait: partner,
+            body:
+              (improved ? "比上次还快！你刷新了个人纪录。" : "最后一个弯道，听见我们的脚步合在一起了吗？") +
+              "　" +
+              summary,
+            actions: [{ label: "明天见", run: () => this.open(null) }],
+          });
+        } else this.finish(summary);
         this.onSound("reward");
       }
     }
@@ -417,6 +450,7 @@ export class Campus {
     this.finish("新学期开始了！");
   }
   change(id: string, race = false) {
+    if (this.lap && id !== this.a.player) return this.finish("请先结束本次计时再切换角色。");
     this.a.player = id;
     this.a.race = race && id !== "trainer";
     this.populate();
@@ -452,11 +486,45 @@ export class Campus {
             this.onSound("reward");
           },
         });
+      let line = a.done.includes("gift:" + id) ? "花香还留在手上呢。" : (replies[id] ?? smalltalk[a.place]);
+      if (!this.lap && inviting(a, id)) {
+        line = "放学后一起跑一圈吗？15:00 到 18:00，我在训练场看台旁等你。";
+        actions.unshift(
+          {
+            label: "一起跑吧",
+            run: () => {
+              a.plan = { id, state: "accepted" };
+              this.finish("约定已记入手帐 · 按 J 查看或快进");
+            },
+          },
+          {
+            label: "今天另有安排",
+            run: () => {
+              a.plan = { id, state: "declined" };
+              this.finish("那就改天见吧。");
+            },
+          },
+        );
+      } else if (!this.lap && rendezvous(a, id)) {
+        line = "等到你了！去方格旗下集合，沿着白线跑一圈吧。";
+        actions.unshift({
+          label: "一起去起点",
+          run: () => {
+            a.plan!.state = "ready";
+            this.open(null);
+            const flag = this.zone.sites.find((s) => s.event === "practice")!;
+            this.moveTo(flag, flag);
+          },
+        });
+      } else if (activePlan(a)?.id === id) {
+        line = a.minute < meetEnd ? "下午三点，训练场看台见。" : "天色晚了，下次早点来吧。";
+      }
       this.open({
         title: roster[id]!,
         portrait: id,
         body:
-          (a.done.includes("gift:" + id) ? "花香还留在手上呢。" : (replies[id] ?? smalltalk[a.place])) +
+          recollection(a, id) +
+          line +
           (bonus ? "　好感 +" + bonus : "") +
           (reward ? "　金币 +" + reward : ""),
         actions,
@@ -537,12 +605,14 @@ export class Campus {
             this.finish("已停止计时");
           });
         if (a.stamina < 15) return this.finish("训练需要 15 点体力，先去看台歇会儿吧。");
+        const partner = a.plan?.state === "ready" && rendezvous(a, a.plan.id) ? a.plan.id : null;
         return dialog(
-          "逆时针通过 6 个计时点。按 E 或点计时条沿跑道跑一段，也可以自己跑。离开跑道按三倍计时。消耗 15 体力，完赛奖励 60 金。",
-          "开始计时",
+          (partner ? "与" + roster[partner] + "合练。 " : "") +
+            "逆时针通过 6 个计时点。按 E 或点计时条沿跑道跑一段，也可以自己跑。离开跑道按三倍计时。消耗 15 体力，完赛奖励 60 金。",
+          partner ? "开始合练" : "开始计时",
           () => {
             a.stamina -= 15;
-            this.lap = { checkpoint: 0, seconds: 0, offTrack: false };
+            this.lap = { checkpoint: 0, seconds: 0, offTrack: false, ...(partner ? { partner } : {}) };
             close();
           },
         );

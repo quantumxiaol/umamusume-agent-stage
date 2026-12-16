@@ -18,7 +18,14 @@ it("samples continuous walkable routes, including the lobby, plaza and stand", (
       prev = s;
     }
     expect([...seen]).toContain("training_ground");
-    if (id === "silence-suzuka") expect([...seen]).toEqual(["main_lobby","goddess_plaza","training_ground","academy_gate","dormitory"]);
+    if (id === "silence-suzuka")
+      expect([...seen]).toEqual([
+        "main_lobby",
+        "goddess_plaza",
+        "training_ground",
+        "academy_gate",
+        "dormitory",
+      ]);
   }
 });
 it("recreates the same position after changing areas, reloading or switching players", () => {

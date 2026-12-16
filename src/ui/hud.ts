@@ -1,3 +1,5 @@
+import { activePlan, inviting } from "../game/friendship";
+import { scheduled, studentAt, meetStart, meetEnd, meeting } from "../game/schedule";
 import { bundle, clock, items, roster, tasks, type Item } from "../game/life";
 import { Campus, labelOf, type Page, type PopUp } from "../game/simulation";
 import { names, places, tour, type Place } from "../game/world";
@@ -69,6 +71,17 @@ export class Hud {
       case "close":
         g.open(null);
         break;
+      case "wait":
+        g.waitUntil(Number(value));
+        break;
+      case "friend": {
+        if (activePlan(g.a)) g.travel("training_ground", meeting);
+        else {
+          const s = studentAt(value!, g.a.minute);
+          g.travel(s.place, s.pos);
+        }
+        break;
+      }
       case "follow":
         g.followTour();
         break;
@@ -275,6 +288,35 @@ export class Hud {
       "</footer>"
     );
   }
+  private appointment() {
+    const a = this.g.a,
+      p = a.plan;
+    const id = p?.id ?? scheduled.find((key) => inviting(a, key));
+    if (!id) return "";
+    const name = roster[id]!;
+    let text = "",
+      actions = "";
+    if (!p) {
+      text = name + "在" + names[studentAt(id, a.minute).place] + "，放学前去打个招呼吧。";
+      actions = button("friend/" + id, "去找" + name);
+    } else if (activePlan(a)) {
+      if (a.player === id) text = "切换到其他角色后，可继续与" + name + "的约定。";
+      else if (a.minute >= meetEnd && !this.g.lap) text = "今天错过了合练，明天再约吧。";
+      else {
+        text = name + " · 15:00–18:00 在训练场看台旁见面，交谈后一起跑一圈。";
+        if (!this.g.lap) {
+          actions = button("friend/" + id, "前往看台", "primary");
+          if (a.minute < 870) actions += button("wait/870", "等到放学");
+          if (a.minute < meetStart) actions += button("wait/" + meetStart, "等到 15:00");
+        }
+      }
+    } else
+      text =
+        p.state === "declined"
+          ? "今天自由活动，明天可以再约。"
+          : "与" + name + "合练完成" + (p.state === "record" ? " · 新纪录！" : " · 明天再见");
+    return "<h2>放学后一起跑一圈</h2><p>" + text + '</p><div class="sites">' + actions + "</div>";
+  }
   private render(page: Page) {
     const g = this.g,
       a = g.a;
@@ -358,7 +400,9 @@ export class Hud {
                 a.tourStep < 0 ? "出发去宿舍" : "继续前往" + tour[a.tourStep]!.label,
                 "primary",
               )) +
-          '</div><h2>今日安排</h2><div class="tasks">' +
+          "</div>" +
+          this.appointment() +
+          '<h2>今日安排</h2><div class="tasks">' +
           tasks
             .map((t) =>
               button(

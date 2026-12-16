@@ -1,3 +1,4 @@
+import { remember, validSocial, type DatePlan, type Memory } from "./friendship";
 import students from "./students.json";
 import { clamp, places, tour, world, type Facing, type Place, type Point } from "./world";
 import { free, isExit } from "./navigation";
@@ -38,6 +39,8 @@ export type Progress = {
   fitness: number;
   muted: boolean;
   tourStep: number;
+  plan: DatePlan | null;
+  memory: Memory | null;
 };
 export const saveKey = "tracen.spring.v1";
 export function fresh(): Progress {
@@ -61,6 +64,8 @@ export function fresh(): Progress {
     fitness: 0,
     muted: false,
     tourStep: -1,
+    plan: null,
+    memory: null,
   };
 }
 
@@ -72,7 +77,10 @@ export function restore(raw: string | null) {
     try {
       const a: Progress = JSON.parse(raw);
       a.tourStep ??= -1;
+      a.plan ??= null;
+      a.memory ??= null;
       if (
+        validSocial(a) &&
         Number.isInteger(a.tourStep) &&
         a.tourStep >= -1 &&
         a.tourStep <= tour.length &&
@@ -112,6 +120,7 @@ export function clock(minute: number) {
 }
 
 export function sleep(a: Progress) {
+  remember(a);
   a.day++;
   a.minute = 420;
   a.stamina = 100;

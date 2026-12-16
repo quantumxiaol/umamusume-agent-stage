@@ -47,9 +47,11 @@ export function studentAt(id: string, minute: number): Stop & { moving: boolean;
     return { place: stop.place, pos: stop.pos, moving: false, facing: "down" };
   }
   const i = leg.steps.findIndex((s) => s.at > minute);
-  const a = leg.steps[i - 1]!, b = leg.steps[i]!;
+  const a = leg.steps[i - 1]!,
+    b = leg.steps[i]!;
   const ratio = (minute - a.at) / (b.at - a.at);
-  const dx = b.pos.x - a.pos.x, dy = b.pos.y - a.pos.y;
+  const dx = b.pos.x - a.pos.x,
+    dy = b.pos.y - a.pos.y;
   const facing = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "left" : "right") : dy < 0 ? "up" : "down";
   return {
     place: a.place,

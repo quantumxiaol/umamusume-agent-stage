@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { activePlan, inviting } from "../game/friendship";
 import { bundle } from "../game/life";
 import { Campus, type Focus } from "../game/simulation";
 import {
@@ -109,7 +110,12 @@ export class View {
     } else {
       const actor = p as Campus["walkers"][number];
       this.hit(actor, x - 19, y - 77, 38, 82);
-      if (this.hover === actor || (!g.a.done.includes("talk:" + id) && actor === g.walkers[0]))
+      if (
+        inviting(g.a, id) ||
+        activePlan(g.a)?.id === id ||
+        this.hover === actor ||
+        (!g.a.done.includes("talk:" + id) && actor === g.walkers[0])
+      )
         bubble(c, x, y - 67 + bob(t));
     }
   }
