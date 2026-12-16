@@ -1,0 +1,335 @@
+import type Phaser from "phaser";
+import { bundle } from "../game/life";
+import { Campus, type Focus } from "../game/simulation";
+import {
+  checkpoints,
+  clamp,
+  dist,
+  names,
+  point,
+  tour,
+  type Facing,
+  type Point,
+  type Prop,
+  type Zone,
+} from "../game/world";
+import { box, floor, oval, tau, X, Y, type Brush } from "./ground";
+import { campusGuide, localGuide } from "./guide";
+import { buildScenery } from "./scenery";
+
+const bob = (t: number) => Math.round(Math.sin(t * 3) * 2);
+function glint(c: Brush, x: number, y: number, r: number) {
+  box(c, "#fffad6", x - r, y, 2 * r + 1, 1);
+  box(c, "white", x, y - r, 1, 2 * r + 1);
+}
+function arrow(c: Brush, x: number, y: number, color = "#ffbd22") {
+  for (let j = 0; j < 3; j++) {
+    const a = 8 - j * 2;
+    for (let i = -a; i <= a; i++) {
+      const k = Math.abs(i) * 0.65;
+      box(c, ["#713f2a", "#fff4ac", color][j]!, x + i, y - 4 - k + j, 1, 9 - j * 2);
+    }
+  }
+}
+function bubble(c: Brush, x: number, y: number) {
+  box(c, "#704128", x - 10, y - 7, 21, 13);
+  box(c, "#704128", x - 12, y - 5, 25, 9);
+  box(c, "#704128", x - 2, y + 6, 5, 2);
+  box(c, "#fff3cc", x - 9, y - 6, 19, 11);
+  box(c, "#fff3cc", x - 11, y - 4, 23, 7);
+  box(c, "#fff3cc", x - 1, y + 5, 3, 2);
+  for (const dx of [-5, 0, 5]) box(c, "#74442a", x + dx - 1, y - 2, 3, 3);
+}
+
+export class View {
+  private props: ReturnType<typeof buildScenery>;
+  private current?: Zone;
+  private ground?: HTMLCanvasElement;
+  private camera = point(0, 0);
+  private time = 0;
+  private high = 0;
+  private hits: { target: Focus; x: number; y: number; w: number; h: number }[] = [];
+  private sorted: Prop[] = [];
+  zoom = 1;
+  width = 850;
+  height = 490;
+  hover: Focus | undefined;
+  constructor(
+    readonly game: Campus,
+    private textures: Phaser.Textures.TextureManager,
+  ) {
+    this.props = buildScenery((k) => textures.get(k).getSourceImage() as HTMLImageElement);
+  }
+  resize(w: number, h: number) {
+    const scale = clamp(h / 490, Math.min(1.32, w / 350), Math.max(1.18, w / 710)) * this.zoom;
+    this.width = Math.round(w / scale);
+    this.height = Math.round(h / scale);
+  }
+  guide(canvas: HTMLCanvasElement, wide: boolean) {
+    const c = canvas.getContext("2d")!;
+    if (wide) campusGuide(c, this.props, this.game.a.place);
+    else localGuide(c, this.game.zone, this.props, this.ground!, this.game.a.pos, this.game.walkers);
+  }
+  locate(x: number, y: number) {
+    const p = point((x + this.camera.x) / X, (y + this.camera.y) / Y);
+    const target = this.hits.findLast(
+      (b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h,
+    )?.target;
+    return { p, target };
+  }
+  private hit(target: Focus, x: number, y: number, w: number, h: number) {
+    this.hits.push({ target, x: x - this.camera.x, y: y - this.camera.y, w, h });
+  }
+  private actor(c: Brush, p: Point, id: string, face: Facing, moving: boolean, player: boolean) {
+    const g = this.game;
+    const x = Math.round(p.x * X),
+      y = Math.round(p.y * Y);
+    const key = bundle(id, player ? g.a.race : g.a.place === "training_ground");
+    const t = this.time;
+    const phase = moving
+      ? Math.floor(t * (player && g.sprint ? 9 : 6)) % 2
+      : Number((t + id.length * 0.147) % 3.2 < 0.23);
+    const frame = this.textures.getFrame(key, (moving ? "walk/" : "idle/") + face + "/00" + phase);
+    oval(c, "#37243c4d", x + 3, y, 16, 5);
+    oval(c, "#40233853", x, y - 1, 10, 3);
+    const lift = moving ? Math.floor(Math.abs(Math.sin(t * 15)) * 2) : 0;
+    c.drawImage(
+      frame.source.image as HTMLImageElement,
+      frame.cutX,
+      frame.cutY,
+      64,
+      64,
+      x - 32,
+      y - 61 - lift,
+      64,
+      64,
+    );
+    if (player) {
+      arrow(c, x, y - 66 + bob(t));
+    } else {
+      const actor = p as Campus["walkers"][number];
+      this.hit(actor, x - 19, y - 77, 38, 82);
+      if (this.hover === actor || (!g.a.done.includes("talk:" + id) && actor === g.walkers[0]))
+        bubble(c, x, y - 67 + bob(t));
+    }
+  }
+  private object(c: Brush, p: Prop) {
+    const g = this.game;
+    const img = this.props[p.kind];
+    const w = img.width,
+      h = img.height;
+    const x = p.x * X,
+      y = p.y * Y;
+    const left = x - w / 2,
+      bottom = y + (p.kind === "fountain" ? 51 : p.kind === "plot" ? 5 : 4);
+    const top = bottom - h;
+    if (
+      left > this.camera.x + this.width ||
+      left + w < this.camera.x ||
+      bottom < this.camera.y ||
+      top > this.camera.y + this.height
+    )
+      return;
+    if (p.kind === "flag" && g.a.place === "main_lobby") {
+      ellipse(c, x, y, 24, 11, "#f8f8d768");
+      glint(c, x, y + bob(this.time), 4);
+      return;
+    }
+    const player = g.a.pos;
+    const hidden = player.y < p.y && Math.abs(player.x - p.x) * X < w / 2 + 8 && player.y * Y > top + 8;
+    if (hidden) c.globalAlpha = p.kind === "arch" ? 0.73 : 0.38;
+    c.drawImage(img, Math.round(left), top);
+    c.globalAlpha = 1;
+    if (p.kind === "fountain") {
+      for (let j = 0; j < 20; j++) {
+        const phi = j * 5.17;
+        const v = Math.sin(this.time * 3 + j * 37);
+        if (v > 0)
+          glint(c, x + Math.cos(phi) * (58 + (j % 4) * 7), y + Math.sin(phi) * 27 - 8, Math.round(v * 3));
+      }
+      for (let j = 0; j < 16; j++) {
+        const dx = [-30, 1, 30, 1][j % 4]!;
+        box(
+          c,
+          "#f9ffffac",
+          x + dx + Math.sin(j * 8) * 4,
+          y - (dx ? -2 : 2) - 15 + ((this.time * 52 + j * 13) % 19),
+          1,
+          3,
+        );
+      }
+    }
+    if (p.kind === "plot") {
+      const planted = g.a.planted[p.x + "," + p.y];
+      if (planted)
+        for (const dx of [-22, 0, 22])
+          for (const dy of [-20, -6]) {
+            if (planted < g.a.day) oval(c, "#ff802c", x + dx, y + dy, 6, 5);
+            for (const i of [-1, 1]) {
+              box(c, "#277345", x + dx + i * 2 - 2, y + dy - 8, 5, 7);
+              box(c, "#b7e43f", x + dx + i * 3 - 2, y + dy - 8, 4, 4);
+            }
+          }
+    }
+    const site = g.zone.sites.find((s) => s.prop === p);
+    if (site && !hidden) {
+      this.hit(site, left, top, w, h);
+      if (this.hover === site) glint(c, x, top - 5, 5);
+    }
+    if (p.kind === "hall") this.hit(g.zone.exits[0]!, x - 48, y - 86, 96, 103);
+  }
+
+  paint(c: Brush, dt: number) {
+    const g = this.game,
+      a = g.a,
+      z = g.zone;
+    const changed = z !== this.current;
+    this.time += dt;
+    const w = this.width,
+      h = this.height;
+    if (changed) {
+      this.current = z;
+      this.ground = floor(z);
+      this.sorted = z.props.slice().sort((a, b) => a.y - b.y);
+      this.hover = undefined;
+    }
+    const target = g.moving && a.facing === "down" ? 0.54 : 0.675;
+    this.high = changed ? 0.675 : this.high + (target - this.high) * Math.min(1, dt * 2);
+    const left = Math.round(
+      clamp(a.pos.x * X - w / 2, Math.min(0, (z.w * X - w) / 2), Math.max(0, z.w * X - w)),
+    );
+    const top = Math.round(clamp(a.pos.y * Y - h * this.high, -110, z.h * Y - h + 100));
+    this.camera = point(left, top);
+    this.hits = [];
+    c.save();
+    c.imageSmoothingEnabled = false;
+    box(c, z.id === "main_lobby" ? "#443248" : "#538f50", 0, 0, w, h);
+    c.translate(-left, -top);
+    c.drawImage(this.ground!, 0, 0);
+    if (z.id !== "main_lobby")
+      for (let i = -1; i <= Math.ceil(w / 100); i++) {
+        const x = (Math.floor(left / 100) + i) * 100;
+        if (top < 75) c.drawImage(this.props.tree, x, -149);
+        if (top + h > z.h * Y - 15) c.drawImage(this.props.oak, x, z.h * Y - 7);
+      }
+    // Draw in increasing foot depth so that nearby objects can conceal distant ones.
+    const actors = [
+      ...g.walkers.map((walker) => ({
+        p: walker,
+        id: walker.id,
+        face: walker.facing,
+        moving: walker.moving,
+      })),
+      { p: a.pos, id: a.player, face: a.facing, moving: g.moving },
+    ].sort((a, b) => a.p.y - b.p.y);
+    let i = 0;
+    const drawThrough = (depth: number) => {
+      while (i < actors.length && actors[i]!.p.y < depth) {
+        const { p, id, face, moving } = actors[i++]!;
+        this.actor(c, p, id, face, moving, p === a.pos);
+      }
+    };
+    for (const p of this.sorted) {
+      drawThrough(p.y);
+      this.object(c, p);
+    }
+    drawThrough(Infinity);
+    this.lighting(c, z, a.minute);
+    if (z.id !== "main_lobby") this.petals(c, left, top);
+    for (const e of z.exits) {
+      const x = e.x * X,
+        y = e.y * Y;
+      const label = names[e.to];
+      const near = dist(e, a.pos) < 12;
+      if (near && dist(e, a.pos) > 2.25) {
+        const y0 = y + (e.face === "up" ? -58 : e.face === "down" ? 20 : -30) + bob(this.time);
+        box(c, "#502f2cdd", x - 38, y0 - 9, 76, 19);
+        c.font = "bold 11px sans-serif";
+        c.textAlign = "center";
+        c.fillStyle = "#fff4c6";
+        c.fillText({ up: "↑ ", down: "↓ ", left: "← ", right: "→ " }[e.face] + label, x, y0 + 4);
+      }
+      this.hit(e, x - 42, y - 68, 84, 100);
+    }
+    if (!g.lap && g.steps.length) {
+      for (const [j, p] of g.steps.entries()) if (j % 2 === 0) oval(c, "#fffdf0ce", p.x * X, p.y * Y, 3, 2);
+      const end = g.steps.at(-1)!;
+      ellipse(c, end.x * X, end.y * Y, 11 + bob(this.time), 6, "#fffdf1");
+    }
+    const spot = tour[a.tourStep];
+    if (spot && spot.place === a.place && !g.lap) {
+      ellipse(c, spot.x * X, spot.y * Y, 23 + bob(this.time), 12, "#ffffff");
+      ellipse(c, spot.x * X, spot.y * Y, 20 + bob(this.time), 10, "#ec9b16");
+      glint(c, spot.x * X, spot.y * Y - 16 + bob(this.time), 6);
+    }
+    if (g.lap) {
+      const p = checkpoints[g.lap.checkpoint]!;
+      const x = p.x * X,
+        y = p.y * Y;
+      ellipse(c, x, y, 5 * X, 5 * Y, "#ffec80");
+      const tx = clamp(x, left + 32, left + w - 32),
+        ty = clamp(y, top + 66, top + h - 72);
+      c.save();
+      c.translate(tx, ty);
+      if (tx !== x || ty !== y) c.rotate(Math.atan2(y - ty, x - tx) - Math.PI / 2);
+      c.scale(2, 2);
+      arrow(c, 0, 0, "#72fdef");
+      c.restore();
+    }
+    c.restore();
+  }
+  private petals(c: Brush, x: number, y: number) {
+    for (let i = 0; i < 38; i++) {
+      const t = this.time + i * 31.19;
+      const px = x + ((i * 39.4 + t * 12 + 8 * Math.sin(t * 1.8)) % this.width);
+      const py = y + ((t * 20 + i * 271.1) % this.height);
+      box(c, i % 2 ? "#ffadbe" : "#ffd0d1", px, py, 3 + Math.sin(t), 2);
+      box(c, "#fff3ed", px + Math.cos(t * 3), py - 1, 2, 1);
+    }
+    if (this.game.a.minute > 1090) return;
+    for (const p of this.sorted) {
+      if (p.kind !== "roses" || p.x % 3 !== 0) continue;
+      const t = this.time + p.x + p.y;
+      const px = p.x * X + Math.cos(t) * 19,
+        py = p.y * Y - 28 + Math.sin(t * 1.8) * 10;
+      for (const d of [-1, 1]) {
+        const k = Math.abs(Math.cos(t * 10)) * 3;
+        box(c, "#582b57", px, py - 3, d * (k + 2), 3);
+        box(c, p.y % 2 ? "#ffd52d" : "#6ff2ff", px, py - 3, d * (k + 1), 2);
+        box(c, "#fff5bd", px, py, d * k, 2);
+      }
+      box(c, "#45213f", px, py - 2, 1, 4);
+    }
+  }
+  private lighting(c: Brush, z: Zone, minute: number) {
+    const { x, y } = this.camera;
+    const dusk = clamp((minute - 990) / 150, 0, 1);
+    if (!dusk) return;
+    box(c, "rgba(255,124,48," + Math.sin(dusk * Math.PI) * 0.24 + ")", x, y, this.width, this.height);
+    box(
+      c,
+      "rgba(24,28,82," + dusk * (z.id === "main_lobby" ? 0.26 : 0.62) + ")",
+      x,
+      y,
+      this.width,
+      this.height,
+    );
+    for (const p of z.props)
+      if (p.kind === "lamp" || p.kind === "jukebox" || p.kind === "hall" || p.kind === "vendor") {
+        const px = p.x * X,
+          py = p.y * Y - (p.kind === "lamp" ? 70 : 32);
+        const grad = c.createRadialGradient(px, py, 0, px, py, 96);
+        grad.addColorStop(0, "rgba(255,240,163," + dusk * 0.8 + ")");
+        grad.addColorStop(1, "#ff984000");
+        c.fillStyle = grad;
+        c.fillRect(px - 96, py - 96, 192, 192);
+      }
+  }
+}
+function ellipse(c: Brush, x: number, y: number, w: number, h: number, color: string) {
+  c.strokeStyle = color;
+  c.lineWidth = 2;
+  c.beginPath();
+  c.ellipse(x, y, w, h, 0, 0, tau);
+  c.stroke();
+}
