@@ -16,6 +16,9 @@ import {
   type Progress,
 } from "./life";
 import { activePlan, inviting, recollection, rendezvous } from "./friendship";
+import {
+  acceptInvitation, activities, bookingToday, cancelInvitation, expired, meetingNow, summary, type Activity,
+} from "./invitations";
 import { meetStart, meetEnd, scheduled, studentAt } from "./schedule";
 import { free, isExit, path, route } from "./navigation";
 import {
@@ -141,6 +144,7 @@ export class Campus {
   onSound: (cue: "click" | "travel" | "reward") => void = () => {};
   onSave: (a: Progress) => void = () => {};
   private shift = -1;
+  private guest: string | undefined;
   private lastSave = 0;
   constructor(raw: string | null = null) {
     this.a = restore(raw);
@@ -153,7 +157,9 @@ export class Campus {
     return [...this.walkers, ...this.zone.sites, ...this.zone.exits];
   }
   near() {
-    const priority = (f: Focus) => dist(f, this.a.pos) + ("id" in f && f.id === this.a.outing ? 5 : 0);
+    const date = meetingNow(this.a);
+    const companion = this.a.outing ?? (date?.together ? date.id : null);
+    const priority = (f: Focus) => dist(f, this.a.pos) + ("id" in f && f.id === companion ? 5 : 0);
     return this.targets
       .filter((t) => dist(t, this.a.pos) <= reach(t))
       .sort((a, b) => priority(a) - priority(b))[0];
@@ -161,9 +167,16 @@ export class Campus {
   private period() {
     return (this.a.day - 1) * 3 + (this.a.minute >= 1020 ? 2 : this.a.minute >= 720 ? 1 : 0);
   }
+  private guestId() {
+    const a = this.a;
+    const practice = a.minute >= meetStart && a.minute < meetEnd ? activePlan(a)?.id : undefined;
+    const id = this.lap?.partner ?? a.outing ?? meetingNow(a)?.id ?? practice;
+    return id && !scheduled.includes(id) ? id : undefined;
+  }
   populate() {
     this.stageFocus = undefined;
     this.shift = this.period();
+    this.guest = this.guestId();
     const students = rotation.filter((id) => id !== this.a.player && !scheduled.includes(id));
     // Give every public area a visitor before assigning the next route in any area.
     this.walkers = this.zone.walks.flatMap<Walker>((itinerary, i) => {
@@ -172,6 +185,7 @@ export class Campus {
         places.filter((p) => world[p].walks.length > i).indexOf(this.a.place);
       if (slot >= students.length) return [];
       const id = students[(slot + this.shift * 7 + students.length - 5) % students.length]!;
+      if (id === this.guest) return [];
       if (this.a.place === "training_ground" && (i === 0 || i === 2)) {
         const loop = lane(i === 0 ? 25 : 28);
         const circuit = i === 0 ? loop : [...loop.slice(loop.length / 2), ...loop.slice(0, loop.length / 2)];
@@ -214,11 +228,20 @@ export class Campus {
     if (steps) w.returning = { wait: 1.5, steps, destination };
   }
   private syncSchedule() {
-    for (const id of scheduled) {
+    const date = meetingNow(this.a);
+    for (const id of this.guest ? [...scheduled, this.guest] : scheduled) {
       if (id === this.a.player) continue;
-      const state = studentAt(id, this.a.minute);
-      if (this.a.outing === id) {
-        if (["station", "park", "riverbank"].includes(this.a.place)) {
+      const state = id === this.guest
+        ? { place: "training_ground" as Place, pos: activities.practice.pos, facing: "down" as Facing, moving: false }
+        : studentAt(id, this.a.minute);
+      if (date?.id === id) {
+        const spot = activities[date.kind];
+        Object.assign(state, { place: spot.place, pos: spot.pos, facing: "down", moving: false });
+      }
+      const shopping = date?.id === id && date.together;
+      if (this.a.outing === id || shopping) {
+        const areas = shopping ? ["shopping_street", "bakery_shop"] : ["station", "park", "riverbank"];
+        if (areas.includes(this.a.place)) {
           state.place = this.a.place;
           const { x, y } = this.a.pos;
           state.pos =
@@ -227,7 +250,7 @@ export class Campus {
             ) ?? this.a.pos;
           state.facing = this.a.facing;
           state.moving = this.moving;
-        } else {
+        } else if (!shopping) {
           state.place = "station";
           state.pos = point(38, 25);
         }
@@ -265,7 +288,10 @@ export class Campus {
     }
   }
   private moveWalkers(dt: number) {
-    if (this.shift !== this.period() && !this.approach) this.populate();
+    if (this.guest !== this.guestId()) {
+      if (this.approach && "id" in this.approach) this.cancel();
+      this.populate();
+    } else if (this.shift !== this.period() && !this.approach) this.populate();
     this.syncSchedule();
     for (const w of this.walkers) {
       if (w.returning) {
@@ -278,7 +304,7 @@ export class Campus {
         } else delete w.returning;
         continue;
       }
-      if (scheduled.includes(w.id)) continue;
+      if (scheduled.includes(w.id) || w.id === this.guest) continue;
       w.moving = false;
       if (this.approach === w || (!w.circuit && dist(w, this.a.pos) < 1.6)) {
         w.facing = direction(this.a.pos.x - w.x, this.a.pos.y - w.y);
@@ -358,6 +384,13 @@ export class Campus {
     this.populate();
     this.finish("时间到了 · 打开手帐查看安排");
   }
+  cancelBooking(kind: Activity) {
+    if (this.lap) return;
+    const id = cancelInvitation(this.a, kind);
+    if (!id) return;
+    this.populate();
+    this.finish("已取消和" + roster[id] + "的约定");
+  }
   followTour() {
     if (this.a.tourStep < 0) this.a.tourStep = 0;
     const target = tour[this.a.tourStep];
@@ -435,6 +468,13 @@ export class Campus {
     a.minute += dt * 1.5;
     if (activePlan(a) && previousMinute < meetStart && a.minute >= meetStart)
       this.toast("合练时间到了 · 同学正在训练场看台等你");
+    const date = a.bookings.find((b) => b.day === a.day);
+    if (date) {
+      const slot = activities[date.kind];
+      if (previousMinute < slot.start && a.minute >= slot.start)
+        this.toast(roster[date.id] + "正在" + slot.location + "等你");
+      if (previousMinute < slot.end && a.minute >= slot.end) this.toast("今天的" + slot.title + "时间已过");
+    }
     if (a.minute >= 1440) {
       this.nextDay();
       return;
@@ -541,6 +581,9 @@ export class Campus {
   change(id: string, race = false) {
     if (this.lap && id !== this.a.player) return this.finish("请先结束本次计时再切换角色。");
     if (this.a.outing === id) return this.finish("同行期间不能切换到这位伙伴。");
+    if ((id === activePlan(this.a)?.id && this.a.minute < meetEnd) ||
+        this.a.bookings.some((b) => b.id === id && !expired(this.a, b)))
+      return this.finish("你与这位同学有约，暂时不能切换到她。");
     this.a.player = id;
     this.a.race = race && id !== "trainer";
     this.populate();
@@ -577,12 +620,37 @@ export class Campus {
           },
         });
       let line = a.done.includes("gift:" + id) ? "花香还留在手上呢。" : (replies[id] ?? smalltalk[a.place]);
+      const date = meetingNow(a), today = bookingToday(a);
       if (a.outing === id) {
         line = a.done.includes("outing")
           ? "今天的野餐和长跑都很开心，下次再一起出门吧。"
           : a.done.includes("shared")
             ? "吃饱了，一起去河堤跑一趟吧！"
             : "带便当了吗？去公园的花亭坐坐吧。";
+      } else if (date?.id === id) {
+        if (date.kind === "shopping") {
+          line = date.together ? "走累了吗？去咖啡小站坐一会儿吧。" : "看，今天花店摆出了新花！沿街逛到咖啡小站吧？";
+          actions.unshift({
+            label: date.together ? "去咖啡小站" : "一起逛逛",
+            run: () => {
+              date.together = true;
+              this.travel("shopping_street", point(47, 22));
+            },
+          });
+        } else {
+          line = a.bag.bento ? "一起去花亭，尝尝今天的便当吧。" : "还没带便当吗？麦穗面包屋可以做，我在这里等你。";
+          actions.unshift({
+            label: a.bag.bento ? "去花亭" : "去做便当",
+            run: () => {
+              if (!a.bag.bento) return this.travel("bakery_shop");
+              this.open(null);
+              const gazebo = this.zone.sites.find((s) => s.event === "picnic")!;
+              this.moveTo(gazebo, gazebo);
+            },
+          });
+        }
+      } else if (today?.id === id) {
+        line = "别忘了我们的约定哦！" + summary(a.day, today);
       } else if (!this.lap && inviting(a, id)) {
         const count = a.partners[id] ?? 0;
         const invitation =
@@ -598,7 +666,8 @@ export class Campus {
           {
             label: "一起跑吧",
             run: () => {
-              a.plan = { id, state: "accepted" };
+              if (!acceptInvitation(a, { kind: "practice", id, day: a.day }))
+                return this.finish("日程有变，今天无法合练。");
               this.finish("约定已记入手帐 · 按 J 查看或快进");
             },
           },
@@ -799,13 +868,26 @@ export class Campus {
         return shop("刚出炉的面包，带着一点胡萝卜的甜味。", "bun", "carrot");
       case "flowers":
         return shop("粉玫瑰可以送给同学，种子可以种在宿舍菜圃。", "rose", "seed");
-      case "coffee":
+      case "coffee": {
+        const date = meetingNow(a);
+        if (date?.together && date.kind === "shopping" && !a.done.includes("shopping")) {
+          return dialog("和" + roster[date.id] + "在露台聊聊今天逛到的好物，休息 20 分钟。无需消费。", "一起坐坐", () => {
+            if (a.done.includes("shopping") || meetingNow(a) !== date) return;
+            a.done.push("shopping", "shopping:" + date.id);
+            a.hearts[date.id] = Math.min(100, (a.hearts[date.id] ?? 0) + 6);
+            a.minute += 20;
+            a.bookings = a.bookings.filter((other) => other !== date);
+            this.onSound("reward");
+            this.finish("和" + roster[date.id] + "逛完商店街 · 好感提升");
+          });
+        }
         return dialog("一杯拿铁，恢复 40 点体力，售价 50 金。", "点一杯", () => {
           if (a.coins < 50) return this.finish("金币不足");
           a.coins -= 50;
           a.stamina = Math.min(100, a.stamina + 40);
           this.finish("喝完了拿铁。");
         });
+      }
     }
   }
 }

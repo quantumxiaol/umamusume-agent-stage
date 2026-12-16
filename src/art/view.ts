@@ -1,6 +1,7 @@
 import type Phaser from "phaser";
 import { raceGoal } from "../game/calendar";
 import { activePlan, inviting } from "../game/friendship";
+import { meetingNow } from "../game/invitations";
 import { bundle } from "../game/life";
 import { Campus, type Focus } from "../game/simulation";
 import {
@@ -117,6 +118,7 @@ export class View {
       if (g.stageFocus ? actor === g.stageFocus :
         inviting(g.a, id) ||
         activePlan(g.a)?.id === id ||
+        meetingNow(g.a)?.id === id ||
         this.hover === actor ||
         (!g.a.done.includes("talk:" + id) && actor === g.walkers[0])
       )

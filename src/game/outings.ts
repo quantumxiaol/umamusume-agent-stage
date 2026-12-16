@@ -1,5 +1,6 @@
 import { weekend } from "./calendar";
 import { activePlan } from "./friendship";
+import { bookingToday, meetingNow } from "./invitations";
 import { roster, type Progress } from "./life";
 import { scheduled } from "./schedule";
 import type { PopUp } from "./simulation";
@@ -16,7 +17,14 @@ export function cook(a: Progress) {
 
 export function picnic(a: Progress) {
   if (a.done.includes("picnic")) return "今天已经野餐过了。";
+  const b = bookingToday(a);
+  if (b?.kind === "picnic" && (!meetingNow(a) || a.place !== "park"))
+    return "今天约好在 10:00–15:00 到滑梯公园花亭野餐。";
   if (!a.bag.bento) return "请带上训练便当，麦穗面包屋有烤箱。";
+  if (b?.kind === "picnic") {
+    a.outing = b.id;
+    a.bookings = a.bookings.filter((other) => other !== b);
+  }
   a.bag.bento--;
   a.stamina = Math.min(100, a.stamina + 70);
   a.done.push("picnic");
@@ -55,6 +63,7 @@ export function outdoors(
       if (!weekend(a.day)) return "周六、周日来这里约同学散步。记得带上便当！";
       if (a.outing) return "今天的同行伙伴是" + roster[a.outing] + "。在公园花亭野餐后，去河堤折返跑吧。";
       if (activePlan(a)) return "今天还有合练约定，先去赴约吧。";
+      if (bookingToday(a)) return "今天有其他约定，按 J 查看手帐。";
       if (a.done.includes("picnic") || a.done.includes("river"))
         return "今天已经游玩过了，下个休息日再来约同学吧。";
       const friends = scheduled
@@ -82,13 +91,17 @@ export function outdoors(
         a.stamina = Math.min(100, a.stamina + 20);
         return "呼，像回到了小时候！";
       });
-    case "picnic":
+    case "picnic": {
+      const date = bookingToday(a);
+      const partner = date?.kind === "picnic" ? date.id : a.outing;
       return confirm(
-        (a.outing ? "和" + roster[a.outing] + "一起" : "坐下来") + "吃一份便当，休息 20 分钟。",
+        (partner ? "和" + roster[partner] + "一起" : "坐下来") + "吃一份便当，休息 20 分钟。",
         "开始野餐",
         () => picnic(a),
       );
+    }
     case "long_run":
+      if (bookingToday(a)?.kind === "picnic") return "今天有野餐约定，先去公园花亭和同学分享便当吧。";
       if (a.done.includes("river")) return "今天的折返跑已完成，明天再来。";
       if (a.riverStep >= 0) return "按 E 继续跑向下一面旗。";
       if (a.outing && !a.done.includes("shared")) return "先去滑梯公园花亭，和同学一起吃便当吧。";

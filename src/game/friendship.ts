@@ -1,5 +1,6 @@
 import type { Progress } from "./life";
-import { meetEnd, meetStart, scheduled, studentAt } from "./schedule";
+import { canPractice, isStudent, promisedPractice } from "./invitations";
+import { meetEnd, meetStart, scheduled } from "./schedule";
 
 export type DatePlan = { id: string; state: "accepted" | "ready" | "record" | "finished" | "declined" };
 export type Memory = { id: string; result: "record" | "finished" | "missed"; day: number };
@@ -9,10 +10,10 @@ export function validSocial(a: Progress) {
     m = a.memory;
   return (
     (!p ||
-      (scheduled.includes(p.id) &&
+      (isStudent(p.id) &&
         ["accepted", "ready", "record", "finished", "declined"].includes(p.state))) &&
     (!m ||
-      (scheduled.includes(m.id) &&
+      (isStudent(m.id) &&
         ["record", "finished", "missed"].includes(m.result) &&
         Number.isInteger(m.day) &&
         m.day > 0 &&
@@ -20,18 +21,9 @@ export function validSocial(a: Progress) {
   );
 }
 export function inviting(a: Progress, id: string) {
-  return (
-    !a.outing &&
-    !a.plan &&
-    a.minute < 870 &&
-    id !== a.player &&
-    scheduled.includes(id) &&
-    !studentAt(id, a.minute).moving
-  );
+  return scheduled.includes(id) && canPractice(a, id);
 }
-export function activePlan(a: Progress) {
-  return a.plan && (a.plan.state === "accepted" || a.plan.state === "ready") ? a.plan : null;
-}
+export const activePlan = promisedPractice;
 export function remember(a: Progress) {
   const p = a.plan;
   if (p && p.state !== "declined") {

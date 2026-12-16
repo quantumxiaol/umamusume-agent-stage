@@ -1,6 +1,6 @@
 import { newWeek, validWeek, type Week } from "./calendar";
 import { remember, validSocial, type DatePlan, type Memory } from "./friendship";
-import { scheduled } from "./schedule";
+import { isStudent, validBookings, type Booking } from "./invitations";
 import students from "./students.json";
 import { clamp, places, stamps, tour, world, type Facing, type Place, type Point } from "./world";
 import { free, isExit } from "./navigation";
@@ -45,6 +45,7 @@ export type Progress = {
   outing: string | null;
   riverStep: number;
   plan: DatePlan | null;
+  bookings: Booking[];
   memory: Memory | null;
   partners: Record<string, number>;
   week: Week;
@@ -75,6 +76,7 @@ export function fresh(): Progress {
     outing: null,
     riverStep: -1,
     plan: null,
+    bookings: [],
     memory: null,
     partners: {},
     week: newWeek(),
@@ -96,6 +98,7 @@ export function restore(raw: string | null) {
       }
       a.tourStep ??= -1;
       a.plan ??= null;
+      a.bookings ??= [];
       a.outing ??= null;
       a.riverStep ??= -1;
       a.bag.bento ??= 0;
@@ -105,7 +108,8 @@ export function restore(raw: string | null) {
       a.lastWeek ??= null;
       if (
         validSocial(a) &&
-        (a.outing === null || scheduled.includes(a.outing)) &&
+        validBookings(a) &&
+        (a.outing === null || (isStudent(a.outing) && a.outing !== a.player)) &&
         Number.isInteger(a.riverStep) &&
         a.riverStep >= -1 &&
         a.riverStep < 3 &&
@@ -144,11 +148,7 @@ export function restore(raw: string | null) {
   return fresh();
 }
 
-export function clock(minute: number) {
-  return [Math.floor(minute / 60) % 24, Math.floor(minute % 60)]
-    .map((n) => String(n).padStart(2, "0"))
-    .join(":");
-}
+export { clock } from "./calendar";
 
 export function sleep(a: Progress) {
   remember(a);
@@ -159,6 +159,7 @@ export function sleep(a: Progress) {
     a.week = newWeek();
   }
   a.day++;
+  a.bookings = a.bookings.filter((b) => b.day >= a.day);
   a.minute = 420;
   a.stamina = 100;
   a.done = [];

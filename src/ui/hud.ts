@@ -8,6 +8,7 @@ import { regionAt } from "../art/guide";
 import type { View } from "../art/view";
 import { free, route } from "../game/navigation";
 import { TalkPanel } from "./conversation";
+import { activities, bookingToday, expired, isActivity, meetingNow, summary, type Booking } from "../game/invitations";
 
 const get = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const icon = (i: string) => '<span class="icon ' + i + '"></span>';
@@ -79,9 +80,31 @@ export class Hud {
         g.waitUntil(Number(value));
         break;
       case "friend": {
-        const s = studentAt(value!, activePlan(g.a) ? meetStart : g.a.minute);
+        const s = scheduled.includes(value!)
+          ? studentAt(value!, activePlan(g.a) ? meetStart : g.a.minute)
+          : activities.practice;
         const near = { x: s.pos.x + 1, y: s.pos.y + 1 };
         g.travel(s.place, free(world[s.place], near.x, near.y) ? near : s.pos);
+        break;
+      }
+      case "date": {
+        const b = bookingToday(g.a);
+        if (!b) return;
+        const spot = activities[b.kind];
+        g.travel(spot.place, b.together ? { x: 47, y: 22 } : { x: spot.pos.x + 1, y: spot.pos.y + 1 });
+        break;
+      }
+      case "cancel-date": {
+        if (!isActivity(value)) return;
+        const date = value === "practice" ? activePlan(g.a) : g.a.bookings.find((b) => b.kind === value);
+        if (date) g.open({
+          title: "取消约定",
+          body: "要取消和" + roster[date.id] + "的" + activities[value].title + "吗？",
+          actions: [
+            { label: "保留约定", run: () => g.open("journal") },
+            { label: "确认取消", run: () => g.cancelBooking(value) },
+          ],
+        });
         break;
       }
       case "board": {
@@ -346,6 +369,7 @@ export class Hud {
           actions = button("friend/" + id, "前往看台", "primary");
           if (a.minute < 870) actions += button("wait/870", "等到放学");
           if (a.minute < meetStart) actions += button("wait/" + meetStart, "等到 15:00");
+          actions += button("cancel-date/practice", "取消约定");
         }
       }
     } else
@@ -355,13 +379,30 @@ export class Hud {
           : "与" + name + "合练完成" + (p.state === "record" ? " · 新纪录！" : " · 明天再见");
     return "<h2>放学后一起跑一圈</h2><p>" + text + '</p><div class="sites">' + actions + "</div>";
   }
+  private datePlan(b: Booking) {
+    const a = this.g.a;
+    const slot = activities[b.kind];
+    const missed = expired(a, b);
+    const line = missed ? "已过约定时间，明天再约吧。" :
+      b.together ? "正在同行，到咖啡小站一起坐坐。" :
+      meetingNow(a) === b ? roster[b.id] + "正在等你。 " + slot.note : slot.note;
+    const actions = missed || this.g.lap ? "" :
+      '<div class="sites">' +
+      (b.day === a.day && a.minute < slot.start ? button("wait/" + slot.start, "等到见面时间") : "") +
+      (b.day === a.day ? button("date", b.together ? "去咖啡小站" : "前往约定地点", "primary") : "") +
+      (b.kind === "picnic" && !a.bag.bento ? button("go/bakery_shop", "准备便当") : "") +
+      button("cancel-date/" + b.kind, "取消约定") + "</div>";
+    return '<div class="tour"><h2>和' + roster[b.id] + "的约定</h2><p>" + summary(a.day, b) +
+      "<br>" + line + "</p>" + actions + "</div>";
+  }
   private outing() {
     const a = this.g.a;
     const step = a.done.includes("outing")
       ? "✓ 一起吃了便当，完成了折返跑。"
       : a.outing
         ? "同行 · " + roster[a.outing] + (a.done.includes("shared") ? " · 去河堤起跑旗" : " · 去公园花亭野餐")
-        : "周末在站前公告板约同学散步。用 2 根胡萝卜和 1 个面包做便当，去公园野餐，再去河堤折返跑。";
+        : bookingToday(a) ? "今天已有约定，按手帐里的时间赴约。" :
+          "周末在站前公告板约同学散步。用 2 根胡萝卜和 1 个面包做便当，去公园野餐，再去河堤折返跑。";
     return (
       "<h2>府中散步 · 便当 ×" +
       a.bag.bento +
@@ -503,6 +544,8 @@ export class Hud {
                 "primary",
               )) +
           `</div><h2>今日课程</h2><div class="tasks">${button("go/classroom", weekend(a.day) ? "周末休课 · 前往教室" : a.done.includes("lesson") ? "✓ 上午课已完成" : a.minute < 720 ? "战术教室 · 中午前听课" : "明早开课 · 查看教室")}${button("go/bedroom", "返回寝室")}</div>` +
+          a.bookings.map((b) => this.datePlan(b)).join("") +
+          (a.done.includes("shopping") ? "<h2>✓ 今天已结伴逛完商店街</h2>" : "") +
           this.appointment() +
           this.calendar() +
           this.outing() +

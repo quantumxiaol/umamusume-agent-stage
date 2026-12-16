@@ -1,5 +1,11 @@
 import type { Progress } from "./life";
 
+export function clock(minute: number) {
+  return [Math.floor(minute / 60) % 24, Math.floor(minute % 60)]
+    .map((n) => String(n).padStart(2, "0"))
+    .join(":");
+}
+
 export interface Week {
   enrolled: boolean;
   lessons: number;
