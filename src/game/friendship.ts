@@ -21,7 +21,12 @@ export function validSocial(a: Progress) {
 }
 export function inviting(a: Progress, id: string) {
   return (
-    !a.plan && a.minute < 870 && id !== a.player && scheduled.includes(id) && !studentAt(id, a.minute).moving
+    !a.outing &&
+    !a.plan &&
+    a.minute < 870 &&
+    id !== a.player &&
+    scheduled.includes(id) &&
+    !studentAt(id, a.minute).moving
   );
 }
 export function activePlan(a: Progress) {

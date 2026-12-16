@@ -9,7 +9,11 @@ export type Place =
   | "shopping_street"
   | "bedroom"
   | "corridor"
-  | "classroom";
+  | "classroom"
+  | "bakery_shop"
+  | "station"
+  | "park"
+  | "riverbank";
 export const names: Record<Place, string> = {
   academy_gate: "学园正门",
   goddess_plaza: "三女神广场",
@@ -20,6 +24,10 @@ export const names: Record<Place, string> = {
   bedroom: "栗东寮寝室",
   corridor: "二楼走廊",
   classroom: "战术教室",
+  bakery_shop: "麦穗面包屋",
+  station: "府中站前",
+  park: "滑梯公园",
+  riverbank: "河堤步道",
 };
 export const places = Object.keys(names) as Place[];
 export const stamps: Place[] = [
@@ -30,7 +38,8 @@ export const stamps: Place[] = [
   "dormitory",
   "shopping_street",
 ];
-export const indoors = (id: Place) => ["bedroom", "corridor", "classroom", "main_lobby"].includes(id);
+export const indoors = (id: Place) =>
+  ["bedroom", "corridor", "classroom", "main_lobby", "bakery_shop"].includes(id);
 export const point = (x: number, y: number): Point => ({ x, y });
 export const dist = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y);
 export const round = (p: Point) => point(Math.round(p.x), Math.round(p.y));
@@ -77,7 +86,14 @@ export type Kind =
   | "chalkboard"
   | "pupil"
   | "window"
-  | "door";
+  | "door"
+  | "counter"
+  | "oven"
+  | "station"
+  | "bus"
+  | "slides"
+  | "gazebo"
+  | "bridge";
 export type EventId =
   | "wish"
   | "rest"
@@ -96,7 +112,12 @@ export type EventId =
   | "outfit"
   | "show"
   | "journal"
-  | "lesson";
+  | "lesson"
+  | "cook"
+  | "outing"
+  | "picnic"
+  | "long_run"
+  | "play";
 export interface Prop extends Point {
   kind: Kind;
   width: number;
@@ -174,8 +195,9 @@ function layout(id: Place, w: number, h: number, start: Point) {
       prop(canopy[(i + 4) % 7]!, i, h + 1, 1, 0);
     }
     for (let i = 4; i < h; i += 4) {
-      if (id !== "shopping_street" || Math.abs(i - 30) > 7) prop(canopy[i % 7]!, 1, i, 1, 0);
-      if (id !== "academy_gate" || Math.abs(i - 88) > 7) prop(canopy[(i + 1) % 7]!, w - 2, i, 1, 0);
+      if (!z.exits.some((e) => e.face === "left" && Math.abs(i - e.y) < 9)) prop(canopy[i % 7]!, 1, i, 1, 0);
+      if (!z.exits.some((e) => e.face === "right" && Math.abs(i - e.y) < 9))
+        prop(canopy[(i + 1) % 7]!, w - 2, i, 1, 0);
     }
   }
   return { z, block, prop, row, site, walk, exit, border };
@@ -250,10 +272,11 @@ function plaza() {
 
 function avenue() {
   const { z, prop, row, site, exit, block, border, walk } = layout("academy_gate", 64, 96, point(32, 72));
-  border();
   exit("goddess_plaza", 32, 4, "up", 3);
   exit("dormitory", 32, 91, "down", 3);
   exit("shopping_street", 59, 84, "right", 2.5);
+  exit("park", 4, 84, "left", 2.5);
+  border();
   for (const side of [-1, 1]) {
     const x = (dx: number) => 32 + side * dx;
     for (let y = 10; y < 76; y += 7) {
@@ -422,16 +445,20 @@ function dorms() {
 
 function shops() {
   const { z, prop, site, row, exit, border, walk } = layout("shopping_street", 96, 48, point(37, 26));
-  border();
   exit("academy_gate", 4, 26, "left", 3);
+  exit("bakery_shop", 17, 21, "up", 1.5);
+  exit("station", 47, 43, "down", 2);
+  border();
   for (const x of [17, 32, 47, 62, 77]) {
     const item = x === 17 || x === 62 ? "bakery" : x === 32 || x === 77 ? "florist" : "cafe";
-    site(
-      item === "bakery" ? "bread" : item === "florist" ? "flowers" : "coffee",
-      item === "bakery" ? "麦穗面包屋" : item === "florist" ? "晴见花铺" : "咖啡小站",
-      prop(item, x, 20, 13, 11),
-      2.5,
-    );
+    if (x === 17) prop("bakery", 17, 20, 13, 11);
+    else
+      site(
+        item === "bakery" ? "bread" : item === "florist" ? "flowers" : "coffee",
+        item === "bakery" ? "麦穗面包屋" : item === "florist" ? "晴见花铺" : "咖啡小站",
+        prop(item, x, 20, 13, 11),
+        2.5,
+      );
     prop("lamp", x - 6, 22);
     prop("plant", x + 5, 21);
     prop("tree", x - 5, 39);
@@ -478,6 +505,7 @@ function bedroom() {
 
 function corridor() {
   const { z, prop, exit, site } = room("corridor", 44, 27, point(22, 17));
+  z.walks.push([point(12, 17), point(34, 16)]);
   exit("main_lobby", 10, 21, "down", 1.5);
   exit("classroom", 31, 12, "up", 1);
   prop("door", 31, 11, 3, 0);
@@ -490,6 +518,7 @@ function corridor() {
 
 function classroom() {
   const { z, prop, exit, site } = room("classroom", 38, 36, point(19, 24));
+  z.walks.push([point(12, 20), point(12, 28)], [point(25, 14), point(25, 24)]);
   exit("corridor", 19, 30, "down", 1.5);
   for (const x of [9, 28]) prop("window", x, 11, 4, 0);
   site("lesson", "黑板 · 参加上午课", prop("chalkboard", 19, 11, 7, 0), 3);
@@ -499,6 +528,91 @@ function classroom() {
   prop("plant", 31, 28);
   for (const y of [17, 22, 27])
     for (const x of [10, 15, 23, 28]) site("lesson", "课桌 · 听课", prop("pupil", x, y, 2, 2));
+  return z;
+}
+
+function bakeryShop() {
+  const { z, prop, site, exit } = room("bakery_shop", 36, 33, point(18, 21));
+  z.walks.push([point(13, 19), point(21, 20)]);
+  exit("shopping_street", 18, 27, "down", 1.5);
+  for (const x of [9, 15, 28]) prop("window", x, 11, 4, 0);
+  site("bread", "面包柜台", prop("counter", 11, 17, 6, 3), 3);
+  site("cook", "烤箱 · 做训练便当", prop("oven", 23, 15, 5, 3), 3.2);
+  prop("shelf", 6, 15, 3, 2);
+  prop("plant", 29, 14);
+  prop("plant", 6, 26);
+  for (const x of [10, 26]) {
+    site("rest", "窗边茶座", prop("table", x, 23, 3, 2), 2.5);
+    prop("sofa", x, 26, 3);
+  }
+  return z;
+}
+
+function station() {
+  const { z, prop, site, exit, block, border, row } = layout("station", 72, 52, point(36, 25));
+  z.walks.push([point(24, 23), point(35, 21)], [point(40, 35), point(59, 37)]);
+  exit("shopping_street", 67, 31, "right", 2.5);
+  exit("park", 4, 31, "left", 2.5);
+  border();
+  block(0, 0, 72, 20);
+  prop("station", 36, 19, 31, 0);
+  site("outing", "站前集合 · 周末散步", prop("board", 39, 23, 3), 2.6);
+  prop("bus", 51, 32, 12, 4);
+  site("drink", "站前贩卖机", prop("vendor", 27, 21, 2));
+  site("guide", "公园路标", prop("sign", 14, 26));
+  for (const x of [13, 21, 48, 56]) {
+    prop("lamp", x, 25);
+    row("roses", x, 39, 2, 3, 0, 3);
+    prop("linden", x, 43);
+    prop("tree", x, 21);
+  }
+  for (const x of [26, 44]) site("rest", "车站长椅", prop("bench", x, 37, 3));
+  return z;
+}
+
+function park() {
+  const { z, prop, site, exit, block, border, row } = layout("park", 68, 56, point(34, 31));
+  z.walks.push([point(22, 28), point(13, 32)], [point(44, 29), point(56, 31)]);
+  exit("station", 63, 29, "right", 2);
+  exit("academy_gate", 4, 29, "left", 2);
+  exit("riverbank", 34, 51, "down", 2);
+  border();
+  block(0, 0, 68, 12);
+  site("play", "双滑梯 · 找回童心", prop("slides", 23, 24, 11, 6), 3);
+  site("picnic", "花亭 · 野餐", prop("gazebo", 45, 23, 10, 5), 3);
+  for (const x of [9, 16, 34, 52, 59]) {
+    prop("cherry", x, 14);
+    prop("lamp", x, 26);
+    if (x !== 34) {
+      prop("oak", x, 40);
+      prop("tree", x + 3, 45);
+      row("roses", x, 35, 2, 3, 0, 3);
+    }
+  }
+  for (const x of [27, 41]) site("rest", "公园长椅", prop("bench", x, 35, 3));
+  site("guide", "河堤方向", prop("sign", 38, 38));
+  return z;
+}
+
+export const riverCourse = [point(13, 20), point(94, 20), point(54, 20)];
+function riverbank() {
+  const { z, prop, site, exit, block, row } = layout("riverbank", 108, 50, point(54, 19));
+  z.walks.push([point(31, 22), point(88, 22)]);
+  exit("park", 54, 4, "up", 2);
+  block(0, 0, 108, 4);
+  block(0, 30, 108, 20);
+  for (const x of [0, 105]) block(x, 0, 3, 50);
+  for (const x of [4, 12, 20, 28, 36, 44, 64, 72, 80, 88, 96, 104]) {
+    prop(x % 3 ? "tree" : "cherry", x, 8);
+    prop("lamp", x, 15);
+    prop("hedge", x, 26, 3);
+  }
+  row("oak", 2, 4, 8, 6);
+  row("linden", 64, 4, 8, 6);
+  for (const x of [13, 94]) prop("flag", x, 18);
+  site("long_run", "河堤折返跑", prop("flag", 52, 17), 2.6);
+  for (const x of [42, 66]) site("rest", "临水长椅", prop("bench", x, 25, 3));
+  prop("bridge", 63, 45, 25, 0);
   return z;
 }
 
@@ -512,4 +626,8 @@ export const world: Record<Place, Zone> = {
   bedroom: bedroom(),
   corridor: corridor(),
   classroom: classroom(),
+  bakery_shop: bakeryShop(),
+  station: station(),
+  park: park(),
+  riverbank: riverbank(),
 };

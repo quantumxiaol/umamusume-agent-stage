@@ -1,5 +1,6 @@
 import { newWeek, validWeek, type Week } from "./calendar";
 import { remember, validSocial, type DatePlan, type Memory } from "./friendship";
+import { scheduled } from "./schedule";
 import students from "./students.json";
 import { clamp, places, stamps, tour, world, type Facing, type Place, type Point } from "./world";
 import { free, isExit } from "./navigation";
@@ -17,6 +18,7 @@ export const items = {
   milk: { name: "鲜牛奶", price: 40, energy: 25 },
   bun: { name: "胡萝卜面包", price: 65, energy: 45 },
   rose: { name: "粉玫瑰", price: 35, energy: 0 },
+  bento: { name: "训练便当", price: 0, energy: 70 },
   seed: { name: "胡萝卜种子", price: 10, energy: 0 },
 };
 export type Item = keyof typeof items;
@@ -40,6 +42,8 @@ export type Progress = {
   fitness: number;
   muted: boolean;
   tourStep: number;
+  outing: string | null;
+  riverStep: number;
   plan: DatePlan | null;
   memory: Memory | null;
   partners: Record<string, number>;
@@ -58,7 +62,7 @@ export function fresh(): Progress {
     facing: "down",
     player: "special-week",
     race: false,
-    bag: { carrot: 3, milk: 1, bun: 1, rose: 2, seed: 3 },
+    bag: { carrot: 3, milk: 1, bun: 1, rose: 2, seed: 3, bento: 0 },
     hearts: {},
     planted: {},
     done: [],
@@ -68,6 +72,8 @@ export function fresh(): Progress {
     fitness: 0,
     muted: false,
     tourStep: -1,
+    outing: null,
+    riverStep: -1,
     plan: null,
     memory: null,
     partners: {},
@@ -85,12 +91,19 @@ export function restore(raw: string | null) {
       const a: Progress = JSON.parse(raw);
       a.tourStep ??= -1;
       a.plan ??= null;
+      a.outing ??= null;
+      a.riverStep ??= -1;
+      a.bag.bento ??= 0;
       a.memory ??= null;
       a.partners ??= {};
       a.week ??= newWeek();
       a.lastWeek ??= null;
       if (
         validSocial(a) &&
+        (a.outing === null || scheduled.includes(a.outing)) &&
+        Number.isInteger(a.riverStep) &&
+        a.riverStep >= -1 &&
+        a.riverStep < 3 &&
         validWeek(a.week) &&
         (!a.lastWeek || validWeek(a.lastWeek)) &&
         countMap(a.partners) &&
@@ -134,6 +147,8 @@ export function clock(minute: number) {
 
 export function sleep(a: Progress) {
   remember(a);
+  a.outing = null;
+  a.riverStep = -1;
   if (a.day % 7 === 0) {
     a.lastWeek = a.week;
     a.week = newWeek();
@@ -155,6 +170,7 @@ export function visit(a: Progress, place: Place) {
 }
 
 export function purchase(a: Progress, item: Item) {
+  if (item === "bento") return "在面包屋用胡萝卜和面包制作。";
   const price = items[item].price;
   if (a.coins < price) return "金币不足，去训练场跑一圈赚些金币吧。";
   a.coins -= price;

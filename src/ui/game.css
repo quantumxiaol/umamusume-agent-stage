@@ -689,3 +689,24 @@ dd {
   background: #8d442d;
   color: #fff5d6;
 }
+.icon.bento {
+  background-image: url("/scenery/fuchu.webp");
+  background-size: 288% 330%;
+  background-position: 90% 97%;
+  aspect-ratio: 1.63;
+}
+.routes {
+  max-height: 44vh;
+  overflow: auto;
+  scrollbar-color: #d69147 #ffe9ac;
+}
+.local canvas {
+  width: auto;
+  max-width: 100%;
+  margin: auto;
+}
+@media (max-width: 760px), (max-height: 540px) {
+  .routes {
+    max-height: none;
+  }
+}

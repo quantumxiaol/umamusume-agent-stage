@@ -17,7 +17,7 @@ const portrait = (id: string, race = false) =>
 const button = (op: string, body: string, cls = "") =>
   '<button class="' + cls + '" data-do="' + op + '">' + body + "</button>";
 const itemIds = Object.keys(items) as Item[];
-const belt = [...itemIds, "journal", "bag"] as const;
+const belt = ["carrot", "milk", "bun", "rose", "seed", "journal", "bag"] as const;
 const titles: Record<Page, string> = {
   map: "学园地图",
   bag: "随身背包",
@@ -186,7 +186,8 @@ export class Hud {
     else if (shortcut[key]) this.run(g.page === shortcut[key] ? "close" : shortcut[key]!);
     else if (!g.page) {
       if (/^[1-7]$/.test(key)) this.slot(Number(key) - 1);
-      if (key === "e" || key === " " || key === "enter") g.lap ? g.runSection() : g.interact();
+      if (key === "e" || key === " " || key === "enter")
+        g.lap || g.riverTarget ? g.runSection() : g.interact();
     }
   }
   update() {
@@ -240,12 +241,15 @@ export class Hud {
     if (this.notice.textContent !== g.notice) this.notice.textContent = g.notice;
     const target = g.near();
     const spot = tour[a.tourStep];
-    const action = g.lap
-      ? button("run", "<kbd>E</kbd> 跑向计时点 <span id='split'></span>") + button("stop", "×")
-      : g.trip
-        ? button("cancel", "前往" + names[g.trip] + "　×")
-        : (target && !g.moving ? button("act", "<kbd>E</kbd> " + labelOf(target)) : "") +
-          (spot && !g.moving ? button("follow", "巡礼 · " + spot.label + " ›") : "");
+    const action =
+      g.riverTarget && !g.trip
+        ? button("run", "<kbd>E</kbd> 河堤折返跑 · " + (a.riverStep + 1) + "/3")
+        : g.lap
+          ? button("run", "<kbd>E</kbd> 跑向计时点 <span id='split'></span>") + button("stop", "×")
+          : g.trip
+            ? button("cancel", "前往" + names[g.trip] + "　×")
+            : (target && !g.moving ? button("act", "<kbd>E</kbd> " + labelOf(target)) : "") +
+              (spot && !g.moving ? button("follow", "巡礼 · " + spot.label + " ›") : "");
     if (this.oldAction !== action) {
       this.action.innerHTML = action;
       this.oldAction = action;
@@ -335,6 +339,25 @@ export class Hud {
           ? "今天自由活动，明天可以再约。"
           : "与" + name + "合练完成" + (p.state === "record" ? " · 新纪录！" : " · 明天再见");
     return "<h2>放学后一起跑一圈</h2><p>" + text + '</p><div class="sites">' + actions + "</div>";
+  }
+  private outing() {
+    const a = this.g.a;
+    const step = a.done.includes("outing")
+      ? "✓ 一起吃了便当，完成了折返跑。"
+      : a.outing
+        ? "同行 · " + roster[a.outing] + (a.done.includes("shared") ? " · 去河堤起跑旗" : " · 去公园花亭野餐")
+        : "周末在站前公告板约同学散步。用 2 根胡萝卜和 1 个面包做便当，去公园野餐，再去河堤折返跑。";
+    return (
+      "<h2>府中散步 · 便当 ×" +
+      a.bag.bento +
+      "</h2><p>" +
+      step +
+      '</p><div class="sites">' +
+      (["bakery_shop", "station", "park", "riverbank"] as const)
+        .map((p) => button("go/" + p, names[p]))
+        .join("") +
+      "</div>"
+    );
   }
   private calendar() {
     const a = this.g.a,
@@ -467,6 +490,7 @@ export class Hud {
           `</div><h2>今日课程</h2><div class="tasks">${button("go/classroom", weekend(a.day) ? "周末休课 · 前往教室" : a.done.includes("lesson") ? "✓ 上午课已完成" : a.minute < 720 ? "战术教室 · 中午前听课" : "明早开课 · 查看教室")}${button("go/bedroom", "返回寝室")}</div>` +
           this.appointment() +
           this.calendar() +
+          this.outing() +
           '<h2>今日安排</h2><div class="tasks">' +
           tasks
             .map((t) =>
@@ -551,7 +575,10 @@ export class Hud {
     canvas.onclick = (e) => {
       const d = canvas.getBoundingClientRect();
       if (this.wide) {
-        const to = regionAt(((e.clientX - d.left) / d.width) * 720, ((e.clientY - d.top) / d.height) * 526);
+        const to = regionAt(
+          ((e.clientX - d.left) / d.width) * canvas.width,
+          ((e.clientY - d.top) / d.height) * canvas.height,
+        );
         if (to) this.g.travel(to);
         return;
       }

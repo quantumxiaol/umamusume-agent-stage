@@ -1,6 +1,6 @@
 # 场景素材制作记录
 
-使用内置 ImageGen 生成以下十一张透明图集，使用 WebP 编码打包。英文原提示词与游戏中使用的文件一一对应。图册提供空间关系和场景元素，游戏运行时按图集坐标和遮挡关系组合物件。角色图集来自项目原有素材，未在这次重构中重绘。
+使用内置 ImageGen 生成以下十二张透明图集，使用 WebP 编码打包。英文原提示词与游戏中使用的文件一一对应。图册提供空间关系和场景元素，游戏运行时按图集坐标和遮挡关系组合物件。角色图集来自项目原有素材，未在这次重构中重绘。
 
 游戏图集切片见 [scenery.ts](../src/art/scenery.ts)。背景铺装、球场、跑道、动态水光、影子和花瓣由 TypeScript 绘制。图集中的非角色美术是对校园主题的原创演绎。
 
@@ -71,3 +71,10 @@ Use case: stylized-concept. Create an original, gorgeous pixel art SPRITE SHEET 
 ROW 1, left: a cozy single wooden bed, pillow at the top, fluffy white pillow, coral pink quilt with gold diamond pattern and white lace, carved footboard. Center: elegant tall double door mahogany wardrobe with golden pulls and carved panels. Right: wooden writing bureau with open book, quill, green glass desk lamp and a few colorful books.
 ROW 2, left: a long dark green school chalkboard in carved wood frame, white chalk drawing of an athletics oval and arrows, eraser and chalk on ledge. Center: single Japanese school desk with wooden chair on near side, metal legs, open notebook. Right: a tall white framed multi pane window with blue sky and green foliage through it, curtains parted on each side, tiny pot of flowers on sill.
 ROW 3, left: bakery display case, glass and wood counter filled with golden breads and croissants. Center: ornate copper arched brick bread oven with small amber fire and loaves. Right: a wide symmetrical Japanese suburban train station entrance building, cream walls with stone trim, turquoise copper gabled roof, round clock above a wide open entrance, ticket gates, long platform awning.
+
+## [fuchu.webp](../content/scenery/fuchu.webp)
+
+Use case: stylized-concept. Original premium pixel art game object sprites for a cozy life RPG set in a modern Japanese suburb on a sunny spring afternoon. Transparent wide landscape canvas, exactly SIX fully separate cutout objects laid out as a precise grid of TWO equal-width columns and THREE equal-height rows, with empty gutters and outer transparent margins. All objects fully inside their own cell. 16 bit JRPG top-down 3/4 orthographic front view with horizontal bases, upper surfaces slightly visible. Meticulously hand-pixeled, vivid cheerful colors, dark warm contours, detailed little clusters of pixel highlights, no blurry gradients. No people, no lettering or numbers or branding, no cast shadows, no floors, no backgrounds.
+Row 1 left: wide modern Japanese suburban commuter train station entrance building, white and pale pink tower blocks over a horizontal strip of sky blue glass, bus terminal cream flat white canopy, green and orange trims, big round station clock centered above open glass entry. Row 1 right: a single white and teal Japanese city bus with gold stripes, navy windows and stylish wheels, fully side view pointing left.
+Row 2 left: colorful children's park slide tower with two cheerful slides (pink and blue) and a red pointed roof with stairs and yellow railings. Row 2 right: decorative timber park picnic gazebo open on four sides, terracotta hexagonal roof, ivy and flower beds.
+Row 3 left: long horizontal pastel blue steel truss railway bridge with cream stone piers supporting it, graceful repeating arches, a small blue commuter train crossing on top. No water or ground. Row 3 right: one large delicious open rectangular Japanese red lacquer lunch box filled with rice, brightly colored sliced carrots and fresh greens with rolled omelet, viewed from above at a slight angle. Separate from every other item.

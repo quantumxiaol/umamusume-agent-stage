@@ -1,3 +1,4 @@
+import { finishOuting, outdoors } from "./outings";
 import { eligible, finishRace, raceGoal, recap, weekend, weeklyGoal, weekNumber } from "./calendar";
 import {
   bond,
@@ -19,6 +20,7 @@ import { meetStart, meetEnd, scheduled, studentAt } from "./schedule";
 import { free, isExit, path, route } from "./navigation";
 import {
   checkpoints,
+  riverCourse,
   clamp,
   dist,
   lane,
@@ -97,6 +99,10 @@ const replies: Record<string, string> = {
   "special-week": "早上吃过的胡萝卜面包真的好香！要是把家乡寄来的胡萝卜也种下去就好了。",
 };
 const smalltalk: Record<Place, string> = {
+  bakery_shop: "刚刚出炉的面包香气飘到街上了！",
+  station: "去公园的路在西边。",
+  park: "要不要一起野餐？",
+  riverbank: "听，桥上有一列电车经过。",
   bedroom: "明天也一起去上课吧。",
   corridor: "教室在靠窗的那一头。",
   classroom: "最后一个弯道，什么时候开始加速好呢？",
@@ -144,9 +150,10 @@ export class Campus {
     return [...this.walkers, ...this.zone.sites, ...this.zone.exits];
   }
   near() {
+    const priority = (f: Focus) => dist(f, this.a.pos) + ("id" in f && f.id === this.a.outing ? 5 : 0);
     return this.targets
       .filter((t) => dist(t, this.a.pos) <= reach(t))
-      .sort((a, b) => dist(a, this.a.pos) - dist(b, this.a.pos))[0];
+      .sort((a, b) => priority(a) - priority(b))[0];
   }
   private period() {
     return (this.a.day - 1) * 3 + (this.a.minute >= 1020 ? 2 : this.a.minute >= 720 ? 1 : 0);
@@ -154,15 +161,13 @@ export class Campus {
   populate() {
     this.shift = this.period();
     const students = rotation.filter((id) => id !== this.a.player && !scheduled.includes(id));
-    let start = 0;
-    for (const place of places) {
-      if (place === this.a.place) break;
-      start += world[place].walks.length;
-    }
-    // Assign a unique student to each available route. Rotate between classes.
+    // Give every public area a visitor before assigning the next route in any area.
     this.walkers = this.zone.walks.flatMap<Walker>((itinerary, i) => {
-      if (start + i >= students.length) return [];
-      const id = students[(start + i + this.shift * 7 + students.length - 5) % students.length]!;
+      const slot =
+        places.reduce((n, p) => n + Math.min(i, world[p].walks.length), 0) +
+        places.filter((p) => world[p].walks.length > i).indexOf(this.a.place);
+      if (slot >= students.length) return [];
+      const id = students[(slot + this.shift * 7 + students.length - 5) % students.length]!;
       if (this.a.place === "training_ground" && (i === 0 || i === 2)) {
         const loop = lane(i === 0 ? 25 : 28);
         const circuit = i === 0 ? loop : [...loop.slice(loop.length / 2), ...loop.slice(0, loop.length / 2)];
@@ -199,6 +204,21 @@ export class Campus {
     for (const id of scheduled) {
       if (id === this.a.player) continue;
       const state = studentAt(id, this.a.minute);
+      if (this.a.outing === id) {
+        if (["station", "park", "riverbank"].includes(this.a.place)) {
+          state.place = this.a.place;
+          const { x, y } = this.a.pos;
+          state.pos =
+            [point(x - 1.65, y + 0.4), point(x + 1.65, y + 0.4), point(x, y + 1.5), point(x, y - 1.5)].find(
+              (p) => free(this.zone, p.x, p.y) && !this.zone.exits.some((e) => isExit(e, p)),
+            ) ?? this.a.pos;
+          state.facing = this.a.facing;
+          state.moving = this.moving;
+        } else {
+          state.place = "station";
+          state.pos = point(38, 25);
+        }
+      }
       if (this.lap?.partner === id) {
         state.place = "training_ground";
         const { x, y } = this.a.pos;
@@ -359,7 +379,11 @@ export class Campus {
       }
     }
   }
+  get riverTarget() {
+    return this.a.place === "riverbank" ? riverCourse[this.a.riverStep] : undefined;
+  }
   runSection() {
+    if (this.riverTarget) return this.moveTo(this.riverTarget);
     if (!this.lap) return;
     const loop = lane();
     const nearest = (goal: Point) =>
@@ -388,7 +412,7 @@ export class Campus {
     const manual = !!(x || y);
     if (manual) this.cancel();
     const before = { ...a.pos };
-    this.sprint = (run || !!this.trip || !!this.lap) && a.stamina > 0;
+    this.sprint = (run || !!this.trip || !!this.lap || !!this.riverTarget) && a.stamina > 0;
     // Fitness improves sprint pace. Reading reduces exertion on longer trips.
     const speed = dt * (this.sprint ? 8.25 + Math.min(1.5, a.fitness * 0.1) : 5.15);
     if (manual) {
@@ -446,6 +470,15 @@ export class Campus {
         this.onSound("reward");
       }
     }
+    if (this.riverTarget && dist(this.riverTarget, a.pos) < 1.2) {
+      if (++a.riverStep === riverCourse.length) {
+        this.finish(finishOuting(a));
+        this.onSound("reward");
+      } else {
+        this.toast(a.riverStep === 1 ? "向东折返！" : "跑回中央！");
+        this.save();
+      }
+    }
     const portal = this.zone.exits.find((e) => isExit(e, a.pos));
     if (portal) this.enter(portal);
     else if (!this.steps.length) {
@@ -476,6 +509,7 @@ export class Campus {
   }
   change(id: string, race = false) {
     if (this.lap && id !== this.a.player) return this.finish("请先结束本次计时再切换角色。");
+    if (this.a.outing === id) return this.finish("同行期间不能切换到这位伙伴。");
     this.a.player = id;
     this.a.race = race && id !== "trainer";
     this.populate();
@@ -512,7 +546,13 @@ export class Campus {
           },
         });
       let line = a.done.includes("gift:" + id) ? "花香还留在手上呢。" : (replies[id] ?? smalltalk[a.place]);
-      if (!this.lap && inviting(a, id)) {
+      if (a.outing === id) {
+        line = a.done.includes("outing")
+          ? "今天的野餐和长跑都很开心，下次再一起出门吧。"
+          : a.done.includes("shared")
+            ? "吃饱了，一起去河堤跑一趟吧！"
+            : "带便当了吗？去公园的花亭坐坐吧。";
+      } else if (!this.lap && inviting(a, id)) {
         const count = a.partners[id] ?? 0;
         const invitation =
           id === "tokai-teio"
@@ -587,6 +627,9 @@ export class Campus {
           { label: "离开", run: close },
         ],
       });
+    const activity = outdoors(a, target, (msg) => this.finish(msg), close);
+    if (typeof activity === "string") return this.finish(activity);
+    if (activity) return this.open(activity);
     switch (target.event) {
       case "journal":
         return this.open("journal");

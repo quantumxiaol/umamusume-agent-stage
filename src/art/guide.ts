@@ -13,6 +13,10 @@ const regions: Record<Place, Point> = {
   main_lobby: { x: 328, y: 182 },
   training_ground: { x: 328, y: 73 },
   shopping_street: { x: 595, y: 443 },
+  bakery_shop: { x: 603, y: 495 },
+  station: { x: 610, y: 578 },
+  park: { x: 323, y: 578 },
+  riverbank: { x: 323, y: 665 },
 };
 
 export function pin(c: Brush, x: number, y: number, r: number, color: string) {
@@ -50,7 +54,7 @@ export function localGuide(
 
 export function campusGuide(c: Brush, art: Pictures, place: Place) {
   c.canvas.width = 720;
-  c.canvas.height = 526;
+  c.canvas.height = 700;
   box(c, "#bfe383", 0, 0, 720, 526);
   const rnd = random(44);
   function grove(x: number, y: number, w: number, h: number, count: number) {
@@ -114,6 +118,23 @@ export function campusGuide(c: Brush, art: Pictures, place: Place) {
   for (const x of [562, 629, 696])
     picture(c, art, x === 562 ? "bakery" : x === 629 ? "florist" : "cafe", x, 516, 65, 63);
   grove(0, 460, 71, 65, 35);
+  box(c, "#badf87", 0, 526, 720, 174);
+  box(c, "#fff0b8", 325, 570, 290, 16);
+  for (const [x, y, h] of [
+    [323, 578, 72],
+    [610, 516, 60],
+    [76, 410, 174],
+  ] as const)
+    box(c, "#fff0b8", x - 6, y, 14, h);
+  box(c, "#fff0b8", 78, 570, 250, 16);
+  grove(6, 555, 64, 73, 25);
+  grove(426, 536, 55, 46, 12);
+  picture(c, art, "station", 610, 603, 181, 72);
+  picture(c, art, "slides", 258, 590, 79, 49);
+  picture(c, art, "gazebo", 382, 594, 90, 57);
+  box(c, "#ffda9e", 0, 630, 720, 18);
+  box(c, "#69c3d2", 0, 651, 720, 49);
+  picture(c, art, "bridge", 540, 692, 179, 57);
   c.font = 'bold 18px "PingFang SC",sans-serif';
   c.textAlign = "center";
   for (const [id, p] of Object.entries(regions)) {

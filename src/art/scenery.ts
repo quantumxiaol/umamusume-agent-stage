@@ -12,6 +12,7 @@ export const sheets = [
   "stand",
   "arcade",
   "furniture",
+  "fuchu",
 ] as const;
 type Source = (key: string) => HTMLImageElement;
 
@@ -39,6 +40,13 @@ export function buildScenery(image: Source) {
     pupil: sprite("furniture", 52, 54, 476, 455, 305, 369),
     window: sprite("furniture", 102, 111, 844, 418, 403, 409),
     door: door(),
+    counter: sprite("furniture", 146, 106, 0, 871, 430, 378),
+    oven: sprite("furniture", 126, 134, 431, 834, 380, 411),
+    station: sprite("fuchu", 748, 283, 6, 6, 750, 304),
+    bus: sprite("fuchu", 280, 100, 843, 52, 671, 248),
+    slides: sprite("fuchu", 241, 152, 116, 317, 561, 352),
+    gazebo: sprite("fuchu", 245, 152, 874, 317, 584, 353),
+    bridge: sprite("fuchu", 607, 200, 5, 725, 794, 277),
     tree: sprite("trees", 162, 154, 0, 0, 615, 568),
     cherry: sprite("trees", 187, 164, 619, 0, 635, 572),
     linden: sprite("trees", 116, 174, 66, 576, 448, 645),

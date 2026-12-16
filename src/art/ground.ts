@@ -211,6 +211,63 @@ export function floor(z: Zone) {
       path(0, 23, 96, 7);
       for (let i = 0; i < 96; i += 3) rect("#fbce86", i, 26.4, 1.5, 0.2);
       path(6, 40, 84, 3);
+      path(44, 29, 6, 19);
+      rect(tiles, 44, 23, 6, 7);
+      break;
+    case "station":
+      rect(tiles, 0, 12, z.w, 35);
+      rect(brick, 20, 19, 32, 6);
+      rect("#797785", 0, 27, z.w, 8);
+      for (let i = 0; i < 72; i += 3) rect("#ffde94", i, 31, 1.5, 0.2);
+      for (let j = 0; j < 10; j++) rect("#fcf6df", 32, 27.15 + j * 0.8, 6, 0.42);
+      for (const y of [26, 35]) rect("#ffcf64", 0, y, z.w, 0.6);
+      break;
+    case "park":
+      path(0, 27, 68, 5);
+      path(31, 30, 6, 26);
+      roundel(34, 29, 7);
+      roundel(23, 22, 7);
+      roundel(45, 22, 7);
+      rect(tiles, 17, 24, 33, 7);
+      break;
+    case "riverbank":
+      path(51, 0, 6, 20);
+      path(0, 17, 108, 6);
+      for (let i = 0; i < 108; i += 4) rect("#fff9d9", i, 20, 1.5, 0.22);
+      for (const x of [13, 54, 94]) rect("#fffcdd", x, 17, 0.26, 6);
+      for (let i = 0; i < 7; i++)
+        rect(
+          ["#8ace54", "#7fc75c", "#7fbb52", "#60aa52", "#93b36d", "#bfa678", "#f7d699"][i]!,
+          0,
+          24 + i,
+          108,
+          1,
+        );
+      for (let i = 0; i < 20; i++)
+        rect(
+          ["#b7f3dd", "#83d9d6", "#61c7cc", "#4db8cd", "#4da8c1", "#419abb"][Math.min(i, 5)]!,
+          0,
+          31 + i,
+          108,
+          1,
+        );
+      for (let i = 0; i < 1800; i++)
+        box(
+          c,
+          i % 3 ? "#92f6ff6a" : "#1677a755",
+          rnd() * z.w * X,
+          (31 + rnd() * 19) * Y,
+          2 + rnd() * 28,
+          1 + rnd() * 2,
+        );
+      for (let x = 0; x < z.w * X; x += 48) {
+        box(c, "#597a71", x, 28 * Y - 17, 4, 24);
+        box(c, "#fff5cc", x, 28 * Y - 17, 2, 24);
+        for (const dy of [0, 10]) {
+          box(c, "#618484", x, 28 * Y - 16 + dy, 48, 4);
+          box(c, "#fff8df", x, 28 * Y - 16 + dy, 48, 2);
+        }
+      }
       break;
     case "training_ground": {
       path(77, 70, 6, 27);
@@ -281,6 +338,7 @@ export function floor(z: Zone) {
       }
       break;
     }
+    case "bakery_shop":
     case "bedroom":
     case "corridor":
     case "classroom":
@@ -351,7 +409,7 @@ export function floor(z: Zone) {
       oval(c, "#53305633", x + 4, y + 2, p.width * X * 0.55, 6);
     }
   }
-  if (!indoors(z.id))
+  if (!indoors(z.id) && z.id !== "riverbank")
     for (let i = 0; i < z.w * z.h * 0.3; i++) {
       const x = rnd() * c.canvas.width,
         y = rnd() * c.canvas.height;

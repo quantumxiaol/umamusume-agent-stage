@@ -207,8 +207,8 @@ export class View {
       this.sorted = z.props.slice().sort((a, b) => a.y - b.y);
       this.hover = undefined;
     }
-    const target = g.moving && a.facing === "down" ? 0.54 : 0.675;
-    this.high = changed ? 0.675 : this.high + (target - this.high) * Math.min(1, dt * 2);
+    const target = z.id === "riverbank" ? 0.42 : g.moving && a.facing === "down" ? 0.54 : 0.675;
+    this.high = changed ? target : this.high + (target - this.high) * Math.min(1, dt * 2);
     const left =
       w > z.w * X
         ? Math.round((z.w * X - w) / 2)
@@ -224,7 +224,14 @@ export class View {
     box(c, indoors(z.id) ? "#443248" : "#538f50", 0, 0, w, h);
     c.translate(-left, -top);
     c.drawImage(this.ground!, 0, 0);
-    if (!indoors(z.id))
+    if (z.id === "riverbank") {
+      for (let i = 0; i < 186; i++) {
+        const x = (i * 127 + this.time * 13) % (z.w * X);
+        const y = (32 + (i % 16)) * Y + Math.sin(this.time * 2 + i) * 2;
+        box(c, "#e2fffe9e", x, y, 5 + Math.cos(this.time * 2 + i) * 4, 1);
+      }
+    }
+    if (!indoors(z.id) && z.id !== "riverbank")
       for (let i = -1; i <= Math.ceil(w / 100); i++) {
         const x = (Math.floor(left / 100) + i) * 100;
         if (top < 75) c.drawImage(this.props.tree, x, -149);
@@ -280,6 +287,13 @@ export class View {
       ellipse(c, spot.x * X, spot.y * Y, 23 + bob(this.time), 12, "#ffffff");
       ellipse(c, spot.x * X, spot.y * Y, 20 + bob(this.time), 10, "#ec9b16");
       glint(c, spot.x * X, spot.y * Y - 16 + bob(this.time), 6);
+    }
+    if (g.riverTarget) {
+      const p = g.riverTarget;
+      const tx = clamp(p.x * X, left + 28, left + w - 28);
+      const ty = clamp(p.y * Y, top + 65, top + h - 74);
+      ellipse(c, p.x * X, p.y * Y, 26, 12, "#fffed2");
+      arrow(c, tx, ty + bob(this.time), "#5bffdd");
     }
     if (g.lap) {
       if (g.lap.competition) {
