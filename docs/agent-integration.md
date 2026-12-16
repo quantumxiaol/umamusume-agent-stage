@@ -1,10 +1,10 @@
 # 特雷森学园与 umamusume-agent 的接入方案
 
-建议复用现有 **Stage API v1**。浏览器负责走路、碰撞、作息、时间、奖励和存档。Hugging Face 上的导演在一次交谈或剧情节点里提出动作和对白。先让一名训练员和一位学生在同一张地图上完成一个回合。
+游戏与本地 `umamusume-agent` 已通过 **Stage API v1** 离线联调。浏览器负责走路、碰撞、作息、时间、奖励和存档。导演负责在交谈或剧情节点提出动作和对白。训练员、学生两种玩家身份都已验证。游戏入口仍按本地日程运行，尚未启用在线对话。
 
 ## 已核对的接口
 
-本地对照 `umamusume-agent` 的 `6cce062`。向[部署中的 Space](https://huggingface.co/spaces/quantumxiaol/umamusume-agent) 只读查询了两项能力，均返回 HTTP 200。匿名查询第一项返回 401。以下是本次观测值，客户端上线时应重新协商。
+扩展前的基线为 `umamusume-agent` 的 `6cce062`。此前向[部署中的 Space](https://huggingface.co/spaces/quantumxiaol/umamusume-agent) 只读查询了两项能力，均返回 HTTP 200。匿名查询第一项返回 401。下表是当时的观测值。新增能力只在本地验证过，客户端连接时应重新协商。
 
 | 接口 | 实测或源码约定 |
 | --- | --- |
@@ -17,9 +17,9 @@
 
 ## 本仓库已做的离线验证
 
-[适配器](../src/agent/stage.ts) 从真实 Campus 对象生成开场请求与单人回合。它没有网络请求，游戏入口未启用 AI。首个例子选训练员在大厅与无声铃鹿谈话。
+[适配器](../src/agent/stage.ts) 从真实 Campus 对象生成开场请求与单人回合。测试使用训练员或特别周在大厅与无声铃鹿谈话。
 
-1. 用中文名创建会话。读取服务端返回的 `participants[].actor.actor_id`，通过角色绑定对应到游戏中的 `silence-suzuka`。29 位学生的中文名已和本地角色卡核对。保持两边的 ID 独立。
+1. 用中文名创建会话。服务端逻辑 ID 为 `player` 的参与者可能也是学生。校验玩家身份后，将另一位学生的 `participants[].actor.actor_id` 绑定到游戏中的 `silence-suzuka`。29 位学生的中文名已和本地角色卡核对。保持两边的 ID 独立。
 2. 把当前区域、人物、设施锚点和出口打包为 `live_stage.v1`。当前只有一名 player 和一名 agent，其他学生继续由脚本控制。通过 `scene_event` 补充日期、时钟、同伴经历，随后提交玩家对白。物品栏、完整存档和密钥都不进入场景。
 3. 在冻结的回合内预览 `dialogue.say`、`actor.face` 和 `actor.move_to`。例如图书馆桌座对应 `read_19_28`，浏览器根据当前碰撞网格算出可走近的路径。忽略未授权角色、未知锚点、其它会话、区域或回合的动作。预览不会写回游戏。
 
@@ -29,18 +29,21 @@
 TRACEN_AGENT_PYTHON=../umamusume-agent/.venv/bin/python pnpm test tests/stage.test.ts
 ```
 
-[测试](../tests/stage.test.ts) 会运行 [Python 校验脚本](../tools/check_stage_contract.py)。脚本使用后端真实的 Pydantic 模型和 StageSceneService 做绑定校验与对白组装，替换掉会调用模型的导演。线上未创建会话、未发送对白。真实生成质量、耗时与运行时动作执行还需联调。
+[测试](../tests/stage.test.ts) 会运行 [Python 校验脚本](../tools/check_stage_contract.py)。脚本用内存中的 HTTP 客户端访问真实 FastAPI 路由，加载本地角色卡，执行身份和绑定校验、导演计划解析与对白组装。模型输出采用固定样例，历史写进临时目录。重试学生回合时要拿到完全相同的结果，且模型调用次数保持不变。第二轮会上报“桌座已满”，检查角色能看到受阻原因，待确认列表随之清空。
 
-## 建议在 umamusume-agent 先改什么
+## 本地 Stage 扩展
 
-| 顺序 | 位置 | 改动与验证 |
-| --- | --- | --- |
-| 1 | `stage/models.py`、`director/service.py`、`stage/context.py` | 让创建会话支持可选的玩家角色。保留逻辑 ID `player`，由服务端角色卡提供身份、称呼和角色类型。同步调整单角色提示词和导演上下文中写死的训练员称呼。验证特别周和训练员会得到不同称呼，玩家不会同时作为 NPC 出现 |
-| 2 | `server/stage_routes.py`、`stage/service.py` | 在能力接口声明增量功能。增加 `client_turn_id` 和 `world_revision` 并原样回传，按用户、会话和回合去重。增加 `allowed_actions`，仅生成客户端支持的动作。保留一次完整 JSON 回合的返回形式 |
-| 3 | `stage/models.py`、`stage/context.py` | 给动作加 ID，下一轮允许传入执行回执，如已抵达、路障、被课表打断。角色只有在收到成功回执后，才能把提议当成已发生的事。加一条测试覆盖玩家在等待时已离开大厅 |
-| 4 | `server/stage_routes.py`、`server/sessions.py` | Stage 会话放在独立的内存集合，当前没有 Stage 专用恢复路由。失效后先重建短会话，仅恢复必要的已确认剧情和伙伴记忆。复用导演恢复逻辑时要验证会话归属和角色绑定 |
+跨仓库测试对应 `umamusume-agent` 提交 `10103df`。完整请求示例见该仓库的 `docs/stage_api.md`。普通角色扮演接口继续使用原来的提示词和历史目录。
 
-初次联调时先限制同屏一名同学。玩家主动开始交谈后暂停本地时钟，为目标角色临时保留控制权。回复必须按纯文本渲染。移动结束、取消、断线或读档时恢复日程。后续的合练邀请、野餐邀约可作为新提议类型，沿用本地活动的时间、体力和奖励校验。禁止模型直接发放金币、写好感或改存档。
+| 环节 | 接入方式 |
+| --- | --- |
+| 能力协商 | 将 `GET /stage/capabilities` 的响应交给 `supportsGameTurns`。旧服务只走训练员路径，学生保留本地交互 |
+| 学生身份 | 把能力对象传给 `sessionRequest`，按需添加 `player_character_name`。服务端从角色卡解析玩家，阻止重复出演 |
+| 可靠回合 | 给 `turnRequest` 传唯一 `client_turn_id` 和本地 `world_revision`。限定 `allowed_actions`。同一请求可在活动会话的重放窗口内重试，冲突返回 409 |
+| 动作回执 | `previewTurn` 需要当前游戏版本。换人、换区或版本不符时丢弃旧提议。预览保留动作 ID。执行后由游戏在下一轮通过 `action_results` 报告完成、受阻、中断或失败 |
+| 断线恢复 | 用 `GET /stage/sessions/{session_id}` 对账。会话过期且服务支持恢复时，用 `recoveryRequest` 构造 `POST /stage/sessions/recover` 请求，只带已确认的短前情。重新绑定角色，丢弃旧动作 |
+
+接下来需要把预览接到游戏内的一对一互动。玩家主动开始交谈后暂停本地时钟，为目标角色临时保留控制权。回复按纯文本渲染。移动结束、取消、断线或读档时恢复日程。切图、切换角色、读档时推进游戏版本。合练、野餐等邀约继续由本地校验时间、体力和奖励。模型不能直接发放金币、写好感或改存档。
 
 ## 传输与部署
 
