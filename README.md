@@ -21,7 +21,7 @@ pnpm dev
 
 [直接在 GitHub Pages 试玩](https://quantumxiaol.github.io/umamusume-agent-stage/)。靠近同学互动，按 **T** 打开「自由交谈」。正式站点连接 Hugging Face 的 Agent 服务，支持训练员和学生两种身份。
 
-如果同级目录有已配置模型的新版 `umamusume-agent`，运行 `pnpm dev:agent` 会同时启动游戏与 Agent。打开终端打印的地址，默认 [127.0.0.1:4180](http://127.0.0.1:4180/)。上午去大厅找无声铃鹿，按 **T**，问「放学后想一起做点什么？」。也可以点「一起逛街」填入邀约，再按 **Enter** 发送。收到邀约卡后点「接受邀约」，按 **Esc** 结束交谈，再按 **J** 查看安排、等到见面时间或前往约定地点。
+如果同级目录有已配置模型的新版 [`umamusume-agent`](https://github.com/quantumxiaol/umamusume-agent)，运行 `pnpm dev:agent` 会同时启动游戏与 Agent。打开终端打印的地址，默认 [127.0.0.1:4180](http://127.0.0.1:4180/)。上午去大厅找无声铃鹿，按 **T**，问「放学后想一起做点什么？」。也可以点「一起逛街」填入邀约，再按 **Enter** 发送。收到邀约卡后点「接受邀约」，按 **Esc** 结束交谈，再按 **J** 查看安排、等到见面时间或前往约定地点。
 
 主动发送对白会使用 Agent 的模型额度。日常行走、同学间的自主社交和日程都在本机运行。服务离线时仍可继续游戏。详见[接入、限流和隐私说明](docs/agent-integration.md)。
 
@@ -95,7 +95,7 @@ pnpm dev
 - [宿舍与兴趣](src/game/residents.ts)、[社交和记忆](src/game/community.ts)、[设施活动](src/game/venues.ts)和[人物面板](src/ui/people.ts)提供本机生活模拟和跟随视角。
 - [作息](src/game/schedule.ts)、[邀约](src/game/invitations.ts)、[合练](src/game/friendship.ts)、[校历](src/game/calendar.ts)和[出游](src/game/outings.ts)管理跨区域、跨日与跨周活动。
 - [地面](src/art/ground.ts)、[场景物件](src/art/scenery.ts)、[镜头与绘制](src/art/view.ts)、[全景导览](src/art/guide.ts) 共同构成地图。场景美术及原始提示词见 [制作记录](docs/scenery.md)。
-- [ChibiWeaver](tools/chibi_weaver/README.md) 包含自有角色工具、技能、测试和示例。运行资源集中在 [content/characters](content/characters)。游戏不依赖项目外的同级仓库。
+- [ChibiWeaver](tools/chibi_weaver/README.md) 包含自有角色工具、技能、测试和示例，用来制作角色。运行资源集中在 [content/characters](content/characters)。
 
 ## 声明
 
