@@ -1,4 +1,5 @@
 import { browserTransport } from "../agent/client";
+import { accessMeta, connection } from "../agent/pages";
 import { Conversation } from "../agent/conversation";
 import { roster } from "../game/life";
 import { activities, availableInvitations, summary, when } from "../game/invitations";
@@ -7,10 +8,14 @@ import type { Campus, PopUp } from "../game/simulation";
 // Reuse the original popup underneath. Returning must never award another greeting.
 export class TalkPanel {
   private chat: Conversation;
+  readonly enabled: boolean;
   private lastSecond = 0;
   private render: () => void = () => {};
   constructor(private g: Campus, private overlay: HTMLElement) {
-    this.chat = new Conversation(g, browserTransport());
+    const code = document.querySelector<HTMLMetaElement>(`meta[name="${accessMeta}"]`)?.content;
+    const target = connection(new URL(location.href), code);
+    this.enabled = !!target;
+    this.chat = new Conversation(g, browserTransport(target));
     this.chat.onChange = () => this.render();
   }
   get active() { return this.chat.active; }
@@ -26,7 +31,7 @@ export class TalkPanel {
   }
   open(page: PopUp, portrait: string) {
     const w = page.contact;
-    if (!w || !this.g.walkers.includes(w) || this.g.lap || this.active) return;
+    if (!this.enabled || !w || !this.g.walkers.includes(w) || this.g.lap || this.active) return;
     const chat = this.chat;
     const host = this.overlay;
     host.classList.add("chatting");
@@ -193,7 +198,7 @@ export class TalkPanel {
       hint.textContent = offer ? "接受后写入双方日程。按 Esc 离开不会预约。" : busy ? "可随时停止，按 Esc 结束交谈" : !chat.connected && error
         ? "按 Esc 返回日常互动" : chat.hint && !error ? chat.hint + "　·　按 Enter 继续交谈"
         : chat.history.length ? "按 Enter 发送　·　按 Esc 结束交谈"
-        : "发送后会将对白和当前场景交给 AI。" + (options.length ? "点选话题可填写邀约。" : "试试「" + suggestion + "」");
+        : "发送后会将对白、场景和相关回忆交给 AI。" + (options.length ? "点选话题可填写邀约。" : "试试「" + suggestion + "」");
     };
     input.oninput = () => {
       if (chat.canRetry && !chat.cooldown) submit.textContent = input.value.trim() === chat.lastText ? "重试" : "发送";

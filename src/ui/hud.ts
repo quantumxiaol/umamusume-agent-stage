@@ -358,7 +358,7 @@ export class Hud {
         ?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
   private dialogue(p: PopUp) {
-    const enabled = p.contact && ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname);
+    const enabled = p.contact && this.talk.enabled;
     return (
       '<div class="talk">' +
       (p.portrait
