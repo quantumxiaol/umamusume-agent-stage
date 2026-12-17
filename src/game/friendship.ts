@@ -1,15 +1,27 @@
 import type { Profile, Progress } from "./life";
-import { canPractice, isStudent, promisedPractice } from "./invitations";
-import { meetEnd, meetStart, scheduled } from "./schedule";
+import { practiceTime, type TimeSlot, canPractice, isStudent, promisedPractice } from "./invitations";
+import { scheduled } from "./schedule";
 
-export type DatePlan = { id: string; state: "accepted" | "ready" | "record" | "finished" | "declined" };
+export type DatePlan = TimeSlot & {
+  id: string;
+  state: "accepted" | "ready" | "record" | "finished" | "declined";
+};
 export type Memory = { id: string; result: "record" | "finished" | "missed"; day: number };
 
 export function validSocial(a: Progress) {
   const p = a.plan,
     m = a.memory;
   return (
-    (!p || (isStudent(p.id) && ["accepted", "ready", "record", "finished", "declined"].includes(p.state))) &&
+    (!p ||
+      (isStudent(p.id) &&
+        p.id !== a.player &&
+        ((p.start === undefined && p.end === undefined) ||
+          (Number.isInteger(p.start) &&
+            Number.isInteger(p.end) &&
+            p.start! >= 420 &&
+            p.end! <= 1439 &&
+            p.end! - p.start! >= 30)) &&
+        ["accepted", "ready", "record", "finished", "declined"].includes(p.state))) &&
     (!m ||
       (isStudent(m.id) &&
         ["record", "finished", "missed"].includes(m.result) &&
@@ -51,8 +63,8 @@ export function recollection(a: Progress, id: string) {
 export function rendezvous(a: Progress, id: string) {
   return (
     activePlan(a)?.id === id &&
-    a.minute >= meetStart &&
-    a.minute < meetEnd &&
+    a.minute >= practiceTime(a.plan).start &&
+    a.minute < practiceTime(a.plan).end &&
     a.place === "training_ground" &&
     id !== a.player
   );

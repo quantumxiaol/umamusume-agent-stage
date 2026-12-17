@@ -13,7 +13,7 @@ type Turn = ReturnType<typeof turnRequest>;
 type Command = Extract<Preview, { type: "actor.face" | "actor.move_to" }>;
 type Proposal = Extract<Preview, { type: "activity.invite" }>;
 type Exchange = { question: string; reply: string; decision?: string; pinned?: boolean };
-type Capabilities = { max: number; extended: boolean; recovery: boolean; invites: boolean; raw: unknown };
+type Capabilities = { max: number; extended: boolean; recovery: boolean; invites: boolean; planner:boolean; raw: unknown };
 function capabilities(raw: unknown): Capabilities {
   const c = raw as Record<string, unknown> | null;
   const max = c?.max_stage_actions_per_turn;
@@ -23,6 +23,7 @@ function capabilities(raw: unknown): Capabilities {
     throw new StageError(0, "对话服务版本不匹配。");
   return {
     max: Math.min(12, max), extended: supportsGameTurns(raw), recovery: c.session_recovery === 1,
+    planner:c.invitation_planner===1,
     invites: c.activity_invites === 1 && Array.isArray(c.action_types) && c.action_types.includes("activity.invite"),
     raw,
   };
@@ -66,6 +67,7 @@ export class Conversation {
   get cooldown() { return Math.max(0, Math.ceil((this.until - Date.now()) / 1000)); }
   get connected() { return !!this.caps; }
   get supportsInvites() { return !!this.caps?.extended && this.caps.invites; }
+  get planner() {return !!this.caps?.planner;}
   get active() { return !!this.walker; }
   get canRetry() { return !!this.retry; }
   private change(phase: Conversation["phase"], hint = "") {
@@ -159,7 +161,7 @@ export class Conversation {
         const turn = this.retry?.turn ?? turnRequest(this.g, session, w.id, text,
           caps.extended ? {
             client_turn_id: crypto.randomUUID(), world_revision: ++this.revision,
-            action_results: this.receipts, invites: caps.invites,
+            action_results: this.receipts, invites: caps.invites, planner:caps.planner,
           } : undefined);
         submitted = turn;
         let result: unknown;
@@ -235,7 +237,7 @@ export class Conversation {
       this.g.save();
       this.g.onSound("reward");
     }
-    this.change("ready", status === "accepted" ? "已记入手帐，结束交谈后按 J 查看" : label);
+    this.change("ready", status === "accepted" ? proposal.offer.operation==="cancel"?"已取消约定":"已记入手帐，结束交谈后按 J 查看" : label);
   }
   private record(command: Command, status: ActionResult["status"]) {
     if (command.action_id) this.receipts.push({ action_id: command.action_id, status });

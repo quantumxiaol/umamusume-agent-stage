@@ -1,8 +1,9 @@
 // Wire format and local validation for a player and one student.
+import { planInvitations } from "../game/planner";
 import { personalHistory, sharedHistory } from "../game/community";
 import { clock, roster } from "../game/life";
 import {
-  activities, availableInvitations, cancelledActivities, expired, isActivity, summary, type Invitation,
+  practiceTime, availableInvitations, cancelledActivities, expired, isActivity, summary, type Invitation,
 } from "../game/invitations";
 import { path } from "../game/navigation";
 import type { Campus } from "../game/simulation";
@@ -30,6 +31,7 @@ export interface GameTurn {
   world_revision: number;
   action_results?: ActionResult[];
   invites?: boolean;
+  planner?:boolean;
 }
 
 // Only opt into the extended protocol after discovery. The older Space supports trainers.
@@ -73,7 +75,7 @@ export function recoveryRequest(g: Campus, id: string, caps: unknown, confirmed:
   if (!confirmed_context || [...confirmed_context].length > 4000) throw Error("已确认的前情为空或超长");
   return { ...sessionRequest(g, id, caps), confirmed_context };
 }
-export function stageSnapshot(g: Campus, id: string, invites = false) {
+export function stageSnapshot(g: Campus, id: string, invites = false, text?:string) {
   assertPair(g, id);
   const z = g.zone;
   function actor(
@@ -94,8 +96,8 @@ export function stageSnapshot(g: Campus, id: string, invites = false) {
   }
   return {
     ...(invites ? {
-      invitation_options: availableInvitations(g.a, id).map((o) => ({
-        kind: o.kind, summary: summary(g.a.day, o),
+      invitation_options: (text!==undefined?planInvitations(g.a,id,text):availableInvitations(g.a, id)).map((o) => ({
+        kind:o.kind, summary:summary(g.a.day,o), ...(text!==undefined?{operation:o.operation??"book"}:{}),
       })),
     } : {}),
     schema_version: "live_stage.v1" as const,
@@ -119,11 +121,14 @@ export function stageSnapshot(g: Campus, id: string, invites = false) {
 export function confirmedFacts(g: Campus, id: string) {
   const a = g.a;
   const facts = [
+    "学员可用体力 "+Math.floor(a.lives[id]?.stamina??100)+"/100。",
     "春 " + a.day + " 日 " + clock(a.minute) + "，" + names[a.place] + "。",
     a.player==="trainer" ? "玩家是场边指导和计时的训练员，学员自行跑圈，不要求训练员陪跑。已指导 "+ (a.partners[id]??0)+" 次。"+(a.team.lead===id?"你是这位训练员的担当。":"") : "双方已合练 " + (a.partners[id] ?? 0) + " 次。",
   ];
   if (a.plan?.id === id) {
-    const missed = a.minute >= activities.practice.end;
+    const {start,end}=practiceTime(a.plan);
+    const missed = a.minute >= end;
+    if(!missed && ["accepted","ready"].includes(a.plan.state))facts.push("约定时段 "+clock(start)+"–"+clock(end)+"，训练场看台。");
     facts.push({
       accepted: missed ? "今天错过了合练。" : "今天已约好放学后合练。",
       ready: missed ? "今天错过了合练。" : "双方已准备开始合练。",
@@ -144,7 +149,7 @@ export function confirmedFacts(g: Campus, id: string) {
 }
 
 export function turnRequest(g: Campus, session: StageSession, id: string, text: string, game?: GameTurn) {
-  const live_stage = stageSnapshot(g, id, game?.invites);
+  const live_stage = stageSnapshot(g, id, game?.invites,game?.planner?text:undefined);
   const players = session.participants.filter((p) => p.actor.actor_id === "player");
   const player = players[0]?.actor;
   const participants = session.participants.filter((p) => p.actor.actor_id !== "player");
@@ -280,7 +285,7 @@ export function previewTurn(
     if (item.type === "activity.invite" && typeof action_id === "string" &&
         request.allowed_actions?.includes("activity.invite") && isActivity(item.kind)) {
       const option = request.live_stage.invitation_options?.find((o) => o.kind === item.kind);
-      const offer = availableInvitations(g.a, id).find((o) => o.kind === item.kind);
+      const offer = (option?.operation ? planInvitations(g.a,id,request.events[1]!.content): availableInvitations(g.a, id)).find((o) => o.kind === item.kind);
       if (option && offer && option.summary === summary(g.a.day, offer) && !result.some((p) => p.type === item.type))
         result.push({ type: item.type, offer, action_id });
       else blocked?.push({ action_id, status: "blocked", reason: "邀约时段已不可用" });

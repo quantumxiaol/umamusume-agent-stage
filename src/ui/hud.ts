@@ -1,8 +1,9 @@
 import { drills } from "../game/coaching";
-import { isStudent } from "../game/invitations";
+import { plannerPanel, bindPlanner } from "./planner";
+import { isStudent, slotFor, practiceTime } from "../game/invitations";
 import { raceGoal, recap, weekend, weekNumber } from "../game/calendar";
 import { activePlan, inviting } from "../game/friendship";
-import { scheduled, studentAt, meetStart, meetEnd } from "../game/schedule";
+import { scheduled, studentAt } from "../game/schedule";
 import { bundle, clock, items, roster, tasks, type Item } from "../game/life";
 import { Campus, labelOf, type Page, type PopUp } from "../game/simulation";
 import { hallIds, houseOf, isHall, isRoom, nameplate, roomNumber, roomsOn } from "../game/dorms";
@@ -43,6 +44,7 @@ const titles: Record<Page, string> = {
   options: "操作与设置",
   clock: "学园时钟",
   team: "担当与训练档案",
+  planner: "当面邀约",
 };
 const dayName = (n: number) => "春 " + n + " 日　周" + "一二三四五六日"[(n - 1) % 7];
 
@@ -136,23 +138,35 @@ export class Hud {
         g.waitUntil(Number(value));
         break;
       case "friend": {
-        const s = scheduled.includes(value!)
-          ? studentAt(value!, activePlan(g.a) ? meetStart : g.a.minute, g.a.day, g.a.town.walks)
-          : activities.practice;
+        const s =
+          scheduled.includes(value!) && !activePlan(g.a)
+            ? studentAt(value!, g.a.minute, g.a.day, g.a.town.walks)
+            : activities.practice;
         const near = { x: s.pos.x + 1, y: s.pos.y + 1 };
         g.travel(s.place, free(world[s.place], near.x, near.y) ? near : s.pos);
         break;
       }
       case "date": {
-        const b = bookingToday(g.a);
+        const b = g.a.bookings.find((b) => b.kind === value && b.day === g.a.day && !expired(g.a, b));
         if (!b) return;
-        const spot = activities[b.kind];
-        g.travel(spot.place, b.together ? { x: 47, y: 22 } : { x: spot.pos.x + 1, y: spot.pos.y + 1 });
+        const spot = slotFor(b);
+        if (b.kind === "home" && b.together) {
+          g.travel("dormitory");
+          break;
+        }
+        const near = { x: spot.pos.x + 1, y: spot.pos.y + 1 };
+        g.travel(
+          spot.place,
+          b.together ? { x: 47, y: 22 } : free(world[spot.place], near.x, near.y) ? near : spot.pos,
+        );
         break;
       }
       case "cancel-date": {
         if (!isActivity(value)) return;
-        const date = value === "practice" ? activePlan(g.a) : g.a.bookings.find((b) => b.kind === value);
+        const date =
+          value === "practice" && activePlan(g.a)
+            ? activePlan(g.a)
+            : g.a.bookings.find((b) => b.kind === value);
         if (date)
           g.open({
             title: "取消约定",
@@ -423,6 +437,7 @@ export class Hud {
       (typeof pg === "string" ? this.render(pg) : this.dialogue(pg)) +
       "</div></section>";
     if (pg === "map") this.drawMap();
+    if (pg === "planner") bindPlanner(this.overlay, g);
     if (pg === "clock") bindClock(this.overlay, g);
     if (pg === "people")
       this.overlay
@@ -448,6 +463,7 @@ export class Hud {
   private appointment() {
     const a = this.g.a,
       p = a.plan;
+    const { start: meetStart, end: meetEnd } = practiceTime(p);
     const id = p?.id ?? scheduled.find((key) => inviting(a, key));
     if (!id) return "";
     const name = roster[id]!;
@@ -473,12 +489,16 @@ export class Hud {
       else {
         text =
           name +
-          " · 15:00–18:00 在训练场看台旁见面，" +
+          " · " +
+          clock(meetStart) +
+          "–" +
+          clock(meetEnd) +
+          " 在训练场看台旁见面，" +
           (a.player === "trainer" ? "到场边选择指导项目。" : "交谈后一起跑一圈。");
         if (!this.g.lap) {
           actions = button("friend/" + id, "前往看台", "primary");
-          if (a.minute < 870) actions += button("wait/870", "等到放学");
-          if (a.minute < meetStart) actions += button("wait/" + meetStart, "等到 15:00");
+          if (a.minute < 870 && meetStart > 870) actions += button("wait/870", "等到放学");
+          if (a.minute < meetStart) actions += button("wait/" + meetStart, "等到 " + clock(meetStart));
           actions += button("cancel-date/practice", "取消约定");
         }
       }
@@ -499,12 +519,14 @@ export class Hud {
   }
   private datePlan(b: Booking) {
     const a = this.g.a;
-    const slot = activities[b.kind];
+    const slot = slotFor(b);
     const missed = expired(a, b);
     const line = missed
       ? "已过约定时间，明天再约吧。"
       : b.together
-        ? "正在同行，到咖啡小站一起坐坐。"
+        ? b.kind === "home"
+          ? "正在结伴回寮。"
+          : "正在同行，到咖啡小站一起坐坐。"
         : meetingNow(a) === b
           ? roster[b.id] + "正在等你。 " + slot.note
           : slot.note;
@@ -513,7 +535,13 @@ export class Hud {
         ? ""
         : '<div class="sites">' +
           (b.day === a.day && a.minute < slot.start ? button("wait/" + slot.start, "等到见面时间") : "") +
-          (b.day === a.day ? button("date", b.together ? "去咖啡小站" : "前往约定地点", "primary") : "") +
+          (b.day === a.day
+            ? button(
+                "date/" + b.kind,
+                b.together ? (b.kind === "home" ? "继续回寮" : "去咖啡小站") : "前往约定地点",
+                "primary",
+              )
+            : "") +
           (b.kind === "picnic" && !a.bag.bento ? button("go/bakery_shop", "准备便当") : "") +
           button("cancel-date/" + b.kind, "取消约定") +
           "</div>";
@@ -627,6 +655,8 @@ export class Hud {
     const g = this.g,
       a = g.a;
     switch (page) {
+      case "planner":
+        return plannerPanel(g);
       case "team": {
         const lead = a.team.lead;
         const slot = lead ? a.lives[lead] : undefined;

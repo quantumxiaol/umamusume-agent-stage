@@ -1,9 +1,9 @@
 import type { Progress } from "./life";
 import { isRoom, roommateOf } from "./dorms";
 import { homeOf, interests, residents } from "./residents";
-import { meetEnd, scheduled, studentAt, type Stroll } from "./schedule";
+import { scheduled, studentAt, type Stroll } from "./schedule";
 import { dist, formerHall, names, places, type Place } from "./world";
-import { busyStudents, reserved } from "./invitations";
+import { practiceTime, busyStudents, reserved } from "./invitations";
 import students from "./students.json";
 
 // Keep a bounded diary for each resident and cumulative relationship summaries.
@@ -49,6 +49,7 @@ export const moments = {
   gift: "分享了粉玫瑰",
   practice: "完成了合练",
   coaching: "完成了指导训练",
+  activity: "一起参加了活动",
   picnic: "分享了野餐便当",
   shopping: "一起逛了商店街",
   river: "一起完成河堤折返跑",
@@ -166,7 +167,11 @@ export function lines(e: Pick<Meeting, "place" | "variant">) {
 export function describe(e: Entry) {
   if (e.kind === "routine") return "自主练习 · " + (projects[e.place] ?? names[e.place]);
   if (e.kind === "pin") return e.note ?? "";
-  if (e.kind === "coaching") return (e.other === "trainer" ? "接受训练员指导" : "指导" + people[e.other!]) + " · " + (e.note ?? "训练完成");
+  if (e.kind === "activity") return "和" + people[e.other!] + " · " + (e.note ?? "一起活动");
+  if (e.kind === "coaching")
+    return (
+      (e.other === "trainer" ? "接受训练员指导" : "指导" + people[e.other!]) + " · " + (e.note ?? "训练完成")
+    );
   const who = e.other ? "和" + people[e.other] : "";
   return (
     who + (e.kind === "social" ? lines({ place: e.place, variant: e.variant ?? 0 })[0] : moments[e.kind])
@@ -218,7 +223,12 @@ export function rememberMoment(a: Progress, kind: Moment, other?: string, note?:
 export function missedPractices(a: Progress) {
   for (const p of [a, ...Object.values(a.lives)]) {
     if (!p.plan || (p.plan.state !== "accepted" && p.plan.state !== "ready")) continue;
-    const e = { day: a.day, minute: meetEnd, place: "training_ground" as const, kind: "missed" as const };
+    const e = {
+      day: a.day,
+      minute: practiceTime(p.plan).end,
+      place: "training_ground" as const,
+      kind: "missed" as const,
+    };
     write(a, p.player, { ...e, other: p.plan.id });
     write(a, p.plan.id, { ...e, other: p.player });
   }
@@ -245,6 +255,7 @@ export function removePin(a: Progress, e: Entry) {
 // Scripted greetings can recall a shared experience without sending any text to the agent.
 const callbacks: Partial<Record<Moment, string>> = {
   gift: "那枝粉玫瑰我做成书签了。每次翻书都会想起来呢。",
+  activity: "上次约好的事，下次也一起吧！",
   coaching: "上次您在场边提醒我的节奏，今天也想试试！",
   practice: "还记得上次合练吗？我现在跑弯道比那时候更稳了。",
   picnic: "上次在花亭一起吃的便当真好吃。",

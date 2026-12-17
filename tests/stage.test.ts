@@ -232,3 +232,38 @@ it("round-trips an invitation, keeps the original slot and conveys acceptance on
   ]);
   expect(g.a.bookings).toEqual([]);
 });
+
+it("round-trips planner candidates through Stage and applies only a reconfirmed edit", () => {
+  const g = new Campus();
+  g.change("special-week");
+  go(g,"main_lobby");
+  const create=sessionRequest(g,id,caps);
+  const metadata={...game,invites:true,planner:true};
+  const text="明天中午十二点半一起去食堂吃饭吧？";
+  const turn=turnRequest(g,student,id,text,metadata);
+  expect(turn.live_stage.invitation_options).toMatchObject([{kind:"meal",operation:"book"}]);
+  const line="好呀，明天12:30在食堂见！";
+  const python=process.env.TRACEN_AGENT_PYTHON;
+  const {session,result}=python
+    ? JSON.parse(execFileSync(python,["-B","tools/check_stage_contract.py"],{
+        input:JSON.stringify({create,turn,line,kind:"meal"}),encoding:"utf8",
+      }))
+    : {session:student,result:{...game,...response([
+      {type:"activity.invite",actor_id:id,action_id:"lunch",kind:"meal"},
+      {type:"dialogue.say",actor_id:id,text:line}
+    ])}};
+  const bound=turnRequest(g,session,id,text,metadata);
+  const plan=previewTurn(g,bound,1,result,4,metadata.world_revision);
+  const action=plan[0]!;
+  if(action.type!=="activity.invite")throw Error("missing invitation");
+  expect(action.offer).toMatchObject({kind:"meal",day:2,start:750});
+  expect(g.a.bookings).toEqual([]);
+  expect(acceptInvitation(g.a,action.offer)).toBe(true);
+  expect(previewTurn(g,bound,1,result,4,metadata.world_revision).some(a=>a.type==="activity.invite")).toBe(false);
+  const change=turnRequest(g,session,id,"午餐改到明天一点半吧",metadata);
+  expect(change.live_stage.invitation_options).toMatchObject([{kind:"meal",operation:"move"}]);
+  expect(change.live_stage.invitation_options![0]!.summary).toContain("13:30");
+  const cancel=turnRequest(g,session,id,"取消明天的午餐",metadata);
+  expect(cancel.live_stage.invitation_options).toMatchObject([{kind:"meal",operation:"cancel"}]);
+  expect(g.a.bookings[0]!.start).toBe(750);
+});

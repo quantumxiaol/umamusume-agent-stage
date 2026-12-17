@@ -41,8 +41,8 @@ async def check(pair, root):
     binding, = request["actor_bindings"]
     invite = "activity.invite" in request.get("allowed_actions", [])
     if invite:
-        action = {"type": "activity.invite", "actor_id": binding["stage_actor_id"], "kind": "shopping"}
-        line = "今天下午四点在晴见花铺见，一起逛街吧？"
+        action = {"type": "activity.invite", "actor_id": binding["stage_actor_id"], "kind": pair.get("kind", "shopping")}
+        line = pair.get("line", "今天下午四点在晴见花铺见，一起逛街吧？")
     else:
         anchor = next(a for a in request["live_stage"]["anchors"] if "read" in a["tags"])
         action = {"type": "actor.move_to", "actor_id": binding["stage_actor_id"], "anchor_id": anchor["id"]}
@@ -74,7 +74,7 @@ async def check(pair, root):
             receipt["action_id"] = result["stage_actions"][0]["action_id"]
             reply = (await client.post("/stage/turn", json=follow_up)).raise_for_status().json()
             assert reply["turn_index"] == 2
-            expected = "玩家已接受邀约" if invite else receipt["reason"]
+            expected = pair.get("expected", "玩家已接受邀约") if invite else receipt["reason"]
             assert expected in reply["events"][0]["content"]
             assert expected in generate.await_args_list[2].kwargs["messages"][-1]["content"]
             state = (await client.get("/stage/sessions/" + session["session_id"])).raise_for_status()

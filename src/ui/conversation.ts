@@ -2,7 +2,8 @@ import { browserTransport } from "../agent/client";
 import { accessMeta, connection } from "../agent/pages";
 import { Conversation } from "../agent/conversation";
 import { roster } from "../game/life";
-import { activities, availableInvitations, summary, when } from "../game/invitations";
+import { planInvitations } from "../game/planner";
+import { slotFor,operationLabel, availableInvitations, summary, when } from "../game/invitations";
 import type { Campus, PopUp } from "../game/simulation";
 
 // Reuse the original popup underneath. Returning must never award another greeting.
@@ -151,28 +152,30 @@ export class TalkPanel {
       invite.hidden = !offer;
       form.hidden = !!offer;
       if (offer) {
-        const slot = activities[offer.kind];
-        el(".invite-card b").textContent = (this.g.a.player==="trainer" && offer.kind==="practice" ? "场边指导" : slot.title) + " · " + slot.location;
+        const slot=slotFor(offer);
+        el(".accept").textContent=offer.operation?"确认"+operationLabel(offer):"接受邀约";
+        el(".decline").textContent=offer.operation?"保持原约":"婉拒";
+        el(".invite-card b").textContent = (offer.operation?operationLabel(offer)+" · ":"")+(this.g.a.player==="trainer" && offer.kind==="practice" ? "场边指导" : slot.title) + " · " + slot.location;
         el(".invite-card time").textContent = when(this.g.a.day, offer);
         el(".invite-card div span").textContent = this.g.a.player==="trainer" && offer.kind==="practice" ? "由学员跑圈，您在场边指导" : slot.note;
       }
       const options = !offer && phase === "ready" && chat.supportsInvites
-        ? availableInvitations(this.g.a, w.id) : [];
+        ? chat.planner ? planInvitations(this.g.a,w.id,"") : availableInvitations(this.g.a, w.id) : [];
       ideas.hidden = options.length === 0;
       ideas.replaceChildren();
       for (const option of options) {
         const chip = document.createElement("button");
-        const slot = activities[option.kind];
+        const slot = slotFor(option);
         chip.type = "button";
         chip.textContent = this.g.a.player==="trainer" && option.kind==="practice" ? "场边指导" : slot.title;
         chip.title = summary(this.g.a.day, option);
         chip.onclick = () => {
-          const date = option.day === this.g.a.day ? "今天" : option.day === this.g.a.day + 1 ? "明天" : "周六";
-          input.value = {
+          const date = option.day === this.g.a.day ? "今天" : option.day === this.g.a.day + 1 ? "明天" : "周"+"一二三四五六日"[(option.day-1)%7];
+          input.value = ({
             practice: this.g.a.player==="trainer"?"放学后来训练场吧，我在场边帮你计时。":"放学后要不要一起去训练场合练？",
             picnic: date + "一起去滑梯公园野餐好吗？我来准备便当。",
             shopping: "今天一起去商店街逛逛吧？我们在晴见花铺门口见，怎么样？",
-          }[option.kind];
+          } as Record<string,string>)[option.kind]??(date+"我们去"+slot.location+"，一起"+slot.title+"好吗？");
           toggleHistory(false);
           input.focus({ preventScroll: true });
           input.select();

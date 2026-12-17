@@ -1,3 +1,4 @@
+import { finishDate, scenes } from "./dates";
 import { Coaching, coachBlock, drills, settleCoaching, type Drill } from "./coaching";
 import { advanceCommunity, greeting, liveMeeting, missedPractices, rememberMoment } from "./community";
 import { isRoom, occupants, nameplate } from "./dorms";
@@ -7,6 +8,7 @@ import { finishOuting, outdoors } from "./outings";
 import { eligible, finishRace, raceGoal, recap, weekend, weeklyGoal, weekNumber } from "./calendar";
 import {
   bond,
+  clock,
   complete,
   eat,
   fresh,
@@ -26,6 +28,9 @@ import { activePlan, inviting, recollection, rendezvous } from "./friendship";
 import {
   acceptInvitation,
   activities,
+  appointments,
+  slotFor,
+  practiceTime,
   bookingToday,
   cancelInvitation,
   expired,
@@ -33,7 +38,7 @@ import {
   summary,
   type Activity,
 } from "./invitations";
-import { agenda, meetStart, meetEnd, scheduled, studentAt, type Posture } from "./schedule";
+import { agenda, scheduled, studentAt, type Posture } from "./schedule";
 import { free, isExit, path, route } from "./navigation";
 import {
   checkpoints,
@@ -56,7 +61,16 @@ import {
   type Site,
 } from "./world";
 
-export type Page = "people" | "map" | "bag" | "journal" | "wardrobe" | "options" | "clock" | "team";
+export type Page =
+  | "people"
+  | "map"
+  | "bag"
+  | "journal"
+  | "wardrobe"
+  | "options"
+  | "clock"
+  | "team"
+  | "planner";
 export const clockSpeeds: readonly number[] = [0, 1, 2, 5, 10, 20];
 export type PopUp = {
   title: string;
@@ -135,6 +149,7 @@ export class Campus {
   a: Progress;
   walkers: Walker[] = [];
   stageFocus: Walker | undefined;
+  meetingPartner = "";
   steps: Point[] = [];
   moving = false;
   sprint = false;
@@ -214,25 +229,25 @@ export class Campus {
   today(id: string) {
     const a = this.a;
     const peer = a.town.walks.find((pair) => pair.includes(id))?.find((p) => p !== id);
-    const slots = agenda(id, a.day, a.town.walks).map((s) =>
+    let slots = agenda(id, a.day, a.town.walks).map((s) =>
       peer && s.at > 1080 && s.at < 1200 ? { ...s, label: "约" + roster[peer] + "散步" } : s,
     );
     for (const p of [a, ...Object.values(a.lives)]) {
-      const practice = activePlan(p);
-      const date = p.bookings.find((b) => b.day === a.day && (b.id === id || p.player === id));
-      const kind = date?.kind ?? (practice && (practice.id === id || p.player === id) ? "practice" : null);
-      if (!kind) continue;
-      const { start, end, place, pos, title } = activities[kind];
-      const partner = p.player === id ? (date?.id ?? practice!.id) : p.player;
-      const result = slots.flatMap((s) => {
-        if (s.leave < start || s.at >= end) return [s];
-        return [
-          ...(s.at < start ? [{ ...s, leave: start - 1 }] : []),
-          ...(s.leave >= end ? [{ ...s, at: end }] : []),
-        ];
-      });
-      result.push({ at: start, leave: end - 1, place, pos, label: "和" + roster[partner] + " · " + title });
-      return result.sort((x, y) => x.at - y.at);
+      for (const event of appointments(p, a.day)) {
+        if (event.day !== a.day || (event.id !== id && p.player !== id)) continue;
+        const { start, end, place, pos, title } = slotFor(event);
+        const partner = p.player === id ? event.id : p.player;
+        slots = slots.flatMap((s) =>
+          s.leave < start || s.at >= end
+            ? [s]
+            : [
+                ...(s.at < start ? [{ ...s, leave: start - 1 }] : []),
+                ...(s.leave >= end ? [{ ...s, at: end }] : []),
+              ],
+        );
+        slots.push({ at: start, leave: end - 1, place, pos, label: "和" + roster[partner] + " · " + title });
+      }
+      slots.sort((x, y) => x.at - y.at);
     }
     return slots;
   }
@@ -248,19 +263,29 @@ export class Campus {
       const practice = activePlan(p);
       if (
         practice &&
-        a.minute >= meetStart &&
-        a.minute < meetEnd &&
+        a.minute >= practiceTime(practice).start &&
+        a.minute < practiceTime(practice).end &&
         (practice.id === id || p.player === id)
       ) {
-        const pos = scheduled.includes(id) ? state.pos : point(p.player === id ? 84 : 80, 78);
+        const pos =
+          scheduled.includes(id) && state.place === "training_ground" && !state.moving
+            ? state.pos
+            : point(p.player === id ? 84 : 80, 78);
         return { place: "training_ground", pos, moving: false, facing: "down", label: "约好在看台合练" };
       }
-      const date = p.bookings.find(
-        (b) => b.day === a.day && a.minute >= activities[b.kind].start && !expired(a, b),
-      );
+      const date = p.bookings.find((b) => b.day === a.day && a.minute >= slotFor(b).start && !expired(a, b));
+      if (date?.kind === "home" && date.together && (id === date.id || id === p.player)) {
+        return {
+          place: p.place,
+          pos: point(p.pos.x, p.pos.y + 1),
+          moving: this.moving,
+          facing: p.facing,
+          label: "结伴回寮",
+        };
+      }
       if (
         (date?.together && (date.id === id || p.player === id)) ||
-        (p.outing && (p.outing === id || p.player === id))
+        (!date && p.outing && (p.outing === id || p.player === id))
       ) {
         const shopping = !!date?.together;
         const areas = shopping ? ["shopping_street", "bakery_shop"] : ["station", "park", "riverbank"];
@@ -283,7 +308,7 @@ export class Campus {
           return { place: "station", pos: point(38, 25), facing: p.facing, moving: false, label };
       }
       if (date && (date.id === id || p.player === id)) {
-        const slot = activities[date.kind];
+        const slot = slotFor(date);
         return {
           place: slot.place,
           pos: point(slot.pos.x + (id === p.player ? 2 : 0), slot.pos.y),
@@ -493,6 +518,13 @@ export class Campus {
     const arrival = this.zone.exits.find((port) => port.to === previous)!;
     this.a.pos = { ...arrival.spawn };
     this.a.facing = e.face;
+    const home = meetingNow(this.a);
+    if (e.to === "dormitory" && home?.kind === "home" && home.together) {
+      const message = finishDate(this.a, home);
+      this.populate();
+      this.finish(message);
+      return;
+    }
     this.populate();
     const oldCount = this.a.visited.length;
     visit(this.a, e.to);
@@ -539,11 +571,12 @@ export class Campus {
     const previousMinute = a.minute;
     a.minute += dt * 1.5 * this.speed;
     advanceCommunity(a, a.minute, !!this.observing);
+    const meetStart = practiceTime(a.plan).start;
     if (activePlan(a) && previousMinute < meetStart && a.minute >= meetStart)
       this.toast("合练时间到了 · 同学正在训练场看台等你");
-    const date = a.bookings.find((b) => b.day === a.day);
-    if (date) {
-      const slot = activities[date.kind];
+    for (const date of a.bookings) {
+      if (date.day !== a.day) continue;
+      const slot = slotFor(date);
       if (previousMinute < slot.start && a.minute >= slot.start)
         this.toast(roster[date.id] + "正在" + slot.location + "等你");
       if (previousMinute < slot.end && a.minute >= slot.end) this.toast("今天的" + slot.title + "时间已过");
@@ -713,14 +746,14 @@ export class Campus {
     if (this.lap && id !== this.a.player) return this.finish("请先结束本次计时再切换角色。");
     if (this.a.outing === id) return this.finish("同行期间不能切换到这位伙伴。");
     if (
-      (id === activePlan(this.a)?.id && this.a.minute < meetEnd) ||
+      (id === activePlan(this.a)?.id && this.a.minute < practiceTime(this.a.plan).end) ||
       this.a.bookings.some((b) => b.id === id && !expired(this.a, b))
     )
       return this.finish("你与这位同学有约，暂时不能切换到她。");
     for (const slot of Object.values(this.a.lives)) {
       if (
         slot.outing === id ||
-        (slot.plan?.id === id && activePlan(slot) && this.a.minute < meetEnd) ||
+        (slot.plan?.id === id && activePlan(slot) && this.a.minute < practiceTime(slot.plan).end) ||
         slot.bookings.some((b) => b.id === id && !expired(this.a, b))
       )
         return this.finish("这位同学已经接受了邀约，暂时不能切换。");
@@ -800,6 +833,14 @@ export class Campus {
       const bonus = bond(a, id),
         reward = complete(a, "talk");
       const actions = [{ label: "回头见", run: close }];
+      if (!this.lap)
+        actions.unshift({
+          label: "当面邀约",
+          run: () => {
+            this.meetingPartner = id;
+            this.open("planner");
+          },
+        });
       if (a.bag.rose && !a.done.includes("gift:" + id) && (a.hearts[id] ?? 0) < 100)
         actions.unshift({
           label: "送一枝玫瑰",
@@ -818,7 +859,7 @@ export class Campus {
       let line = a.done.includes("gift:" + id) ? "花香还留在手上呢。" : greetingLine;
       const date = meetingNow(a),
         today = bookingToday(a);
-      if (a.outing === id) {
+      if (a.outing === id && !date && !rendezvous(a, id)) {
         line = a.done.includes("outing")
           ? "今天的野餐和长跑都很开心，下次再一起出门吧。"
           : a.done.includes("shared")
@@ -827,7 +868,23 @@ export class Campus {
               : "吃饱了，一起去河堤跑一趟吧！"
             : "带便当了吗？去公园的花亭坐坐吧。";
       } else if (date?.id === id) {
-        if (date.kind === "shopping") {
+        const scene = scenes[date.kind];
+        if (scene) {
+          line = scene.line + "　" + slotFor(date).note;
+          actions.unshift({
+            label: scene.action,
+            run: () => {
+              if (date.kind === "home") {
+                date.together = true;
+                this.travel("dormitory");
+                return;
+              }
+              const result = finishDate(a, date);
+              this.populate();
+              this.finish(result);
+            },
+          });
+        } else if (date.kind === "shopping") {
           line = date.together
             ? "走累了吗？去咖啡小站坐一会儿吧。"
             : "看，今天花店摆出了新花！沿街逛到咖啡小站吧？";
@@ -852,7 +909,7 @@ export class Campus {
             },
           });
         }
-      } else if (today?.id === id) {
+      } else if (today?.id === id && !rendezvous(a, id)) {
         line = "别忘了我们的约定哦！" + summary(a.day, today);
       } else if (!this.lap && inviting(a, id)) {
         const count = a.partners[id] ?? 0;
@@ -897,7 +954,10 @@ export class Campus {
           },
         });
       } else if (activePlan(a)?.id === id) {
-        line = a.minute < meetEnd ? "下午三点，训练场看台见。" : "天色晚了，下次早点来吧。";
+        line =
+          a.minute < practiceTime(a.plan).end
+            ? clock(practiceTime(a.plan).start) + "，训练场看台见。"
+            : "天色晚了，下次早点来吧。";
       }
       this.open({
         title: roster[id]!,

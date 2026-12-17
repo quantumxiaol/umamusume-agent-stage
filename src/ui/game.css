@@ -1494,3 +1494,25 @@ body:has(.chatting) #hud {
   border-color: #33531f;
 }
 .coach-actions button:disabled { opacity: .65; }
+.window.planner { width: min(100%, 620px); }
+.plan-input { display:flex; gap:8px; }
+.plan-input input {
+  min-width:0;
+  flex:1;
+  padding:8px 12px;
+  background:#fffbe6;
+  color:var(--ink);
+  font:inherit;
+  border:2px solid #ae6129;
+  border-radius:6px;
+  user-select:text;
+}
+.planner .hint { font-size: 13px; color:#834920; line-height:1.6; }
+.plan-options {
+  display:grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(162px,100%),1fr));
+  gap:10px;
+}
+.plan-options small { display:block; font-size:12px; font-weight:600; margin-top:3px; }
+.plan-options button { padding:10px 4px; }
+.stage .ideas { max-height: 84px; overflow:auto; padding-bottom:4px; }

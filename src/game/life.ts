@@ -1,7 +1,7 @@
 import { readTeam, type Team } from "./coaching";
 import { newWeek, validWeek, type Week } from "./calendar";
 import { remember, validSocial, type DatePlan, type Memory } from "./friendship";
-import { isStudent, validBookings, type Booking } from "./invitations";
+import { isStudent, slotFor, validBookings, type Booking } from "./invitations";
 import students from "./students.json";
 import { emptyTown, planStrolls, readTown, type Town } from "./community";
 import { homeOf } from "./residents";
@@ -138,6 +138,7 @@ function parseProfile(a: Progress) {
     a.lastWeek ??= null;
     // A bad appointment should not cost the player their inventory or roll back the campus.
     if (!validBookings(a)) a.bookings = [];
+    else a.bookings.sort((x, y) => x.day - y.day || slotFor(x).start - slotFor(y).start);
     if (
       validSocial(a) &&
       (a.outing === null || (isStudent(a.outing) && a.outing !== a.player)) &&
@@ -241,7 +242,14 @@ export function sleep(a: Progress, watching = false) {
       slot.lastWeek = slot.week;
       slot.week = newWeek();
     }
-    slot.bookings = slot.bookings.filter((b) => b.day > a.day);
+    const upcoming = slot.bookings.find((b) => b.kind === "practice" && b.day === a.day + 1);
+    if (upcoming)
+      slot.plan = {
+        id: upcoming.id,
+        state: "accepted",
+        ...(upcoming.start !== undefined ? { start: upcoming.start, end: upcoming.end! } : {}),
+      };
+    slot.bookings = slot.bookings.filter((b) => b !== upcoming && b.day > a.day);
     slot.stamina = 100;
     slot.done = [];
     const home = homeOf(slot.player);

@@ -1,4 +1,4 @@
-import { activities, bookingToday, promisedPractice } from "../game/invitations";
+import { slotFor, nextAppointment } from "../game/invitations";
 import { clock, roster } from "../game/life";
 import { clockSpeeds, type Campus } from "../game/simulation";
 
@@ -24,10 +24,9 @@ export function clockPanel(g: Campus, day: string) {
     <p>暂停后仍可走动，上课、自习等活动照常耗时。</p>`;
   if (now === 1439) return heading + flow + "<p>今天已到最后一分钟。</p>";
 
-  const practice = promisedPractice(a);
-  const booking = bookingToday(a);
-  const slot = practice ? activities.practice : booking && activities[booking.kind];
-  const partner = practice?.id ?? booking?.id;
+  const booking = nextAppointment(a);
+  const slot = booking && slotFor(booking);
+  const partner = booking?.id;
   const next = g.nextStop;
   const deadline = slot && slot.end > now ? slot.end : 0;
   const appointment =
