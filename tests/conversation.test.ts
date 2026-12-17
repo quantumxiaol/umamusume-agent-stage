@@ -28,7 +28,7 @@ function result(turn: Turn, index: number, actions: unknown[] = []) {
 
 function setup(respond: (turn: Turn, n: number) => unknown, legacy = false) {
   const g = new Campus();
-  if (legacy) g.change("trainer");
+  if (!legacy) g.change("special-week");
   g.a.place = "main_lobby";
   g.a.pos = point(22, 30);
   g.populate();
@@ -169,6 +169,9 @@ it("accepts the legacy trainer contract and refuses to silently switch a student
   expect(chat.history).toHaveLength(1);
   chat.close();
   g.change("special-week");
+  g.a.place = "main_lobby";
+  g.a.pos = point(22, 30);
+  g.populate();
   const again = g.walkers.find((a) => a.id === id)!;
   g.interact(again);
   await chat.open(again);

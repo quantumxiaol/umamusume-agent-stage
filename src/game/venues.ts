@@ -1,0 +1,57 @@
+import { rememberMoment } from "./community";
+import type { Progress } from "./life";
+import type { EventId } from "./world";
+
+// minutes, stamina change, coins, knowledge and fitness. All paid activities require confirmation.
+const services = {
+  research: ["查阅比赛年鉴", "对照往年圈速，整理弯道笔记。", 40, -8, 0, 2, 0],
+  meal: ["领取套餐", "今天是胡萝卜焗饭，配一碗玉米浓汤。", 25, 65, -35, 0, 0],
+  care: ["躺下休息", "拉上窗帘休息一会儿。", 40, 80, 0, 0, 0],
+  duty: ["帮忙整理", "把周末比赛的名单按组别归档，领取值日津贴。", 35, -8, 85, 1, 0],
+  planning: ["制定计划", "分析本周训练量，在日志上记下目标。", 20, -5, 0, 1, 0],
+  review: ["团队复盘", "观看最后直道的录像，研究如何保留冲刺体力。", 35, -10, 0, 1, 1],
+  strength: ["力量训练", "完成三组深蹲和核心训练。", 30, -18, 0, 0, 2],
+  swim: ["泳道训练", "练习四个来回的换气和配速。", 30, -12, 0, 0, 1],
+  prayer: ["双手合十", "在拜殿前静下心来，许下本学期的心愿。", 10, 20, 0, 0, 0],
+  lot: ["抽签", "从竹筒摇出今日的签，附赠一包种子。", 5, 0, -10, 0, 0],
+} as const;
+export function venue(a: Progress, event: EventId) {
+  if (!Object.hasOwn(services, event)) return;
+  const id = event as keyof typeof services;
+  const [label, intro, time, energy, coins, study, fitness] = services[id];
+  const sign = (n: number) => (n > 0 ? "+" + n : String(n));
+  const effects = [
+    time + " 分钟",
+    energy && "体力 " + sign(energy),
+    coins && "金币 " + sign(coins),
+    study && "学识 " + sign(study),
+    fitness && "体能 " + sign(fitness),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return {
+    label,
+    body: intro + "每天一次。　" + effects,
+    run() {
+      if (a.done.includes(id)) return "今天已经完成，明天再来吧。";
+      if (a.coins + coins < 0) return "金币不足。";
+      if (a.stamina + energy < 0) return "体力不足，先休息一下。";
+      if (a.minute + time >= 1440) return "今天太晚了，明早再来吧。";
+      a.done.push(id);
+      a.coins += coins;
+      a.stamina = Math.min(100, a.stamina + energy);
+      a.knowledge += study;
+      a.fitness += fitness;
+      a.minute += time;
+      rememberMoment(a, id);
+      if (id === "lot") {
+        a.bag.seed++;
+        return (
+          ["大吉 · 直道上有顺风", "中吉 · 留意身旁的同伴", "小吉 · 早睡明日更有精神"][a.day % 3]! +
+          " · 种子 +1"
+        );
+      }
+      return label + "完成 · " + effects;
+    },
+  };
+}

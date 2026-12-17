@@ -19,7 +19,7 @@ it("bakes a harvest into a picnic, joins a friend on Saturday and finishes three
   g = reload(g);
   expect(g.walkers.some((w) => w.id === g.a.outing)).toBe(true);
   g.change("mejiro-mcqueen");
-  expect(g.a.player).toBe("special-week");
+  expect(g.a.player).toBe("trainer");
   visit(g, "park", "picnic");
   choose(g, "开始野餐");
   expect(g.a.bag.bento).toBe(0);

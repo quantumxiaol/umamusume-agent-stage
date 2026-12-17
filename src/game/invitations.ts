@@ -1,5 +1,5 @@
 import { clock, weekend } from "./calendar";
-import type { Progress } from "./life";
+import type { Profile, Progress } from "./life";
 import { meetEnd, meetStart, scheduled, studentAt } from "./schedule";
 import students from "./students.json";
 import { point } from "./world";
@@ -25,7 +25,7 @@ export type Booking = { kind: "picnic" | "shopping"; id: string; day: number; to
 export const isStudent = (id: string) => typeof id === "string" && Object.hasOwn(students, id);
 export const isActivity = (key: unknown): key is Activity =>
   typeof key === "string" && Object.hasOwn(activities, key);
-export const promisedPractice = (a: Progress) =>
+export const promisedPractice = (a: Profile) =>
   a.plan && (a.plan.state === "accepted" || a.plan.state === "ready") ? a.plan : null;
 
 export function when(day: number, invitation: Invitation) {
@@ -66,9 +66,43 @@ export function validBookings(a: Progress) {
   );
 }
 
+// A parked player keeps their commitments. Neither participant can be double booked.
+export function reserved(a: Progress, id: string, day: number) {
+  return Object.values(a.lives).some((p) => {
+    const involved = (other?: string | null) => !!other && (id === other || id === p.player);
+    return (
+      (day === a.day && (involved(p.outing) || (a.minute < meetEnd && involved(promisedPractice(p)?.id)))) ||
+      p.bookings.some((b) => b.day === day && !expired(a, b) && involved(b.id))
+    );
+  });
+}
+// Sample the original meeting time even when sleep or fast forward skipped over it.
+export function busyStudents(a: Progress, minute: number) {
+  const busy = new Set<string>();
+  for (const p of [a, ...Object.values(a.lives)]) {
+    const practice = promisedPractice(p);
+    const date = p.bookings.find(
+      (b) => b.day === a.day && minute >= activities[b.kind].start && minute < activities[b.kind].end,
+    );
+    const buddy =
+      p.outing ?? date?.id ?? (minute >= meetStart && minute < meetEnd ? practice?.id : undefined);
+    if (buddy) busy.add(buddy).add(p.player);
+  }
+  return busy;
+}
+
 export function canPractice(a: Progress, id: string) {
-  return isStudent(id) && id !== a.player && !a.plan && !a.outing && !bookingToday(a) &&
-    a.riverStep < 0 && a.minute < 870 && (!scheduled.includes(id) || !studentAt(id, a.minute).moving);
+  return (
+    isStudent(id) &&
+    id !== a.player &&
+    !a.plan &&
+    !a.outing &&
+    !bookingToday(a) &&
+    a.riverStep < 0 &&
+    a.minute < 870 &&
+    !reserved(a, id, a.day) &&
+    (!scheduled.includes(id) || !studentAt(id, a.minute).moving)
+  );
 }
 
 // The director can refer to a kind, but never supplies a date, partner or reward.
@@ -77,14 +111,19 @@ export function availableInvitations(a: Progress, id: string): Invitation[] {
   const options: Invitation[] = [];
   const busy = !!(a.outing || promisedPractice(a) || bookingToday(a));
   if (canPractice(a, id)) options.push({ kind: "practice", day: a.day, id });
-  if (!busy && !a.done.includes("shopping") && a.minute < activities.shopping.end - 30)
+  if (
+    !busy &&
+    !reserved(a, id, a.day) &&
+    !a.done.includes("shopping") &&
+    a.minute < activities.shopping.end - 30
+  )
     options.push({ kind: "shopping", day: a.day, id });
   if (a.bookings.some((b) => b.kind === "picnic" && !expired(a, b))) return options;
   let day = a.day;
   if (busy || a.minute >= activities.picnic.end - 30 || a.done.includes("picnic") || a.done.includes("river"))
     day++;
-  while (!weekend(day)) day++;
-  options.push({ kind: "picnic", day, id });
+  while (day <= a.day + 7 && (!weekend(day) || reserved(a, id, day))) day++;
+  if (day <= a.day + 7) options.push({ kind: "picnic", day, id });
   return options;
 }
 

@@ -20,11 +20,12 @@ it("samples continuous walkable routes, including the lobby, plaza and stand", (
     expect([...seen]).toContain("training_ground");
     if (id === "silence-suzuka")
       expect([...seen]).toEqual([
-        "main_lobby",
-        "goddess_plaza",
-        "training_ground",
-        "academy_gate",
+        "bedroom",
         "dormitory",
+        "academy_gate",
+        "goddess_plaza",
+        "main_lobby",
+        "training_ground",
       ]);
   }
 });

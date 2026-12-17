@@ -29,6 +29,7 @@ it.each([0, 100])("runs a joint lap from a saved invitation with previous best %
   expect(g.a.coins).toBe(coins + 60);
   g.nextDay();
   g = reload(g);
+  g.waitUntil(480);
   go(g, "main_lobby");
   talk(g);
   expect(choose(g, "一起跑吧")).toContain(best ? "新的纪录" : "逆风");
@@ -40,6 +41,7 @@ it("distinguishes a missed appointment from turning one down", () => {
     choose(g, missed ? "一起跑吧" : "今天另有安排");
     g.waitUntil(1080);
     g.nextDay();
+    g.waitUntil(480);
     go(g, "main_lobby");
     talk(g);
     expect(choose(g, "一起跑吧").includes("没能一起跑")).toBe(missed);

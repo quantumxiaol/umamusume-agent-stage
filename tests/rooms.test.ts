@@ -5,6 +5,7 @@ import { choose, go, reload, visit, walk } from "./helpers";
 
 it("can wake in the bedroom, use the desk and closet, attend class and walk back downstairs", () => {
   let g = new Campus();
+  g.change("special-week");
   visit(g, "bedroom", "sleep");
   choose(g, "休息过夜");
   g = reload(g);

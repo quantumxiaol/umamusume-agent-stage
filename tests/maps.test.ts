@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Campus } from "../src/game/simulation";
+import { residents } from "../src/game/residents";
+import { agenda } from "../src/game/schedule";
 import { free, isExit, path } from "../src/game/navigation";
 import { checkpoints, places, point, world } from "../src/game/world";
 
@@ -15,8 +17,18 @@ for (const id of places)
         expect(free(z, e.spawn.x, e.spawn.y)).toBe(true);
         expect(world[e.to].exits.some((r) => r.to === id)).toBe(true);
       }
-      for (const [start, end] of z.walks)
-        expect(path(z, start, end), JSON.stringify({ start, end })).not.toBeNull();
+      const checked = new Set<string>();
+      for (const day of [1, 2, 3, 6, 7, 14]) {
+        for (const student of residents) {
+          for (const stop of agenda(student, day)) {
+            if (stop.place !== id) continue;
+            const key = JSON.stringify(stop.pos);
+            if (checked.has(key)) continue;
+            checked.add(key);
+            expect(path(z, z.start, stop.pos), student + " in " + id).not.toBeNull();
+          }
+        }
+      }
     });
     it("routes between maps without walking into walls or bouncing back", () => {
       for (const to of places) {

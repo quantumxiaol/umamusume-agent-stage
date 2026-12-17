@@ -2,6 +2,8 @@ import { newWeek, validWeek, type Week } from "./calendar";
 import { remember, validSocial, type DatePlan, type Memory } from "./friendship";
 import { isStudent, validBookings, type Booking } from "./invitations";
 import students from "./students.json";
+import { emptyTown, planStrolls, readTown, type Town } from "./community";
+import { homeOf } from "./residents";
 import { clamp, places, stamps, tour, world, type Facing, type Place, type Point } from "./world";
 import { free, isExit } from "./navigation";
 
@@ -22,9 +24,7 @@ export const items = {
   seed: { name: "胡萝卜种子", price: 10, energy: 0 },
 };
 export type Item = keyof typeof items;
-export type Progress = {
-  day: number;
-  minute: number;
+export type Profile = {
   stamina: number;
   coins: number;
   place: Place;
@@ -40,7 +40,7 @@ export type Progress = {
   record: number;
   knowledge: number;
   fitness: number;
-  muted: boolean;
+  tokyoBest: number;
   tourStep: number;
   outing: string | null;
   riverStep: number;
@@ -51,9 +51,21 @@ export type Progress = {
   week: Week;
   lastWeek: Week | null;
 };
+// The active slot is kept flat for the simulator. Parked slots never contain a
+// copy of the campus clock, the other saves or the shared event log.
+export type Progress = Profile & {
+  day: number;
+  minute: number;
+  muted: boolean;
+  lives: Record<string, Profile>;
+  town: Town;
+};
 export const saveKey = "tracen.spring.v1";
-export function fresh(): Progress {
+export function fresh(player = "trainer"): Progress {
   return {
+    lives: {},
+    town: emptyTown(),
+    tokyoBest: 0,
     day: 1,
     minute: 480,
     stamina: 100,
@@ -61,7 +73,7 @@ export function fresh(): Progress {
     place: "goddess_plaza",
     pos: { ...world.goddess_plaza.start },
     facing: "down",
-    player: "special-week",
+    player,
     race: false,
     bag: { carrot: 3, milk: 1, bun: 1, rose: 2, seed: 3, bento: 0 },
     hearts: {},
@@ -87,88 +99,135 @@ export function fresh(): Progress {
 const nonnegative = (x: unknown) => typeof x === "number" && Number.isFinite(x) && x >= 0;
 const countMap = (x: unknown) =>
   !!x && typeof x === "object" && !Array.isArray(x) && Object.values(x).every(nonnegative);
-export function restore(raw: string | null) {
-  if (raw)
-    try {
-      const a: Progress = JSON.parse(raw);
-      // Older saves can be standing on tiles that became doors during the expansion.
-      if (places.includes(a.place) && nonnegative(a.pos?.x) && nonnegative(a.pos?.y)) {
-        const door = world[a.place].exits.find((e) => isExit(e, a.pos));
-        if (door) a.pos = { ...door.spawn };
-      }
-      a.tourStep ??= -1;
-      a.plan ??= null;
-      a.bookings ??= [];
-      a.outing ??= null;
-      a.riverStep ??= -1;
-      a.bag.bento ??= 0;
-      a.memory ??= null;
-      a.partners ??= {};
-      a.week ??= newWeek();
-      a.lastWeek ??= null;
-      if (
-        validSocial(a) &&
-        validBookings(a) &&
-        (a.outing === null || (isStudent(a.outing) && a.outing !== a.player)) &&
-        Number.isInteger(a.riverStep) &&
-        a.riverStep >= -1 &&
-        a.riverStep < 3 &&
-        validWeek(a.week) &&
-        (!a.lastWeek || validWeek(a.lastWeek)) &&
-        countMap(a.partners) &&
-        Number.isInteger(a.tourStep) &&
-        a.tourStep >= -1 &&
-        a.tourStep <= tour.length &&
-        places.includes(a.place) &&
-        nonnegative(a.pos.x) &&
-        nonnegative(a.pos.y) &&
-        free(world[a.place], a.pos.x, a.pos.y) &&
-        !world[a.place].exits.some((e) => isExit(e, a.pos)) &&
-        Object.hasOwn(roster, a.player) &&
-        ["up", "down", "right", "left"].includes(a.facing) &&
-        [a.stamina, a.coins, a.day, a.minute, a.record, a.fitness, a.knowledge].every(nonnegative) &&
-        a.stamina <= 100 &&
-        a.minute < 1440 &&
-        Number.isInteger(a.day) &&
-        a.day > 0 &&
-        [a.race, a.muted].every((v) => typeof v === "boolean") &&
-        Array.isArray(a.visited) &&
-        a.visited.every((id) => places.includes(id)) &&
-        Array.isArray(a.done) &&
-        a.done.every((k) => typeof k === "string") &&
-        countMap(a.hearts) &&
-        countMap(a.planted) &&
-        countMap(a.bag) &&
-        Object.keys(items).every((k) => nonnegative(a.bag[k as Item]))
-      )
-        return a;
-    } catch {
-      /* Invalid or partial save. */
+function parseProfile(a: Progress) {
+  try {
+    a.tokyoBest ??= 0;
+    if ((a.place === "bedroom" || a.place === "corridor") && a.pos && !free(world[a.place], a.pos.x, a.pos.y))
+      a.pos = { ...world[a.place].start };
+    // Older saves can be standing on tiles that became doors during the expansion.
+    if (places.includes(a.place) && nonnegative(a.pos?.x) && nonnegative(a.pos?.y)) {
+      const door = world[a.place].exits.find((e) => isExit(e, a.pos));
+      if (door) a.pos = { ...door.spawn };
     }
-  return fresh();
+    a.tourStep ??= -1;
+    a.plan ??= null;
+    a.bookings ??= [];
+    a.outing ??= null;
+    a.riverStep ??= -1;
+    a.bag.bento ??= 0;
+    a.memory ??= null;
+    a.partners ??= {};
+    a.week ??= newWeek();
+    a.lastWeek ??= null;
+    // A bad appointment should not cost the player their inventory or roll back the campus.
+    if (!validBookings(a)) a.bookings = [];
+    if (
+      validSocial(a) &&
+      (a.outing === null || (isStudent(a.outing) && a.outing !== a.player)) &&
+      Number.isInteger(a.riverStep) &&
+      a.riverStep >= -1 &&
+      a.riverStep < 3 &&
+      validWeek(a.week) &&
+      (!a.lastWeek || validWeek(a.lastWeek)) &&
+      countMap(a.partners) &&
+      Number.isInteger(a.tourStep) &&
+      a.tourStep >= -1 &&
+      a.tourStep <= tour.length &&
+      places.includes(a.place) &&
+      nonnegative(a.pos.x) &&
+      nonnegative(a.pos.y) &&
+      free(world[a.place], a.pos.x, a.pos.y) &&
+      !world[a.place].exits.some((e) => isExit(e, a.pos)) &&
+      Object.hasOwn(roster, a.player) &&
+      ["up", "down", "right", "left"].includes(a.facing) &&
+      [a.stamina, a.coins, a.day, a.minute, a.record, a.fitness, a.knowledge, a.tokyoBest].every(
+        nonnegative,
+      ) &&
+      a.stamina <= 100 &&
+      a.minute < 1440 &&
+      Number.isSafeInteger(a.day) &&
+      a.day > 0 &&
+      [a.race, a.muted].every((v) => typeof v === "boolean") &&
+      Array.isArray(a.visited) &&
+      a.visited.every((id) => places.includes(id)) &&
+      Array.isArray(a.done) &&
+      a.done.every((k) => typeof k === "string") &&
+      countMap(a.hearts) &&
+      countMap(a.planted) &&
+      countMap(a.bag) &&
+      Object.keys(items).every((k) => nonnegative(a.bag[k as Item]))
+    )
+      return a;
+  } catch {
+    /* Isolate one invalid profile from the other slots. */
+  }
+  return null;
+}
+
+function personal(a: Progress): Profile {
+  const { day, minute, muted, lives, town, ...slot } = a;
+  return slot;
+}
+
+export function restore(raw: string | null) {
+  if (!raw) return fresh();
+  try {
+    const data = JSON.parse(raw);
+    const { lives, town, ...fields } = data;
+    let a = parseProfile(fields);
+    if (!a) {
+      a = fresh(Object.hasOwn(roster, fields.player) ? fields.player : "trainer");
+      if (Number.isSafeInteger(fields.day) && fields.day > 0) a.day = fields.day;
+      if (nonnegative(fields.minute) && fields.minute < 1440) a.minute = fields.minute;
+      a.muted = fields.muted === true;
+    }
+    a.lives = {};
+    a.town = readTown(town, a.day);
+    if (lives && typeof lives === "object") {
+      for (const [id, slot] of Object.entries(lives)) {
+        if (!Object.hasOwn(roster, id) || id === a.player || !slot || typeof slot !== "object") continue;
+        const p = parseProfile({ ...slot, day: a.day, minute: a.minute, muted: a.muted } as Progress);
+        if (p?.player === id) a.lives[id] = personal(p);
+      }
+    }
+    return a;
+  } catch {
+    return fresh();
+  }
+}
+export function switchProfile(a: Progress, id: string) {
+  if (!Object.hasOwn(roster, id) || id === a.player) return a;
+  const slot = a.lives[id] ?? personal(fresh(id));
+  a.lives[a.player] = personal(a);
+  delete a.lives[id];
+  return { ...slot, day: a.day, minute: a.minute, muted: a.muted, lives: a.lives, town: a.town };
 }
 
 export { clock } from "./calendar";
 
-export function sleep(a: Progress) {
-  remember(a);
-  a.outing = null;
-  a.riverStep = -1;
-  if (a.day % 7 === 0) {
-    a.lastWeek = a.week;
-    a.week = newWeek();
+export function sleep(a: Progress, watching = false) {
+  for (const slot of [a, ...Object.values(a.lives)]) {
+    remember(slot, a.day);
+    slot.outing = null;
+    slot.riverStep = -1;
+    if (a.day % 7 === 0) {
+      slot.lastWeek = slot.week;
+      slot.week = newWeek();
+    }
+    slot.bookings = slot.bookings.filter((b) => b.day > a.day);
+    slot.stamina = 100;
+    slot.done = [];
+    const home = homeOf(slot.player);
+    slot.place = home.place;
+    slot.pos = { ...home.pos };
+    slot.facing = "down";
+    visit(slot, home.place);
   }
   a.day++;
-  a.bookings = a.bookings.filter((b) => b.day >= a.day);
   a.minute = 420;
-  a.stamina = 100;
-  a.done = [];
-  a.place = "bedroom";
-  a.facing = "down";
-  a.pos = { x: 11, y: 19 };
-  visit(a, a.place);
+  planStrolls(a, watching);
 }
-export function visit(a: Progress, place: Place) {
+export function visit(a: Profile, place: Place) {
   if (!a.visited.includes(place)) {
     a.visited.push(place);
     if (stamps.includes(place) && stamps.every((p) => a.visited.includes(p))) a.coins += 300;

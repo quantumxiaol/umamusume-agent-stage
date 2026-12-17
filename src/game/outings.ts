@@ -1,6 +1,7 @@
 import { weekend } from "./calendar";
 import { activePlan } from "./friendship";
-import { bookingToday, meetingNow } from "./invitations";
+import { bookingToday, meetingNow, reserved } from "./invitations";
+import { rememberMoment } from "./community";
 import { roster, type Progress } from "./life";
 import { scheduled } from "./schedule";
 import type { PopUp } from "./simulation";
@@ -33,6 +34,7 @@ export function picnic(a: Progress) {
   const id = a.outing;
   a.hearts[id] = Math.min(100, (a.hearts[id] ?? 0) + 12);
   a.done.push("shared");
+  rememberMoment(a, "picnic", id);
   return "和" + roster[id] + "分享了午餐，感情加深了。去河堤散步吧！";
 }
 
@@ -67,7 +69,7 @@ export function outdoors(
       if (a.done.includes("picnic") || a.done.includes("river"))
         return "今天已经游玩过了，下个休息日再来约同学吧。";
       const friends = scheduled
-        .filter((id) => id !== a.player)
+        .filter((id) => id !== a.player && !reserved(a, id, a.day))
         .sort((x, y) => (a.hearts[y] ?? 0) - (a.hearts[x] ?? 0));
       return {
         title: s.label,
@@ -127,6 +129,7 @@ export function finishOuting(a: Progress) {
   if (id && a.done.includes("shared")) {
     a.hearts[id] = Math.min(100, (a.hearts[id] ?? 0) + 8);
     a.done.push("outing");
+    rememberMoment(a, "river", id);
     return "和" + roster[id] + "完成周末散步 · 体能 +2 · 好感提升";
   }
   return "河堤折返跑完成 · 体能 +2";

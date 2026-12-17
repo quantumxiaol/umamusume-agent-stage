@@ -1,4 +1,4 @@
-import type { Progress } from "./life";
+import type { Profile, Progress } from "./life";
 import { canPractice, isStudent, promisedPractice } from "./invitations";
 import { meetEnd, meetStart, scheduled } from "./schedule";
 
@@ -24,12 +24,12 @@ export function inviting(a: Progress, id: string) {
   return scheduled.includes(id) && canPractice(a, id);
 }
 export const activePlan = promisedPractice;
-export function remember(a: Progress) {
+export function remember(a: Profile, day: number) {
   const p = a.plan;
   if (p && p.state !== "declined") {
     a.memory = {
       id: p.id,
-      day: a.day,
+      day,
       result: p.state === "record" || p.state === "finished" ? p.state : "missed",
     };
   }

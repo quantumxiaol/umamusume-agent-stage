@@ -1,4 +1,6 @@
-import { path, route } from "./navigation";
+import { free, isExit, path, route } from "./navigation";
+import { homeOf, interests, residents } from "./residents";
+import { weekend } from "./calendar";
 import { dist, point, world, type Place, type Point, type Facing } from "./world";
 
 export const meetStart = 15 * 60;
@@ -32,49 +34,179 @@ function walk(start: number, end: number, from: Stop, to: Stop): Leg {
   return { start, end, steps };
 }
 
-const lobby: Stop = { place: "main_lobby", pos: point(21, 29) };
-const stand: Stop = { place: "training_ground", pos: meeting };
-const home: Stop = { place: "dormitory", pos: point(41, 30) };
-const classroom: Stop = { place: "classroom", pos: point(16, 19) };
-const hall: Stop = { place: "corridor", pos: point(19, 15) };
-const garden: Stop = { place: "goddess_plaza", pos: point(48, 34) };
-const plans: Record<string, Leg[]> = {
-  "silence-suzuka": [walk(870, meetStart, lobby, stand), walk(meetEnd, 1170, stand, home)],
-  "tokai-teio": [
-    walk(720, 732, classroom, hall),
-    walk(858, meetStart, hall, { place: "training_ground", pos: point(82, 78) }),
-    walk(meetEnd, 1105, { place: "training_ground", pos: point(82, 78) }, garden),
-  ],
-  "mejiro-mcqueen": [
-    walk(690, 710, { place: "main_lobby", pos: point(29, 19) }, garden),
-    walk(880, meetStart, garden, { place: "training_ground", pos: point(75, 78) }),
-    walk(
-      meetEnd,
-      1150,
-      { place: "training_ground", pos: point(75, 78) },
-      { place: "shopping_street", pos: point(47, 24) },
-    ),
-  ],
-};
-export const scheduled = Object.keys(plans);
-export function studentAt(id: string, minute: number): Stop & { moving: boolean; facing: Facing } {
-  const legs = plans[id]!;
-  const leg = legs.find((l) => l.end > minute);
-  if (!leg || minute <= leg.start) {
-    const stop = leg ? leg.steps[0]! : legs.at(-1)!.steps.at(-1)!;
-    return { place: stop.place, pos: stop.pos, moving: false, facing: "down" };
+// Keep a shortlist for the journal's direct practice invitations.
+export const scheduled = ["silence-suzuka", "tokai-teio", "mejiro-mcqueen"];
+export type Stroll = [host: string, guest: string];
+type Slot = Stop & { at: number; leave: number; label: string };
+type Plan = { slots: Slot[]; legs: (Leg | undefined)[] };
+export type Posture = Stop & { moving: boolean; facing: Facing; label: string };
+const cache = new Map<number, Map<string, Plan>>();
+const eveningPlans = new WeakMap<Stroll[], Map<string, Plan>>();
+
+function makePlans(day: number) {
+  const plans = new Map<string, Plan>();
+  const used = new Map<Place, Pick<Slot, "at" | "leave" | "pos">[]>();
+  function seat(place: Place, at: number, leave: number, fixed?: Point) {
+    const zone = world[place];
+    const taken = used.get(place) ?? [];
+    used.set(place, taken);
+    if (fixed) {
+      taken.push({ at, leave, pos: fixed });
+      return fixed;
+    }
+    const center =
+      place === "training_ground" ? point(80, 75) : place === "goddess_plaza" ? point(40, 42) : zone.start;
+    for (let i = 0; i < 400; i++) {
+      const col = i % 9,
+        row = Math.floor(i / 9);
+      const p = point(
+        center.x + (col % 2 ? -1 : 1) * Math.ceil(col / 2) * 3,
+        center.y + (row % 2 ? -1 : 1) * Math.ceil(row / 2) * 4 + ((col + row * 2) % 3) - 1,
+      );
+      if (
+        dist(center, p) < 2.5 ||
+        !free(zone, p.x, p.y) ||
+        zone.exits.some((e) => isExit(e, p)) ||
+        taken.some((t) => t.at <= leave && at <= t.leave && dist(t.pos, p) < 2.8)
+      )
+        continue;
+      taken.push({ at, leave, pos: p });
+      return p;
+    }
+    throw Error("No open spot in " + place);
   }
-  const i = leg.steps.findIndex((s) => s.at > minute);
-  const a = leg.steps[i - 1]!,
-    b = leg.steps[i]!;
+  const others = residents.filter((id) => !scheduled.includes(id));
+  for (const [i, id] of [...scheduled, ...others].entries()) {
+    const home = homeOf(id);
+    const [morning, training, evening] = interests[id as keyof typeof interests];
+    const slots: Slot[] = [];
+    const add = (at: number, leave: number, place: Place, label: string, pos?: Point) => {
+      slots.push({ at, leave, place, label, pos: seat(place, at, leave, pos) });
+    };
+    const core = i < 3;
+    const shift = (i + day) % 3;
+    add(0, 420 + (i % 5) * 3, home.place, "起床整理", home.pos);
+    add(
+      475,
+      core ? [870, 720, 690][i]! : 535 + (i % 6),
+      morning,
+      core ? ["晨间自习", "战术课", "晨间阅读"][i]! : "朝会前的自由时间",
+      core ? [point(21, 29), point(16, 19), point(29, 19)][i] : undefined,
+    );
+    if (!core) {
+      const study = (weekend(day) ? ["racecourse", "park", "shrine"] : ["classroom", "library", "clubroom"])[
+        shift
+      ]! as Place;
+      add(585, 680 + (i % 9), study, weekend(day) ? "周末出游" : "上午研修");
+      add(
+        735,
+        830 + (i % 12),
+        (["cafeteria", "goddess_plaza", "main_lobby"] as const)[(i + day) % 3]!,
+        "午休",
+      );
+    } else if (i === 1) add(732, 858, "corridor", "课间休息", point(19, 15));
+    else if (i === 2) add(710, 880, "goddess_plaza", "午间散步", point(48, 34));
+    add(
+      meetStart,
+      meetEnd,
+      training,
+      "放学后的练习",
+      core ? [meeting, point(82, 78), point(75, 78)][i] : undefined,
+    );
+    add(
+      core ? [1170, 1105, 1150][i]! : 1160,
+      1240 + (i % 10),
+      evening,
+      "傍晚散步",
+      core ? [point(41, 30), point(48, 34), point(47, 24)][i] : undefined,
+    );
+    add(1330, 1440, home.place, "回寮休息", home.pos);
+    plans.set(id, { slots, legs: [] });
+  }
+  return plans;
+}
+// An evening visit only changes the guest's last two walks. Leave the six
+// reusable timetable patterns untouched when another save has different friends.
+function visits(base: Map<string, Plan>, pairs: Stroll[]) {
+  const changed = new Map<string, Plan>();
+  const taken = [...base.values()].map((p) => p.slots.at(-2)!);
+  for (const [host, guest] of pairs) {
+    const visit = base.get(host)!.slots.at(-2)!;
+    const zone = world[visit.place];
+    let pos: Point | undefined;
+    for (let r = 3; r <= 7 && !pos; r++) {
+      for (const [dx, dy] of [
+        [r, 0],
+        [-r, 0],
+        [0, r],
+        [0, -r],
+        [r, 2],
+        [-r, -2],
+        [2, -r],
+        [-2, r],
+      ] as const) {
+        const p = point(visit.pos.x + dx, visit.pos.y + dy);
+        if (
+          free(zone, p.x, p.y) &&
+          !zone.exits.some((e) => isExit(e, p)) &&
+          !taken.some((s) => s.place === visit.place && dist(s.pos, p) < 2.6)
+        ) {
+          pos = p;
+          break;
+        }
+      }
+    }
+    if (!pos) continue;
+    const guestPlan = base.get(guest)!;
+    const slots = guestPlan.slots.slice();
+    const date = { ...slots.at(-2)!, place: visit.place, pos, label: "结伴散步" };
+    slots[slots.length - 2] = date;
+    taken.push(date);
+    changed.set(guest, { slots, legs: guestPlan.legs.slice(0, slots.length - 2) });
+  }
+  return changed;
+}
+function planFor(id: string, day: number, pairs?: Stroll[]) {
+  const pattern = (day % 3) + (weekend(day) ? 3 : 0);
+  if (!cache.has(pattern)) cache.set(pattern, makePlans(day));
+  const base = cache.get(pattern)!;
+  if (pairs?.length) {
+    if (!eveningPlans.has(pairs)) eveningPlans.set(pairs, visits(base, pairs));
+    const visit = eveningPlans.get(pairs)!.get(id);
+    if (visit) return visit;
+  }
+  return base.get(id)!;
+}
+export function agenda(id: string, day: number, pairs?: Stroll[]) {
+  return planFor(id, day, pairs).slots;
+}
+export function studentAt(id: string, minute: number, day = 1, pairs?: Stroll[]): Posture {
+  const { slots, legs } = planFor(id, day, pairs);
+  const index = slots.findIndex((s) => minute <= s.leave);
+  const to = slots[index] ?? slots.at(-1)!;
+  if (minute >= to.at || index < 1)
+    return { place: to.place, pos: to.pos, moving: false, facing: "down", label: to.label };
+  const from = slots[index - 1]!;
+  if (from.place === to.place && dist(from.pos, to.pos) === 0)
+    return { place: from.place, pos: from.pos, moving: false, facing: "down", label: from.label };
+  const leg = (legs[index] ??= walk(from.leave, to.at, from, to));
+  let lo = 1,
+    hi = leg.steps.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (leg.steps[mid]!.at > minute) hi = mid;
+    else lo = mid + 1;
+  }
+  const a = leg.steps[lo - 1]!,
+    b = leg.steps[lo]!;
   const ratio = (minute - a.at) / (b.at - a.at);
   const dx = b.pos.x - a.pos.x,
     dy = b.pos.y - a.pos.y;
-  const facing = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "left" : "right") : dy < 0 ? "up" : "down";
   return {
     place: a.place,
     pos: a.place === b.place ? point(a.pos.x + dx * ratio, a.pos.y + dy * ratio) : a.pos,
+    facing: Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "left" : "right") : dy < 0 ? "up" : "down",
     moving: true,
-    facing,
+    label: "在路上",
   };
 }

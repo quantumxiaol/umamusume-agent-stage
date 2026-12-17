@@ -56,6 +56,7 @@ function response(stage_actions: unknown[]) {
 }
 it("exposes only one controlled NPC and one trainer, with distinct anchors and no save payload", () => {
   const g = new Campus();
+  g.change("special-week");
   expect(() => sessionRequest(g, g.walkers[0]!.id)).toThrow(/训练员/);
   g.change("trainer");
   for (const place of places) {
@@ -105,6 +106,7 @@ it("does not truncate appended dialogue, move the player, accept stale turns or 
 });
 it("requires a student-aware session, carries only confirmed facts and rejects late actions", () => {
   const g = new Campus();
+  g.change("special-week");
   go(g, "main_lobby");
   expect(supportsGameTurns({ ...caps, action_results: 0 })).toBe(false);
   expect(() => sessionRequest(g, id, { ...caps, player_character: 0 })).toThrow(/训练员/);
@@ -194,6 +196,7 @@ it.each(["trainer", "special-week"])("round-trips a library turn as %s", (player
 
 it("round-trips an invitation, keeps the original slot and conveys acceptance on the next turn", () => {
   const g = new Campus();
+  g.change("special-week");
   go(g, "main_lobby");
   const create = sessionRequest(g, id, caps);
   const metadata = { ...game, invites: true };

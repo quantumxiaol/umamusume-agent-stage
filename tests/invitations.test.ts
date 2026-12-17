@@ -15,6 +15,7 @@ type Turn = ReturnType<typeof turnRequest>;
 async function offer(kind: Activity, opts: { partner?: string; day?: number; legacy?: boolean; plain?: boolean } = {}) {
   const id = opts.partner ?? npc;
   const g = new Campus();
+  g.change("special-week");
   g.a.day = opts.day ?? 1;
   g.a.place = "main_lobby";
   g.a.pos = point(22, 30);
@@ -192,7 +193,7 @@ it("respects day boundaries, schedule conflicts, cancellations, identity and old
   const g = new Campus(old);
   expect(g.a.day).toBe(6);
   expect(acceptInvitation(g.a, { kind: "shopping", day: 6, id: npc })).toBe(true);
-  expect(restore(JSON.stringify({ ...g.a, bookings: [{ ...g.a.bookings[0], day: 777 }] })).day).toBe(1);
+  expect(restore(JSON.stringify({ ...g.a, bookings: [{ ...g.a.bookings[0], day: 777 }] }))).toMatchObject({day:6,bookings:[]});
   g.cancelBooking("shopping");
   expect(g.a.bookings).toEqual([]);
   expect(acceptInvitation(g.a, { kind: "shopping", day: 6, id: npc })).toBe(true);
@@ -211,7 +212,7 @@ it("reserves separate days, blocks a double booking and cancels only the chosen 
   const after = reload(g);
   expect(after.a.bookings.map((b) => b.day)).toEqual([1, 6]);
   after.change(npc);
-  expect(after.a.player).toBe("special-week");
+  expect(after.a.player).toBe("trainer");
   after.cancelBooking("shopping");
   expect(acceptInvitation(after.a, { kind: "practice", id: npc, day: 1 })).toBe(true);
   expect(acceptInvitation(after.a, { kind: "shopping", id: npc, day: 1 })).toBe(false);
