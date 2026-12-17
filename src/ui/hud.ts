@@ -194,7 +194,7 @@ export class Hud {
         g.open("options");
         break;
       case "zoom":
-        this.onZoom(Number(value));
+        this.zoom(Number(value));
         break;
       case "reset":
         this.resetConfirm = true;
@@ -208,6 +208,11 @@ export class Hud {
     }
     if (op !== "reset") this.resetConfirm = false;
   }
+  private zoom(step: number) {
+    this.onZoom(step);
+    const display = this.overlay.querySelector("output.zoom");
+    if (display) display.textContent = this.view.zoom * 100 + "%";
+  }
   private slot(i: number) {
     const id = belt[i];
     if (!id) return;
@@ -220,6 +225,11 @@ export class Hud {
     if (this.talk.active) {
       if (key === "escape") this.talk.close();
       return;
+    }
+    if (!g.page || g.page === "options") {
+      if (key === "+" || key === "=") return this.zoom(1);
+      if (key === "-") return this.zoom(-1);
+      if (key === "0") return this.zoom(0);
     }
     if (g.observing) {
       if (key === "escape") this.run(g.page ? "close" : "unwatch");
@@ -719,9 +729,13 @@ export class Hud {
         return (
           "<p>点击地面走动，点击同学或设施会自动走近互动。学园地图可跨区步行。</p>" +
           "<dl><dt>W A S D / 方向键</dt><dd>移动　Shift 奔跑</dd><dt>E / 空格</dt><dd>互动或确认</dd><dt>M / J</dt><dd>地图 / 手帐</dd><dt>B / C</dt><dd>背包 / 扮演与换装</dd><dt>V</dt><dd>日程、回忆、跟随视角</dd><dt>Esc</dt><dd>返回或停止寻路</dd></dl>" +
-          "<footer>" +
-          button("zoom/-1", "缩小") +
-          button("zoom/1", "放大") +
+          '<div class="switch zoom-controls"><output class="zoom" aria-label="镜头缩放">' +
+          this.view.zoom * 100 +
+          "%</output>" +
+          button("zoom/-1", "缩小 −") +
+          button("zoom/0", "还原 0") +
+          button("zoom/1", "放大 + / =") +
+          "</div><footer>" +
           button("sound", a.muted ? "开启声音" : "关闭声音") +
           button("wardrobe", "换装") +
           "</footer>" +

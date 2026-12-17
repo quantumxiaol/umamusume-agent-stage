@@ -456,6 +456,15 @@ dl {
 dd {
   margin: 0;
 }
+.zoom-controls {
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+  gap: 6px;
+}
+.zoom-controls output {
+  min-width: 4em;
+  text-align: center;
+}
 .talk {
   display: flex;
   align-items: center;

@@ -55,7 +55,7 @@ class Academy extends Phaser.Scene {
     const signal = this.eventsAbort.signal;
     window.addEventListener("resize", resize, { signal });
     this.hud.onZoom = (d) => {
-      this.view.zoom = clamp(this.view.zoom + d * 0.125, 0.75, 1.5);
+      this.view.zoom = d === 0 ? 1 : clamp(this.view.zoom + d * 0.125, 0.75, 1.5);
       resize();
     };
     let warned = false;
@@ -106,7 +106,13 @@ class Academy extends Phaser.Scene {
           }
           return;
         }
-        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+        if (
+          e.key !== "Escape" &&
+          e.target instanceof HTMLElement &&
+          (e.target.isContentEditable || e.target.matches("input, textarea, select"))
+        )
+          return;
         if (e.target instanceof HTMLButtonElement && ["Enter", " "].includes(e.key)) return;
         const key = e.key.toLowerCase();
         if ([" ", "arrowdown", "arrowup", "arrowleft", "arrowright"].includes(key)) e.preventDefault();
