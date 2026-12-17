@@ -1,4 +1,6 @@
 import type Phaser from "phaser";
+import { lines, liveMeeting } from "../game/community";
+import { roster } from "../game/life";
 import { raceGoal } from "../game/calendar";
 import { activePlan, inviting } from "../game/friendship";
 import { meetingNow } from "../game/invitations";
@@ -90,7 +92,7 @@ export class View {
     const g = this.game;
     const x = Math.round(p.x * X),
       y = Math.round(p.y * Y);
-    const key = bundle(id, player ? g.a.race : g.a.place === "training_ground");
+    const key = bundle(id, player ? g.a.race : ["training_ground", "racecourse"].includes(g.zone.id));
     const t = this.time;
     const phase = moving
       ? Math.floor(t * (player && g.sprint ? 9 : 6)) % 2
@@ -110,17 +112,21 @@ export class View {
       64,
       64,
     );
-    if (player) {
-      arrow(c, x, y - 66 + bob(t));
+    if (player || id === g.observing) {
+      arrow(c, x, y - 66 + bob(t), g.observing ? "#66e7e4" : "#ffbd22");
     } else {
       const actor = p as Campus["walkers"][number];
       this.hit(actor, x - 19, y - 77, 38, 82);
-      if (g.stageFocus ? actor === g.stageFocus :
-        inviting(g.a, id) ||
-        activePlan(g.a)?.id === id ||
-        meetingNow(g.a)?.id === id ||
-        this.hover === actor ||
-        (!g.a.done.includes("talk:" + id) && actor === g.walkers[0])
+      if (
+        g.observing
+          ? false
+          : g.stageFocus
+            ? actor === g.stageFocus
+            : inviting(g.a, id) ||
+              activePlan(g.a)?.id === id ||
+              meetingNow(g.a)?.id === id ||
+              this.hover === actor ||
+              (!g.a.done.includes("talk:" + id) && actor === g.walkers[0])
       )
         bubble(c, x, y - 67 + bob(t));
     }
@@ -142,12 +148,12 @@ export class View {
       top > this.camera.y + this.height
     )
       return;
-    if (p.kind === "flag" && g.a.place === "main_lobby") {
+    if (p.kind === "flag" && g.zone.id === "main_lobby") {
       ellipse(c, x, y, 24, 11, "#f8f8d768");
       glint(c, x, y + bob(this.time), 4);
       return;
     }
-    const player = g.a.pos;
+    const player = g.focus ?? g.a.pos;
     const hidden = player.y < p.y && Math.abs(player.x - p.x) * X < w / 2 + 8 && player.y * Y > top + 8;
     if (hidden) c.globalAlpha = p.kind === "arch" ? 0.73 : 0.38;
     c.drawImage(img, Math.round(left), top);
@@ -188,7 +194,13 @@ export class View {
       this.hit(site, left, top, w, h);
       if (this.hover === site) glint(c, x, top - 5, 5);
     }
-    if (p.kind === "stairs" || p.kind === "dormRed" || p.kind === "door" || p.kind === "bakery") {
+    if (
+      p.kind === "stairs" ||
+      p.kind === "dormRed" ||
+      p.kind === "dormBlue" ||
+      p.kind === "door" ||
+      p.kind === "bakery"
+    ) {
       const door = g.zone.exits.find((e) => e.x === p.x && e.y === p.y + 1);
       if (door) this.hit(door, left, top, w, h);
     }
@@ -209,8 +221,16 @@ export class View {
       this.sorted = z.props.slice().sort((a, b) => a.y - b.y);
       this.hover = undefined;
     }
-    const focus = g.stageFocus ?? a.pos;
-    const target = g.stageFocus ? 0.39 : z.id === "riverbank" ? 0.42 : g.moving && a.facing === "down" ? 0.54 : 0.675;
+    const focus = g.focus ?? a.pos;
+    const target = g.observing
+      ? 0.48
+      : g.stageFocus
+        ? 0.39
+        : z.id === "riverbank"
+          ? 0.42
+          : g.moving && a.facing === "down"
+            ? 0.54
+            : 0.675;
     this.high = changed ? target : this.high + (target - this.high) * Math.min(1, dt * 2);
     const left =
       w > z.w * X
@@ -234,6 +254,20 @@ export class View {
         box(c, "#e2fffe9e", x, y, 5 + Math.cos(this.time * 2 + i) * 4, 1);
       }
     }
+    if (z.id === "pool") {
+      for (let i = 0; i < 93; i++) {
+        const x = 10 + ((i * 83 + this.time * 0.65) % 33),
+          y = 16 + ((i * 23) % 11);
+        box(
+          c,
+          "#c4fffa99",
+          x * X,
+          y * Y + Math.sin(this.time * 2 + i) * 3,
+          10 + 6 * Math.sin(i + this.time),
+          2,
+        );
+      }
+    }
     if (!indoors(z.id) && z.id !== "riverbank")
       for (let i = -1; i <= Math.ceil(w / 100); i++) {
         const x = (Math.floor(left / 100) + i) * 100;
@@ -248,7 +282,7 @@ export class View {
         face: walker.facing,
         moving: walker.moving && (!g.stageFocus || g.stageFocus === walker),
       })),
-      { p: a.pos, id: a.player, face: a.facing, moving: g.moving },
+      ...(g.observing ? [] : [{ p: a.pos, id: a.player, face: a.facing, moving: g.moving }]),
     ].sort((a, b) => a.p.y - b.p.y);
     let i = 0;
     const drawThrough = (depth: number) => {
@@ -264,11 +298,40 @@ export class View {
     drawThrough(Infinity);
     this.lighting(c, z, a.minute);
     if (!indoors(z.id)) this.petals(c, left, top);
+    if (!g.page) {
+      // Only a nearby pair speaks on screen. Following one takes priority.
+      const actors = g.walkers.slice().sort((a, b) => dist(a, focus) - dist(b, focus));
+      for (const w of actors) {
+        if (dist(w, focus) > 9) break;
+        if (g.observing && w.id !== g.observing) continue;
+        const m = liveMeeting(a, w.id);
+        if (!m || m.place !== z.id || !m.pair.every((id) => actors.some((other) => other.id === id)))
+          continue;
+        const speaker = (a.minute - m.minute) % 8 < 4 ? 0 : 1;
+        const friend = actors.find((other) => other.id === m.pair[speaker])!;
+        const text = roster[friend.id] + "  " + lines(m)[speaker + 1];
+        c.font = 'bold 12px "PingFang SC", sans-serif';
+        const size = Math.ceil(c.measureText(text).width) + 20;
+        const x = clamp(friend.x * X, left + size / 2 + 4, left + this.width - size / 2 - 4),
+          y = friend.y * Y - 100;
+        box(c, "#673823", x - size / 2 - 2, y - 2, size + 4, 28);
+        box(c, "#fff8d9", x - size / 2, y, size, 24);
+        box(c, "#fff8d9", x - 4, y + 24, 8, 5);
+        c.fillStyle = "#553322";
+        c.textAlign = "center";
+        c.fillText(text, x, y + 16);
+        break;
+      }
+    }
+    if (g.observing) {
+      c.restore();
+      return;
+    }
     for (const e of z.exits) {
       const x = e.x * X,
         y = e.y * Y;
       const label = names[e.to];
-      const near = dist(e, a.pos) < 12;
+      const near = z.id === "corridor" || dist(e, a.pos) < 12;
       if (near && dist(e, a.pos) > 2.25) {
         const y0 =
           y + (e.face === "up" ? -58 : e.face === "down" ? (indoors(z.id) ? -4 : 20) : -30) + bob(this.time);

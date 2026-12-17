@@ -353,6 +353,8 @@ time {
 }
 #overlay {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   place-items: center;
   background: #41264452;
   padding: 18px;
@@ -975,4 +977,330 @@ body:has(.chatting) #hud {
   }
   .invite-choices { grid-column: 1 / -1; }
   .invite-choices button { flex: 1; }
+}
+
+/* The same directory doubles as the spectator's camera selector. */
+#people {
+  position: absolute;
+  top: calc(var(--gap) + 112px);
+  left: var(--gap);
+  padding: 7px 12px;
+  font-size: 14px;
+}
+#people kbd {
+  color: #986029;
+  margin-left: 5px;
+}
+.observing :is(#stamina, #gear, #belt, #action, #people, #notice, .coins) {
+  display: none;
+}
+.observing #location {
+  pointer-events: none;
+}
+#watch {
+  position: absolute;
+  bottom: max(26px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 13px;
+  white-space: nowrap;
+  max-width: calc(100% - 24px);
+}
+#watch .portrait {
+  width: 54px;
+  height: 54px;
+  margin: 0;
+}
+#watch small,
+.directory small {
+  display: block;
+  color: #925332;
+  font-size: 13px;
+}
+.watch-title {
+  min-width: 206px;
+}
+.watch-actions {
+  display: flex;
+  gap: 6px;
+}
+.watch-actions button {
+  padding: 7px 12px;
+  background: #ffda84;
+  border: 2px solid #985225;
+  border-radius: 6px;
+  box-shadow: 0 2px #ad612e;
+  font-size: 14px;
+}
+.watch-actions .leave-watch {
+  background: #8c492a;
+  color: #fff8dc;
+}
+.watch-actions button:hover {
+  filter: brightness(1.09);
+}
+.window.people {
+  width: min(100%, 832px);
+  min-width: 0;
+}
+.directory {
+  display: grid;
+  grid-template-columns: 188px minmax(0, 1fr);
+  gap: 16px;
+  height: min(548px, 100dvh - 155px);
+}
+.people-list,
+.entries {
+  overflow: auto;
+  scrollbar-color: #d29145 #ffdf96;
+  overscroll-behavior: contain;
+  padding: 1px 7px 4px 0;
+}
+.people-list button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 7px;
+  padding: 3px 6px;
+  font-size: 14px;
+  border-color: #d89c4f;
+  box-shadow: 0 1px #b7702d;
+  background: #ffe4a1;
+}
+.people-list .portrait {
+  width: 46px;
+  height: 46px;
+  margin: 0;
+  flex-shrink: 0;
+}
+.people-list button.chosen,
+.people-tabs .selected {
+  background: #7d9c48;
+  border-color: #476327;
+  color: #fffde3;
+  box-shadow:
+    inset 0 2px #b9d479,
+    0 2px #557432;
+}
+.people-list .chosen small {
+  color: #f7ffcf;
+}
+.person-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  gap: 12px;
+}
+.person-head {
+  background: #ffe09a;
+  border: 2px solid #dca453;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px;
+}
+.person-head .portrait {
+  flex-shrink: 0;
+  margin: 0;
+  border-radius: 6px;
+  background-color: #fff0c0;
+  box-shadow: 0 2px #cb813f;
+}
+.person-head b {
+  font-size: 19px;
+}
+.person-head div > span {
+  font-size: 14px;
+}
+.person-head small {
+  margin: 3px 0;
+}
+.person-actions {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: auto;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: 245px;
+}
+.person-actions button,
+.people-tabs button,
+.window .save-line {
+  font-size: 14px;
+  padding: 5px 10px;
+}
+.people-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.entries {
+  flex: 1;
+  min-height: 0;
+}
+.person-summary,
+.quiet {
+  font-size: 14px;
+  color: #864b29;
+}
+.time-slot {
+  display: grid;
+  grid-template-columns: 65px 1fr 1fr;
+  padding: 7px 10px;
+  border-bottom: 1px dashed #dcac64;
+  align-items: center;
+  font-size: 14px;
+}
+.time-slot b {
+  font:
+    bold 15px ui-monospace,
+    monospace;
+  color: #ac5727;
+}
+.time-slot.now {
+  background: #f0f1b1;
+  border-radius: 6px;
+  color: #3e652e;
+}
+.time-slot:last-of-type {
+  margin-bottom: 9px;
+}
+.ties {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.entries button {
+  font-size: 12px;
+  padding: 4px 8px;
+  margin-bottom: 4px;
+}
+.news-line {
+  padding: 9px 4px;
+  border-bottom: 1px dashed #dcac64;
+  overflow-wrap: anywhere;
+}
+.news-line b {
+  display: block;
+  font-size: 15px;
+  margin: 4px 0;
+}
+.news-line span {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 6px;
+}
+.window .save-line {
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+@media (max-width: 760px), (max-height: 540px) {
+  #people {
+    top: calc(var(--gap) + 90px);
+    padding: 5px 8px;
+    font-size: 12px;
+  }
+  #watch {
+    flex-wrap: wrap;
+    justify-content: center;
+    width: max-content;
+    gap: 5px;
+    padding: 6px 9px;
+  }
+  #watch .portrait {
+    height: 39px;
+    width: 39px;
+  }
+  .watch-actions {
+    justify-content: center;
+  }
+  .watch-actions button {
+    padding: 5px 9px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 700px) {
+  .directory {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    height: calc(100dvh - 145px);
+    min-height: 445px;
+  }
+  .people-list {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+    padding-bottom: 7px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .people-list button {
+    width: auto;
+    min-width: 78px;
+    font-size: 12px;
+    display: block;
+    margin: 0;
+    padding: 4px;
+    text-align: center;
+  }
+  .people-list small {
+    display: none;
+  }
+  .people-list .portrait {
+    margin: auto;
+    height: 36px;
+    width: 36px;
+  }
+  .person-info {
+    flex: 1;
+    gap: 9px;
+  }
+  .person-head {
+    flex-wrap: wrap;
+    gap: 7px;
+    padding: 7px 9px;
+  }
+  .person-head .portrait {
+    width: 56px;
+    height: 56px;
+  }
+  .person-head b {
+    font-size: 16px;
+  }
+  .person-actions {
+    width: 100%;
+    margin: 0;
+    justify-content: flex-start;
+    max-width: none;
+  }
+  .person-actions button,
+  .people-tabs button {
+    font-size: 13px;
+    padding: 5px 7px;
+  }
+  .time-slot {
+    grid-template-columns: 52px 1fr 1fr;
+    padding: 7px 2px;
+    font-size: 13px;
+  }
+  .time-slot b {
+    font-size: 13px;
+  }
+  .time-slot small,
+  .directory small {
+    font-size: 12px;
+  }
+  .person-summary,
+  .quiet {
+    font-size: 13px;
+  }
 }

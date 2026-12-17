@@ -7,8 +7,18 @@ import { names, places, stamps, tour, world, type Place } from "../game/world";
 import { regionAt } from "../art/guide";
 import type { View } from "../art/view";
 import { free, route } from "../game/navigation";
+import { PeoplePanel } from "./people";
+import { homeOf } from "../game/residents";
 import { TalkPanel } from "./conversation";
-import { activities, bookingToday, expired, isActivity, meetingNow, summary, type Booking } from "../game/invitations";
+import {
+  activities,
+  bookingToday,
+  expired,
+  isActivity,
+  meetingNow,
+  summary,
+  type Booking,
+} from "../game/invitations";
 
 const get = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const icon = (i: string) => '<span class="icon ' + i + '"></span>';
@@ -24,13 +34,15 @@ const titles: Record<Page, string> = {
   map: "学园地图",
   bag: "随身背包",
   journal: "学园手帐",
-  wardrobe: "角色与换装",
+  wardrobe: "扮演与个人存档",
+  people: "学园动态",
   options: "操作与设置",
 };
 const dayName = (n: number) => "春 " + n + " 日　周" + "一二三四五六日"[(n - 1) % 7];
 
 export class Hud {
   readonly talk: TalkPanel;
+  private people: PeoplePanel;
   private overlay = get("#overlay");
   private ui = get("#hud");
   private oldRevision = -1;
@@ -55,6 +67,7 @@ export class Hud {
     private g: Campus,
     private view: View,
   ) {
+    this.people = new PeoplePanel(g);
     this.talk = new TalkPanel(g, this.overlay);
     get("#loading").hidden = true;
     this.ui.hidden = false;
@@ -72,6 +85,12 @@ export class Hud {
   private run(op: string) {
     const g = this.g;
     const [cmd, value] = op.split("/");
+    if (
+      g.observing &&
+      !["people", "close", "person", "panel", "observe", "unwatch", "speed", "later", "forget"].includes(cmd!)
+    )
+      return;
+    if (this.people.command(cmd!, value)) return;
     switch (cmd) {
       case "close":
         g.open(null);
@@ -81,7 +100,7 @@ export class Hud {
         break;
       case "friend": {
         const s = scheduled.includes(value!)
-          ? studentAt(value!, activePlan(g.a) ? meetStart : g.a.minute)
+          ? studentAt(value!, activePlan(g.a) ? meetStart : g.a.minute, g.a.day, g.a.town.walks)
           : activities.practice;
         const near = { x: s.pos.x + 1, y: s.pos.y + 1 };
         g.travel(s.place, free(world[s.place], near.x, near.y) ? near : s.pos);
@@ -97,14 +116,15 @@ export class Hud {
       case "cancel-date": {
         if (!isActivity(value)) return;
         const date = value === "practice" ? activePlan(g.a) : g.a.bookings.find((b) => b.kind === value);
-        if (date) g.open({
-          title: "取消约定",
-          body: "要取消和" + roster[date.id] + "的" + activities[value].title + "吗？",
-          actions: [
-            { label: "保留约定", run: () => g.open("journal") },
-            { label: "确认取消", run: () => g.cancelBooking(value) },
-          ],
-        });
+        if (date)
+          g.open({
+            title: "取消约定",
+            body: "要取消和" + roster[date.id] + "的" + activities[value].title + "吗？",
+            actions: [
+              { label: "保留约定", run: () => g.open("journal") },
+              { label: "确认取消", run: () => g.cancelBooking(value) },
+            ],
+          });
         break;
       }
       case "board": {
@@ -163,7 +183,7 @@ export class Hud {
         g.use(value as Item);
         break;
       case "wear":
-        g.change(value!, g.a.race);
+        g.change(value!);
         break;
       case "change":
         g.change(g.a.player, !g.a.race);
@@ -200,7 +220,15 @@ export class Hud {
       if (key === "escape") this.talk.close();
       return;
     }
+    if (g.observing) {
+      if (key === "escape") this.run(g.page ? "close" : "unwatch");
+      else if (key === "v") this.run(g.page ? "close" : "people");
+      else if (!g.page && key === " ") this.run("speed");
+      else if (!g.page && key === "n") this.run("later");
+      return;
+    }
     const shortcut: Record<string, Page> = {
+      v: "people",
       m: "map",
       b: "bag",
       j: "journal",
@@ -228,9 +256,11 @@ export class Hud {
   update() {
     const g = this.g,
       a = g.a;
-    const stamp = [a.day, Math.floor(a.minute), a.place, a.coins, Math.ceil(a.stamina)].join(".");
+    this.people.update();
+    this.ui.classList.toggle("observing", !!g.observing);
+    const stamp = [a.day, Math.floor(a.minute), g.zone.id, a.coins, Math.ceil(a.stamina)].join(".");
     if (this.oldStatus !== stamp) {
-      this.who.textContent = names[a.place];
+      this.who.textContent = names[g.zone.id];
       this.date.textContent = dayName(a.day);
       this.coins.textContent = String(a.coins);
       this.sun.className = "icon " + (a.minute < 1110 ? "sun" : "moon");
@@ -321,6 +351,10 @@ export class Hud {
       (typeof pg === "string" ? this.render(pg) : this.dialogue(pg)) +
       "</div></section>";
     if (pg === "map") this.drawMap();
+    if (pg === "people")
+      this.overlay
+        .querySelector(".people-list .chosen")
+        ?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
   private dialogue(p: PopUp) {
     const enabled = p.contact && ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname);
@@ -355,7 +389,7 @@ export class Hud {
             "friend/" + key,
             roster[key] +
               " · " +
-              names[studentAt(key, a.minute).place] +
+              names[this.g.where(key).place] +
               (a.partners[key] ? " ♥" + a.partners[key] : ""),
           ),
         )
@@ -383,17 +417,33 @@ export class Hud {
     const a = this.g.a;
     const slot = activities[b.kind];
     const missed = expired(a, b);
-    const line = missed ? "已过约定时间，明天再约吧。" :
-      b.together ? "正在同行，到咖啡小站一起坐坐。" :
-      meetingNow(a) === b ? roster[b.id] + "正在等你。 " + slot.note : slot.note;
-    const actions = missed || this.g.lap ? "" :
-      '<div class="sites">' +
-      (b.day === a.day && a.minute < slot.start ? button("wait/" + slot.start, "等到见面时间") : "") +
-      (b.day === a.day ? button("date", b.together ? "去咖啡小站" : "前往约定地点", "primary") : "") +
-      (b.kind === "picnic" && !a.bag.bento ? button("go/bakery_shop", "准备便当") : "") +
-      button("cancel-date/" + b.kind, "取消约定") + "</div>";
-    return '<div class="tour"><h2>和' + roster[b.id] + "的约定</h2><p>" + summary(a.day, b) +
-      "<br>" + line + "</p>" + actions + "</div>";
+    const line = missed
+      ? "已过约定时间，明天再约吧。"
+      : b.together
+        ? "正在同行，到咖啡小站一起坐坐。"
+        : meetingNow(a) === b
+          ? roster[b.id] + "正在等你。 " + slot.note
+          : slot.note;
+    const actions =
+      missed || this.g.lap
+        ? ""
+        : '<div class="sites">' +
+          (b.day === a.day && a.minute < slot.start ? button("wait/" + slot.start, "等到见面时间") : "") +
+          (b.day === a.day ? button("date", b.together ? "去咖啡小站" : "前往约定地点", "primary") : "") +
+          (b.kind === "picnic" && !a.bag.bento ? button("go/bakery_shop", "准备便当") : "") +
+          button("cancel-date/" + b.kind, "取消约定") +
+          "</div>";
+    return (
+      '<div class="tour"><h2>和' +
+      roster[b.id] +
+      "的约定</h2><p>" +
+      summary(a.day, b) +
+      "<br>" +
+      line +
+      "</p>" +
+      actions +
+      "</div>"
+    );
   }
   private outing() {
     const a = this.g.a;
@@ -401,8 +451,9 @@ export class Hud {
       ? "✓ 一起吃了便当，完成了折返跑。"
       : a.outing
         ? "同行 · " + roster[a.outing] + (a.done.includes("shared") ? " · 去河堤起跑旗" : " · 去公园花亭野餐")
-        : bookingToday(a) ? "今天已有约定，按手帐里的时间赴约。" :
-          "周末在站前公告板约同学散步。用 2 根胡萝卜和 1 个面包做便当，去公园野餐，再去河堤折返跑。";
+        : bookingToday(a)
+          ? "今天已有约定，按手帐里的时间赴约。"
+          : "周末在站前公告板约同学散步。用 2 根胡萝卜和 1 个面包做便当，去公园野餐，再去河堤折返跑。";
     return (
       "<h2>府中散步 · 便当 ×" +
       a.bag.bento +
@@ -463,6 +514,8 @@ export class Hud {
     const g = this.g,
       a = g.a;
     switch (page) {
+      case "people":
+        return this.people.render();
       case "map": {
         const z = g.zone;
         return (
@@ -527,6 +580,15 @@ export class Hud {
         );
       case "journal":
         return (
+          '<div class="switch"><b>' +
+          roster[a.player] +
+          " · " +
+          homeOf(a.player).label +
+          "</b>" +
+          (!g.lap ? button("home", a.player === "trainer" ? "回办公室" : "回寝室") : "") +
+          button("mine", "个人回忆") +
+          "</div>" +
+          (a.tokyoBest ? "<p>东京赛场 · 个人最佳 " + a.tokyoBest.toFixed(1) + " 秒</p>" : "") +
           "<p>体能 " +
           a.fitness +
           "　学识 " +
@@ -543,7 +605,7 @@ export class Hud {
                 a.tourStep < 0 ? "出发去宿舍" : "继续前往" + tour[a.tourStep]!.label,
                 "primary",
               )) +
-          `</div><h2>今日课程</h2><div class="tasks">${button("go/classroom", weekend(a.day) ? "周末休课 · 前往教室" : a.done.includes("lesson") ? "✓ 上午课已完成" : a.minute < 720 ? "战术教室 · 中午前听课" : "明早开课 · 查看教室")}${button("go/bedroom", "返回寝室")}</div>` +
+          `</div><h2>今日课程</h2><div class="tasks">${button("go/classroom", weekend(a.day) ? "周末休课 · 前往教室" : a.done.includes("lesson") ? "✓ 上午课已完成" : a.minute < 720 ? "战术教室 · 中午前听课" : "明早开课 · 查看教室")}${button("go/" + homeOf(a.player).place, a.player === "trainer" ? "返回办公室" : "返回寝室")}</div>` +
           a.bookings.map((b) => this.datePlan(b)).join("") +
           (a.done.includes("shopping") ? "<h2>✓ 今天已结伴逛完商店街</h2>" : "") +
           this.appointment() +
@@ -593,12 +655,24 @@ export class Hud {
           "</b>" +
           (a.player !== "trainer" ? button("change", "换上" + (a.race ? "制服" : "决胜服")) : "") +
           "</div>" +
+          '<div class="switch"><p>每个身份独立保存，日期与时间共享。</p>' +
+          button("people", "跟随视角 · V") +
+          "</div>" +
           '<div class="cast">' +
-          Object.entries(roster)
-            .map(([k, name]) =>
+          ["trainer", ...Object.keys(roster).filter((k) => k !== "trainer")]
+            .map((k) =>
               button(
                 "wear/" + k,
-                portrait(k, a.race) + "<span>" + name + "</span><small>♥ " + (a.hearts[k] ?? 0) + "</small>",
+                portrait(k, (k === a.player ? a : a.lives[k])?.race) +
+                  "<span>" +
+                  roster[k] +
+                  "</span><small>" +
+                  (k === a.player
+                    ? "当前身份"
+                    : a.lives[k]
+                      ? names[a.lives[k]!.place] + " · 继续"
+                      : "开始扮演") +
+                  "</small>",
                 k === a.player ? "primary" : "",
               ),
             )
@@ -608,7 +682,7 @@ export class Hud {
       case "options":
         return (
           "<p>点击地面走动，点击同学或设施会自动走近互动。学园地图可跨区步行。</p>" +
-          "<dl><dt>W A S D / 方向键</dt><dd>移动　Shift 奔跑</dd><dt>E / 空格</dt><dd>互动或确认</dd><dt>M / J</dt><dd>地图 / 手帐</dd><dt>B / C</dt><dd>背包 / 换装</dd><dt>Esc</dt><dd>返回或停止寻路</dd></dl>" +
+          "<dl><dt>W A S D / 方向键</dt><dd>移动　Shift 奔跑</dd><dt>E / 空格</dt><dd>互动或确认</dd><dt>M / J</dt><dd>地图 / 手帐</dd><dt>B / C</dt><dd>背包 / 扮演与换装</dd><dt>V</dt><dd>日程、回忆、跟随视角</dd><dt>Esc</dt><dd>返回或停止寻路</dd></dl>" +
           "<footer>" +
           button("zoom/-1", "缩小") +
           button("zoom/1", "放大") +
@@ -618,7 +692,7 @@ export class Hud {
           "<footer>" +
           button(
             this.resetConfirm ? "restart" : "reset",
-            this.resetConfirm ? "确认清除当前存档" : "重新开始",
+            this.resetConfirm ? "确认清除全部角色及校园记录" : "重新开始整个学园",
             "danger",
           ) +
           button("close", "继续游戏", "primary") +

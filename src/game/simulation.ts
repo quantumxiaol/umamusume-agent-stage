@@ -52,7 +52,7 @@ import {
   type Site,
 } from "./world";
 
-export type Page = "map" | "bag" | "journal" | "wardrobe" | "options";
+export type Page = "people" | "map" | "bag" | "journal" | "wardrobe" | "options";
 export type PopUp = {
   title: string;
   body: string;
@@ -826,6 +826,7 @@ export class Campus {
           { label: "离开", run: close },
         ],
       });
+    if (target.event === "people") return this.open("people");
     const service = venue(a, target.event);
     if (service) return dialog(service.body, service.label, () => this.finish(service.run()));
     const activity = outdoors(a, target, (msg) => this.finish(msg), close);
