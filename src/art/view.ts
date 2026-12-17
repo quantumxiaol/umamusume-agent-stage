@@ -32,11 +32,12 @@ function glint(c: Brush, x: number, y: number, r: number) {
   box(c, "white", x, y - r, 1, 2 * r + 1);
 }
 function arrow(c: Brush, x: number, y: number, color = "#ffbd22") {
+  const palette = color === "#66e7e4" ? ["#19575b", "#d8ffff", color] : ["#713f2a", "#fff4ac", color];
   for (let j = 0; j < 3; j++) {
     const a = 8 - j * 2;
     for (let i = -a; i <= a; i++) {
       const k = Math.abs(i) * 0.65;
-      box(c, ["#713f2a", "#fff4ac", color][j]!, x + i, y - 4 - k + j, 1, 9 - j * 2);
+      box(c, palette[j]!, x + i, y - 4 - k + j, 1, 9 - j * 2);
     }
   }
 }
@@ -138,7 +139,8 @@ export class View {
     } else {
       const actor = p as Campus["walkers"][number];
       this.hit(actor, x - 19, y - 77, 38, 82);
-      if (
+      if (g.companion(id)) arrow(c, x, y - 66 + bob(t), "#66e7e4");
+      else if (
         g.observing
           ? false
           : g.stageFocus
@@ -174,8 +176,9 @@ export class View {
       glint(c, x, y + bob(this.time), 4);
       return;
     }
-    const player = g.focus ?? g.a.pos;
-    const hidden = player.y < p.y && Math.abs(player.x - p.x) * X < w / 2 + 8 && player.y * Y > top + 8;
+    const covers = (actor: Point) =>
+      actor.y < p.y && Math.abs(actor.x - p.x) * X < w / 2 + 8 && actor.y * Y > top + 8;
+    const hidden = covers(g.focus ?? g.a.pos) || g.a.companions.some(covers);
     if (hidden) c.globalAlpha = p.kind === "arch" ? 0.73 : 0.38;
     c.drawImage(img, Math.round(left), top);
     c.globalAlpha = 1;

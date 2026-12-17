@@ -1,3 +1,5 @@
+import { Formation, maxCompany, freeUntil } from "./company";
+import { groupBlock, groupDetails, groupActivity, type GroupActivity } from "./group";
 import { finishDate, scenes } from "./dates";
 import { Coaching, coachBlock, drills, settleCoaching, type Drill } from "./coaching";
 import { advanceCommunity, greeting, liveMeeting, missedPractices, rememberMoment } from "./community";
@@ -26,6 +28,7 @@ import {
 } from "./life";
 import { activePlan, inviting, recollection, rendezvous } from "./friendship";
 import {
+  isStudent,
   acceptInvitation,
   activities,
   appointments,
@@ -70,6 +73,7 @@ export type Page =
   | "options"
   | "clock"
   | "team"
+  | "company"
   | "planner";
 export const clockSpeeds: readonly number[] = [0, 1, 2, 5, 10, 20];
 export type PopUp = {
@@ -111,8 +115,8 @@ export function stride(pos: Point, steps: Point[], length: number) {
 }
 
 const replies: Record<string, string> = {
-  "silence-suzuka": "刚才沿着林荫道跑了一趟。穿过拱门的时候，迎面吹来的风很舒服。一起去跑一圈吗？",
-  "tokai-teio": "今天的步子轻得像要飞起来啦！等会儿去训练场，看看谁先绕完一圈？",
+  "silence-suzuka": "刚才沿着林荫道跑了一趟。穿过拱门的时候，迎面吹来的风很舒服。今天想试试更快的配速。",
+  "tokai-teio": "今天的步子轻得像要飞起来啦！等会儿去训练场，看我刷新一圈的纪录吧！",
   "mejiro-mcqueen": "听说商店街那家面包店又出新品了……只吃一小块的话，应该没关系吧？",
   "rice-shower": "米浴在花铺挑了好久。你觉得，粉色的玫瑰会让收到它的人开心吗？",
   "admire-vega": "傍晚来这里吧。灯亮之前，能看见第一颗星星落在水里。",
@@ -199,11 +203,140 @@ export class Campus {
   get targets(): Focus[] {
     return [...this.walkers, ...this.zone.sites, ...this.zone.exits];
   }
+  private formation = new Formation();
+  private groupGoal: GroupActivity | undefined;
+  companion(id: string) {
+    return this.a.companions.find((c) => c.id === id);
+  }
+  joinBlock(id: string) {
+    const a = this.a,
+      w = this.walkers.find((w) => w.id === id);
+    if (
+      !w ||
+      !isStudent(id) ||
+      id === a.player ||
+      this.observing ||
+      this.coaching ||
+      this.lap ||
+      a.riverStep >= 0
+    )
+      return "现在不能结伴出发。";
+    if (this.companion(id)) return "已经在队伍里了。";
+    if (a.companions.length >= maxCompany) return "已有三位同伴，请先向一位同伴道别。";
+    if (freeUntil(a, id) <= a.minute) return "现在有课、训练或其他约定，等空闲时再一起走吧。";
+    if (w !== this.stageFocus && dist(w, a.pos) > 2.5) return "请先走到同学身边。";
+  }
+  join(id: string, distance = 2) {
+    if (this.joinBlock(id) || !Number.isInteger(distance) || distance < 1 || distance > 4) return false;
+    const w = this.walkers.find((w) => w.id === id)!;
+    delete w.returning;
+    this.a.companions.push({
+      id,
+      x: w.x,
+      y: w.y,
+      moving: false,
+      facing: w.facing,
+      distance,
+      joined: this.a.minute,
+      until: freeUntil(this.a, id),
+    });
+    this.formation.clear();
+    this.save();
+    return true;
+  }
+  leave(id?: string) {
+    if (!this.a.companions.length || (id && !this.companion(id))) return false;
+    this.a.companions = this.a.companions.filter((m) => id && m.id !== id);
+    this.formation.clear();
+    this.groupGoal = undefined;
+    if (!this.stageFocus) this.syncSchedule();
+    else this.lastSync = -1;
+    this.save();
+    return true;
+  }
+  private checkCompany(refresh = false) {
+    const a = this.a;
+    if (!a.companions.length) return;
+    // A time jump can skip an entire class. Never extend a deadline we've crossed.
+    if (refresh)
+      for (const member of a.companions) if (a.minute < member.until) member.until = freeUntil(a, member.id);
+    const leaving = a.companions.filter((c) => a.minute >= c.until || a.riverStep >= 0);
+    if (!leaving.length) return;
+    a.companions = a.companions.filter((m) => !leaving.includes(m));
+    this.formation.clear();
+    if (this.groupGoal) this.cancel();
+    this.toast(leaving.map((c) => roster[c.id]).join("、") + "已离队，继续今天的日程。");
+    if (!this.stageFocus) this.syncSchedule();
+    else this.lastSync = -1;
+  }
+  inviteAlong(id: string) {
+    if (this.companion(id)) {
+      this.leave(id);
+      this.finish(roster[id] + "已离队。");
+      return;
+    }
+    const block = this.joinBlock(id);
+    if (block) return this.finish(block);
+    this.open({
+      title: "结伴同行 · " + roster[id],
+      portrait: id,
+      body: "现在就走吧！我可以陪你到 " + clock(freeUntil(this.a, id)) + "。路上想去哪儿，按 P 一起商量吧。",
+      actions: [
+        {
+          label: "一起出发",
+          run: () =>
+            this.finish(this.join(id) ? roster[id] + "加入同行 · P 查看队伍" : "日程有变，暂时无法同行。"),
+        },
+        { label: "下次再约", run: () => this.open(null) },
+      ],
+    });
+  }
+  leadGroup(kind: GroupActivity) {
+    if (this.observing || this.lap || this.coaching) return;
+    const reason = groupBlock(this.a, kind);
+    if (reason) return this.finish(reason);
+    const slot = activities[kind];
+    this.travel(slot.place, slot.pos);
+    this.groupGoal = kind;
+    this.offerGroup();
+  }
+  private offerGroup() {
+    const a = this.a,
+      kind = this.groupGoal;
+    if (!kind || this.page || this.steps.length || !a.companions.length) return;
+    const slot = activities[kind];
+    if (a.place !== slot.place || dist(a.pos, slot.pos) > 2) {
+      this.groupGoal = undefined;
+      return;
+    }
+    if (this.moving || a.companions.some((c) => c.moving || dist(c, a.pos) > 13)) return;
+    this.groupGoal = undefined;
+    const { scene, note } = groupDetails(a, kind),
+      error = groupBlock(a, kind);
+    if (error) return this.finish(error);
+    const ids = a.companions.map((m) => m.id);
+    this.open({
+      title: slot.location,
+      body: "和" + ids.map((id) => roster[id]).join("、") + "一起参加「" + slot.title + "」。" + note + "。",
+      actions: [
+        {
+          label: scene.action,
+          run: () => {
+            if (a !== this.a || ids.length !== a.companions.length || ids.some((id) => !this.companion(id)))
+              return this.finish("队伍有变，请重新选择活动。");
+            this.finish(groupActivity(a, kind));
+          },
+        },
+        { label: "再逛逛", run: () => this.open(null) },
+      ],
+    });
+  }
   near() {
     if (this.observing) return;
     const date = meetingNow(this.a);
     const companion = this.a.outing ?? (date?.together ? date.id : null);
-    const priority = (f: Focus) => dist(f, this.a.pos) + ("id" in f && f.id === companion ? 5 : 0);
+    const priority = (f: Focus) =>
+      dist(f, this.a.pos) + ("id" in f && (f.id === companion || this.companion(f.id)) ? 5 : 0);
     return this.targets
       .filter((t) => dist(t, this.a.pos) <= reach(t))
       .sort((a, b) => priority(a) - priority(b))[0];
@@ -211,6 +344,7 @@ export class Campus {
   watch(id: string | null) {
     if (this.coaching) return;
     if (id && (!residents.includes(id) || this.lap || this.stageFocus)) return;
+    if (id) this.leave();
     this.observing = id;
     this.watchSpeed = 1;
     this.open(null);
@@ -258,6 +392,15 @@ export class Campus {
     const run = this.coaching;
     if (run?.id === id)
       return { place: a.place, pos: run.pos, facing: run.facing, moving: true, label: "训练员指导中" };
+    const member = this.companion(id);
+    if (member)
+      return {
+        place: a.place,
+        pos: point(member.x, member.y),
+        facing: member.facing,
+        moving: member.moving,
+        label: "和" + roster[a.player] + "同行至 " + clock(member.until),
+      };
     const state = studentAt(id, a.minute, a.day, a.town.walks);
     for (const p of profiles) {
       const practice = activePlan(p);
@@ -274,23 +417,15 @@ export class Campus {
         return { place: "training_ground", pos, moving: false, facing: "down", label: "约好在看台合练" };
       }
       const date = p.bookings.find((b) => b.day === a.day && a.minute >= slotFor(b).start && !expired(a, b));
-      if (date?.kind === "home" && date.together && (id === date.id || id === p.player)) {
-        return {
-          place: p.place,
-          pos: point(p.pos.x, p.pos.y + 1),
-          moving: this.moving,
-          facing: p.facing,
-          label: "结伴回寮",
-        };
-      }
       if (
         (date?.together && (date.id === id || p.player === id)) ||
         (!date && p.outing && (p.outing === id || p.player === id))
       ) {
-        const shopping = !!date?.together;
+        const home = date?.kind === "home";
+        const shopping = date?.kind === "shopping";
         const areas = shopping ? ["shopping_street", "bakery_shop"] : ["station", "park", "riverbank"];
-        const label = shopping ? activities.shopping.title : "周末同行";
-        if (areas.includes(p.place)) {
+        const label = home ? activities.home.title : shopping ? activities.shopping.title : "周末同行";
+        if (home || areas.includes(p.place)) {
           const { x, y } = p.pos;
           const zone = world[p.place];
           const pos =
@@ -327,13 +462,21 @@ export class Campus {
   }
   populate() {
     this.stageFocus = undefined;
+    this.formation.clear();
     this.walkers = [];
     advanceCommunity(this.a, this.a.minute, !!this.observing);
+    this.checkCompany(true);
     this.syncSchedule();
   }
   resumeWalker(w: Walker, start: Point) {
     this.stageFocus = undefined;
     w.moving = false;
+    const member = this.companion(w.id);
+    if (member) {
+      Object.assign(member, { x: w.x, y: w.y, facing: w.facing, moving: false });
+      this.formation.clear();
+      return;
+    }
     if (!this.walkers.includes(w) || dist(w, start) < 0.01) return;
     // Retain the original itinerary. Walk back before resuming any unfinished steps.
     const destination = w.returning?.destination ?? start;
@@ -416,10 +559,12 @@ export class Campus {
   }
   save() {
     advanceCommunity(this.a, this.a.minute, !!this.observing);
+    this.checkCompany(true);
     this.lastSave = 0;
     this.onSave(this.a);
   }
   cancel() {
+    this.groupGoal = undefined;
     this.steps = [];
     this.approach = undefined;
     this.trip = undefined;
@@ -509,6 +654,7 @@ export class Campus {
     this.onSound("reward");
   }
   private enter(e: Exit) {
+    const group = this.groupGoal;
     const dest = this.trip;
     const goal = this.destination;
     const previous = this.a.place;
@@ -518,6 +664,7 @@ export class Campus {
     const arrival = this.zone.exits.find((port) => port.to === previous)!;
     this.a.pos = { ...arrival.spawn };
     this.a.facing = e.face;
+    this.formation.arrive(this.a);
     const home = meetingNow(this.a);
     if (e.to === "dormitory" && home?.kind === "home" && home.together) {
       const message = finishDate(this.a, home);
@@ -541,6 +688,7 @@ export class Campus {
     if (dest) {
       const next = route(this.a.place, dest)[0];
       this.moveTo(next ?? goal ?? this.zone.start, next);
+      if (this.a.companions.length) this.groupGoal = group;
       if (this.steps.length) {
         this.trip = dest;
         this.destination = goal;
@@ -604,6 +752,7 @@ export class Campus {
       } else this.syncSchedule();
       return;
     }
+    this.checkCompany();
     this.moveWalkers(dt);
     if (this.observing) {
       this.lastSave += dt;
@@ -624,6 +773,18 @@ export class Campus {
       if (free(this.zone, p.x, p.y + y * f)) p.y += y * f;
     } else if (this.steps.length) a.facing = stride(a.pos, this.steps, speed);
     this.moving = dist(before, a.pos) > 0;
+    if (a.companions.length) {
+      this.formation.march(
+        a,
+        dt,
+        this.moving,
+        this.walkers.filter((w) => !this.companion(w.id)),
+      );
+      for (const { id, x, y, facing, moving } of a.companions) {
+        const w = this.walkers.find((w) => w.id === id);
+        if (w) Object.assign(w, { x, y, facing, moving });
+      }
+    }
     if (this.moving && this.sprint)
       a.stamina = Math.max(0, a.stamina - dt * Math.max(0.3, 0.55 - a.knowledge * 0.02));
     if (this.lap) {
@@ -716,6 +877,7 @@ export class Campus {
         else this.interact(this.approach);
       }
     }
+    this.offerGroup();
     this.checkTour();
     this.lastSave += dt;
     if (this.lastSave > 4) this.save();
@@ -782,6 +944,7 @@ export class Campus {
     const start = (drill: Drill) => {
       const reason = coachBlock(a, id, drill);
       if (reason) return this.finish(reason);
+      this.leave();
       a.team.lead ??= id;
       this.open(null);
       this.coaching = new Coaching(id, drill, a.lives[id]?.fitness ?? 0);
@@ -841,6 +1004,11 @@ export class Campus {
             this.open("planner");
           },
         });
+      if (!this.lap)
+        actions.splice(1, 0, {
+          label: this.companion(id) ? "结束同行" : "邀请同行",
+          run: () => this.inviteAlong(id),
+        });
       if (a.bag.rose && !a.done.includes("gift:" + id) && (a.hearts[id] ?? 0) < 100)
         actions.unshift({
           label: "送一枝玫瑰",
@@ -860,13 +1028,11 @@ export class Campus {
       const date = meetingNow(a),
         today = bookingToday(a);
       if (a.outing === id && !date && !rendezvous(a, id)) {
-        line = a.done.includes("outing")
-          ? "今天的野餐和长跑都很开心，下次再一起出门吧。"
-          : a.done.includes("shared")
-            ? trainer
-              ? "去河堤吧，请您帮我计时！"
-              : "吃饱了，一起去河堤跑一趟吧！"
-            : "带便当了吗？去公园的花亭坐坐吧。";
+        line = a.done.includes("shared")
+          ? trainer
+            ? "去河堤吧，请您帮我计时！"
+            : "吃饱了，一起去河堤跑一趟吧！"
+          : "带便当了吗？去公园的花亭坐坐吧。";
       } else if (date?.id === id) {
         const scene = scenes[date.kind];
         if (scene) {
@@ -1045,7 +1211,7 @@ export class Campus {
             this.populate();
             this.open({
               title: "午休铃声",
-              body: "弯道保持节奏，出弯再加速。学识 +2。趁午休去大厅找人约一场合练吧。" + bonus,
+              body: "弯道保持节奏，出弯再加速。学识 +2。趁午休去大厅安排下午的训练吧。" + bonus,
               actions: [
                 { label: "去大厅", run: () => this.travel("main_lobby", point(22, 29)) },
                 { label: "留在教室", run: close },
@@ -1157,6 +1323,7 @@ export class Campus {
         if (a.stamina < 15) return this.finish("训练需要 15 点体力，先去看台歇会儿吧。");
         const partner = a.plan?.state === "ready" && rendezvous(a, a.plan.id) ? a.plan.id : null;
         const start = (competition: boolean) => {
+          this.leave();
           a.stamina -= 15;
           this.lap = {
             checkpoint: 0,

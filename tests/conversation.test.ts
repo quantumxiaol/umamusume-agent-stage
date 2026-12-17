@@ -27,7 +27,7 @@ function result(turn: Turn, index: number, actions: unknown[] = []) {
   };
 }
 
-function setup(respond: (turn: Turn, n: number) => unknown, legacy = false) {
+function setup(respond: (turn: Turn, n: number) => unknown, legacy = false, company = false) {
   const g = new Campus();
   if (!legacy) g.change("special-week");
   g.a.place = "main_lobby";
@@ -36,16 +36,30 @@ function setup(respond: (turn: Turn, n: number) => unknown, legacy = false) {
   const w = g.walkers.find((npc) => npc.id === id)!;
   g.interact(w);
   const calls: { route: Endpoint; body: unknown; signal: AbortSignal }[] = [];
-  let n = 0, nextSession = 0;
+  let n = 0,
+    nextSession = 0;
   const api: Transport = async (route, signal, body) => {
     calls.push({ route, body, signal });
-    if (route === "capabilities") return legacy ? { ...caps, player_character: 0 } : caps;
+    if (route === "capabilities")
+      return legacy
+        ? { ...caps, player_character: 0 }
+        : company
+          ? { ...caps, action_types: ["actor.follow", "actor.stop_follow"] }
+          : caps;
     if (route === "turn") return respond(body as Turn, ++n);
     const session: StageSession = {
-      schema_version: "agent_stage_session.v1", user_uuid: "abc",
-      session_id: "session-" + ++nextSession, turn_index: 0,
+      schema_version: "agent_stage_session.v1",
+      user_uuid: "abc",
+      session_id: "session-" + ++nextSession,
+      turn_index: 0,
       participants: [
-        { actor: { actor_type: legacy ? "trainer" : "umamusume", actor_id: "player", display_name: roster[g.a.player]! } },
+        {
+          actor: {
+            actor_type: legacy ? "trainer" : "umamusume",
+            actor_id: "player",
+            display_name: roster[g.a.player]!,
+          },
+        },
         { actor: { actor_type: "umamusume", actor_id: "uma_suzuka", display_name: "无声铃鹿" } },
       ],
     };
@@ -221,4 +235,70 @@ it("pins a clipped conversation only on request and removes both copies without 
   after.change("special-week");
   removePin(after.a, after.a.town.books["special-week"]!.events.find((e) => e.kind === "pin")!);
   expect(JSON.stringify(after.a)).not.toContain("小秘密");
+});
+
+const follow = {
+  type: "actor.follow",
+  actor_id: id,
+  target_actor_id: "special-week",
+  action_id: "follow",
+  distance_tiles: 3,
+};
+it("requires consent before walking together or leaving, and reports each decision on the next turn", async () => {
+  const { chat, g, w, requests } = setup(
+    (t, n) =>
+      result(t, n, [n === 1 ? follow : { type: "actor.stop_follow", actor_id: id, action_id: "bye" + n }]),
+    false,
+    true,
+  );
+  await chat.open(w);
+  await chat.send("跟我走");
+  expect(chat.companyProposal).toMatchObject({ type: "actor.follow" });
+  expect(g.a.companions).toHaveLength(0);
+  await chat.send("再说一次");
+  expect(requests()).toHaveLength(1);
+  chat.decide(true);
+  chat.decide(true);
+  expect(g.companion(id)).toMatchObject({ distance: 3 });
+  await chat.send("你先回去吧");
+  expect(requests()[1]!.allowed_actions).toContain("actor.stop_follow");
+  expect(requests()[1]!.allowed_actions).not.toContain("actor.follow");
+  expect(requests()[1]!.action_results).toEqual([{ action_id: "follow", status: "completed" }]);
+  expect(requests()[1]!.live_stage.actors.find((a) => a.actor_id === id)).toMatchObject({
+    following_actor_id: "special-week",
+    follow_distance_tiles: 3,
+  });
+  chat.decide(false);
+  expect(g.a.companions).toHaveLength(1);
+  await chat.send("就到这里啦");
+  expect(requests()[2]!.action_results![0]).toMatchObject({ status: "interrupted" });
+  chat.decide(true);
+  chat.close();
+  expect(g.a.companions).toHaveLength(0);
+});
+it("rejects a different target, unconfirmed departures, invalid distances and older servers", async () => {
+  for (const variant of ["wrong", "distance", "close", "old", "conflict"]) {
+    const { chat, g, w } = setup(
+      (t, n) =>
+        result(t, n, [
+          {
+            ...follow,
+            ...(variant === "wrong"
+              ? { target_actor_id: "trainer" }
+              : variant === "distance"
+                ? { distance_tiles: 7 }
+                : {}),
+          },
+        ]),
+      false,
+      variant !== "old",
+    );
+    await chat.open(w);
+    await chat.send("跟我走");
+    if (variant === "close") chat.close();
+    if (variant === "conflict") g.a.minute = 910;
+    chat.decide(true);
+    expect(g.a.companions).toHaveLength(0);
+    chat.close();
+  }
 });

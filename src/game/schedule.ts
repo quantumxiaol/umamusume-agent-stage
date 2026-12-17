@@ -37,7 +37,7 @@ function walk(start: number, end: number, from: Stop, to: Stop): Leg {
 // Keep a shortlist for the journal's direct practice invitations.
 export const scheduled = ["silence-suzuka", "tokai-teio", "mejiro-mcqueen"];
 export type Stroll = [host: string, guest: string];
-type Slot = Stop & { at: number; leave: number; label: string };
+type Slot = Stop & { at: number; leave: number; label: string; fixed?: boolean };
 type Plan = { slots: Slot[]; legs: (Leg | undefined)[] };
 export type Posture = Stop & { moving: boolean; facing: Facing; label: string };
 const cache = new Map<number, Map<string, Plan>>();
@@ -80,8 +80,8 @@ function makePlans(day: number) {
     const home = homeOf(id);
     const [morning, training, evening] = interests[id as keyof typeof interests];
     const slots: Slot[] = [];
-    const add = (at: number, leave: number, place: Place, label: string, pos?: Point) => {
-      slots.push({ at, leave, place, label, pos: seat(place, at, leave, pos) });
+    const add = (at: number, leave: number, place: Place, label: string, pos?: Point, fixed = false) => {
+      slots.push({ at, leave, place, label, pos: seat(place, at, leave, pos), fixed });
     };
     const core = i < 3;
     const shift = (i + day) % 3;
@@ -92,12 +92,13 @@ function makePlans(day: number) {
       morning,
       core ? ["晨间自习", "战术课", "晨间阅读"][i]! : "朝会前的自由时间",
       core ? [point(21, 29), point(16, 19), point(29, 19)][i] : undefined,
+      i === 1,
     );
     if (!core) {
       const study = (weekend(day) ? ["racecourse", "park", "shrine"] : ["classroom", "library", "clubroom"])[
         shift
       ]! as Place;
-      add(585, 680 + (i % 9), study, weekend(day) ? "周末出游" : "上午研修");
+      add(585, 680 + (i % 9), study, weekend(day) ? "周末出游" : "上午研修", undefined, !weekend(day));
       add(
         735,
         830 + (i % 12),
@@ -112,6 +113,7 @@ function makePlans(day: number) {
       training,
       "放学后的练习",
       core ? [meeting, point(82, 78), point(75, 78)][i] : undefined,
+      true,
     );
     add(
       core ? [1170, 1105, 1150][i]! : 1160,
@@ -120,7 +122,7 @@ function makePlans(day: number) {
       "傍晚散步",
       core ? [point(41, 30), point(48, 34), point(47, 24)][i] : undefined,
     );
-    add(1330, 1440, home.place, "回寮休息", home.pos);
+    add(1330, 1440, home.place, "回寮休息", home.pos, true);
     plans.set(id, { slots, legs: [] });
   }
   return plans;

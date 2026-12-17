@@ -13,7 +13,15 @@ type Turn = ReturnType<typeof turnRequest>;
 type Command = Extract<Preview, { type: "actor.face" | "actor.move_to" }>;
 type Proposal = Extract<Preview, { type: "activity.invite" }>;
 type Exchange = { question: string; reply: string; decision?: string; pinned?: boolean };
-type Capabilities = { max: number; extended: boolean; recovery: boolean; invites: boolean; planner:boolean; raw: unknown };
+type Capabilities = {
+  max: number;
+  extended: boolean;
+  recovery: boolean;
+  invites: boolean;
+  planner: boolean;
+  company: boolean;
+  raw: unknown;
+};
 function capabilities(raw: unknown): Capabilities {
   const c = raw as Record<string, unknown> | null;
   const max = c?.max_stage_actions_per_turn;
@@ -22,9 +30,16 @@ function capabilities(raw: unknown): Capabilities {
       !Number.isSafeInteger(max) || max < 0)
     throw new StageError(0, "对话服务版本不匹配。");
   return {
-    max: Math.min(12, max), extended: supportsGameTurns(raw), recovery: c.session_recovery === 1,
-    planner:c.invitation_planner===1,
-    invites: c.activity_invites === 1 && Array.isArray(c.action_types) && c.action_types.includes("activity.invite"),
+    max: Math.min(12, max),
+    extended: supportsGameTurns(raw),
+    recovery: c.session_recovery === 1,
+    planner: c.invitation_planner === 1,
+    company:
+      Array.isArray(c.action_types) &&
+      c.action_types.includes("actor.follow") &&
+      c.action_types.includes("actor.stop_follow"),
+    invites:
+      c.activity_invites === 1 && Array.isArray(c.action_types) && c.action_types.includes("activity.invite"),
     raw,
   };
 }
@@ -56,20 +71,39 @@ export class Conversation {
   private version = 0;
   private walker: Walker | undefined;
   proposal: Proposal | undefined;
+  companyProposal: Extract<Preview, { type: "actor.follow" | "actor.stop_follow" }> | undefined;
   booked = false;
   readonly history: Exchange[] = [];
   phase: "closed" | "checking" | "ready" | "waiting" | "walking" | "error" = "closed";
   hint = "";
   lastText = "";
   onChange = () => {};
-  constructor(private g: Campus, private api: Transport) {}
+  constructor(
+    private g: Campus,
+    private api: Transport,
+  ) {}
 
-  get cooldown() { return Math.max(0, Math.ceil((this.until - Date.now()) / 1000)); }
-  get connected() { return !!this.caps; }
-  get supportsInvites() { return !!this.caps?.extended && this.caps.invites; }
-  get planner() {return !!this.caps?.planner;}
-  get active() { return !!this.walker; }
-  get canRetry() { return !!this.retry; }
+  get cooldown() {
+    return Math.max(0, Math.ceil((this.until - Date.now()) / 1000));
+  }
+  get connected() {
+    return !!this.caps;
+  }
+  get supportsInvites() {
+    return !!this.caps?.extended && this.caps.invites;
+  }
+  get supportsCompany() {
+    return !!this.caps?.extended && this.caps.company;
+  }
+  get planner() {
+    return !!this.caps?.planner;
+  }
+  get active() {
+    return !!this.walker;
+  }
+  get canRetry() {
+    return !!this.retry;
+  }
   private change(phase: Conversation["phase"], hint = "") {
     this.phase = phase;
     this.hint = hint;
@@ -80,9 +114,15 @@ export class Conversation {
     return [a.player, w.id, a.place, a.day].join("/");
   }
   private current(w: Walker, version: number) {
-    return this.version === version && this.walker === w && this.g.stageFocus === w &&
-      this.save === this.g.a && this.key === this.context(w) && this.g.revision === this.pageRevision &&
-      this.g.walkers.includes(w);
+    return (
+      this.version === version &&
+      this.walker === w &&
+      this.g.stageFocus === w &&
+      this.save === this.g.a &&
+      this.key === this.context(w) &&
+      this.g.revision === this.pageRevision &&
+      this.g.walkers.includes(w)
+    );
   }
   private forget() {
     this.session = undefined;
@@ -113,7 +153,7 @@ export class Conversation {
     if (this.caps && !this.caps.extended && this.g.a.player !== "trainer") this.caps = undefined;
     if (this.caps) return this.change("ready");
     const run = ++this.version;
-    const controller = this.request = new AbortController();
+    const controller = (this.request = new AbortController());
     this.change("checking", "正在连接…");
     try {
       const caps = capabilities(await this.api("capabilities", controller.signal));
@@ -136,11 +176,23 @@ export class Conversation {
   }
   async send(value: string) {
     const text = value.trim();
-    const w = this.walker, caps = this.caps;
-    if (!w || !caps || this.request || this.cooldown || this.commands.length || this.proposal ||
-        !this.current(w, this.version) || !text || text.length > 360) return;
+    const w = this.walker,
+      caps = this.caps;
+    if (
+      !w ||
+      !caps ||
+      this.request ||
+      this.cooldown ||
+      this.commands.length ||
+      this.proposal ||
+      this.companyProposal ||
+      !this.current(w, this.version) ||
+      !text ||
+      text.length > 360
+    )
+      return;
     const run = ++this.version;
-    const controller = this.request = new AbortController();
+    const controller = (this.request = new AbortController());
     const signal = controller.signal;
     if (this.retry && this.retry.text !== text) this.forget();
     this.lastText = text;
@@ -158,11 +210,24 @@ export class Conversation {
           this.session = parseSession(data);
         }
         const session = this.session;
-        const turn = this.retry?.turn ?? turnRequest(this.g, session, w.id, text,
-          caps.extended ? {
-            client_turn_id: crypto.randomUUID(), world_revision: ++this.revision,
-            action_results: this.receipts, invites: caps.invites, planner:caps.planner,
-          } : undefined);
+        const turn =
+          this.retry?.turn ??
+          turnRequest(
+            this.g,
+            session,
+            w.id,
+            text,
+            caps.extended
+              ? {
+                  client_turn_id: crypto.randomUUID(),
+                  world_revision: ++this.revision,
+                  action_results: this.receipts,
+                  invites: caps.invites,
+                  planner: caps.planner,
+                  company: caps.company,
+                }
+              : undefined,
+          );
         submitted = turn;
         let result: unknown;
         try {
@@ -178,8 +243,15 @@ export class Conversation {
         }
         if (!this.current(w, run)) return;
         const blocked: ActionResult[] = [];
-        const plan = previewTurn(this.g, turn, session.turn_index + 1, result, caps.max,
-          caps.extended ? this.revision : undefined, blocked);
+        const plan = previewTurn(
+          this.g,
+          turn,
+          session.turn_index + 1,
+          result,
+          caps.max,
+          caps.extended ? this.revision : undefined,
+          blocked,
+        );
         const line = plan.find((a) => a.type === "dialogue.say");
         if (!line) throw new StageError(0, "没有收到适用于当前场景的对白，请重新发送。");
         session.turn_index++;
@@ -187,8 +259,14 @@ export class Conversation {
         this.receipts = blocked;
         this.history.push({ question: text, reply: line.text });
         if (this.history.length > 12) this.history.shift();
+        this.companyProposal = plan.find(
+          (a): a is NonNullable<typeof this.companyProposal> =>
+            a.type === "actor.follow" || a.type === "actor.stop_follow",
+        );
         this.proposal = plan.find((a) => a.type === "activity.invite");
-        this.commands = plan.filter((a): a is Command => a.type === "actor.face" || a.type === "actor.move_to");
+        this.commands = plan.filter(
+          (a): a is Command => a.type === "actor.face" || a.type === "actor.move_to",
+        );
         this.lastText = "";
         this.advance(0);
         return;
@@ -223,9 +301,38 @@ export class Conversation {
     this.g.save();
   }
   decide(accept: boolean) {
-    const w = this.walker, proposal = this.proposal;
-    if (!w || !proposal || this.phase !== "ready" || proposal.offer.id !== w.id ||
-        !this.current(w, this.version)) return;
+    const w = this.walker,
+      proposal = this.proposal;
+    const walk = this.companyProposal;
+    if (w && walk && w.id === walk.id && this.phase === "ready" && this.current(w, this.version)) {
+      this.companyProposal = undefined;
+      const joining = walk.type === "actor.follow";
+      const ok = accept && (joining ? this.g.join(w.id, walk.distance) : this.g.leave(w.id));
+      const decision = ok
+        ? joining
+          ? "已加入同行，结束交谈后按 P 查看"
+          : "已结束同行"
+        : accept
+          ? "日程发生变化，同行状态未改变"
+          : "保持原状";
+      this.receipts.push({
+        action_id: walk.action_id,
+        status: ok ? "completed" : accept ? "blocked" : "interrupted",
+        ...(!ok ? { reason: decision } : {}),
+      });
+      this.history.at(-1)!.decision = decision;
+      if (ok) this.booked = true;
+      this.change("ready", decision);
+      return;
+    }
+    if (
+      !w ||
+      !proposal ||
+      this.phase !== "ready" ||
+      proposal.offer.id !== w.id ||
+      !this.current(w, this.version)
+    )
+      return;
     this.proposal = undefined;
     const choice = summary(this.g.a.day, proposal.offer);
     const status = !accept ? "declined" : acceptInvitation(this.g.a, proposal.offer) ? "accepted" : "blocked";
@@ -237,7 +344,14 @@ export class Conversation {
       this.g.save();
       this.g.onSound("reward");
     }
-    this.change("ready", status === "accepted" ? proposal.offer.operation==="cancel"?"已取消约定":"已记入手帐，结束交谈后按 J 查看" : label);
+    this.change(
+      "ready",
+      status === "accepted"
+        ? proposal.offer.operation === "cancel"
+          ? "已取消约定"
+          : "已记入手帐，结束交谈后按 J 查看"
+        : label,
+    );
   }
   private record(command: Command, status: ActionResult["status"]) {
     if (command.action_id) this.receipts.push({ action_id: command.action_id, status });
@@ -282,8 +396,20 @@ export class Conversation {
     if (!this.walker) return;
     const w = this.walker;
     this.interrupt();
+    if (this.companyProposal) {
+      this.receipts.push({
+        action_id: this.companyProposal.action_id,
+        status: "interrupted",
+        reason: "玩家未确认同行",
+      });
+      this.companyProposal = undefined;
+    }
     if (this.proposal) {
-      this.receipts.push({ action_id: this.proposal.action_id, status: "interrupted", reason: "玩家未确认邀约" });
+      this.receipts.push({
+        action_id: this.proposal.action_id,
+        status: "interrupted",
+        reason: "玩家未确认邀约",
+      });
       this.proposal = undefined;
     }
     this.g.resumeWalker(w, this.start);

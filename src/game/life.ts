@@ -1,3 +1,4 @@
+import { readCompany, type Companion } from "./company";
 import { readTeam, type Team } from "./coaching";
 import { newWeek, validWeek, type Week } from "./calendar";
 import { remember, validSocial, type DatePlan, type Memory } from "./friendship";
@@ -61,6 +62,7 @@ export type Progress = Profile & {
   muted: boolean;
   lives: Record<string, Profile>;
   town: Town;
+  companions: Companion[];
 };
 export const saveKey = "tracen.spring.v1";
 export function fresh(player = "trainer"): Progress {
@@ -68,6 +70,7 @@ export function fresh(player = "trainer"): Progress {
     team: readTeam(),
     lives: {},
     town: emptyTown(),
+    companions: [],
     tokyoBest: 0,
     day: 1,
     minute: 480,
@@ -183,7 +186,7 @@ function parseProfile(a: Progress) {
 }
 
 function personal(a: Progress): Profile {
-  const { day, minute, muted, lives, town, ...slot } = a;
+  const { day, minute, muted, lives, town, companions, ...slot } = a;
   return slot;
 }
 
@@ -201,7 +204,7 @@ export function restore(raw: string | null) {
   if (!raw) return fresh();
   try {
     const data = JSON.parse(raw);
-    const { lives, town, ...fields } = data;
+    const { lives, town, companions, ...fields } = data;
     let a = parseProfile(fields);
     if (!a) {
       a = fresh(Object.hasOwn(roster, fields.player) ? fields.player : "trainer");
@@ -218,6 +221,7 @@ export function restore(raw: string | null) {
         if (p?.player === id) a.lives[id] = personal(p);
       }
     }
+    a.companions = readCompany(a, companions);
     return a;
   } catch {
     return fresh();
@@ -228,12 +232,21 @@ export function switchProfile(a: Progress, id: string) {
   const slot = a.lives[id] ?? personal(fresh(id));
   a.lives[a.player] = personal(a);
   delete a.lives[id];
-  return { ...slot, day: a.day, minute: a.minute, muted: a.muted, lives: a.lives, town: a.town };
+  return {
+    ...slot,
+    day: a.day,
+    minute: a.minute,
+    muted: a.muted,
+    lives: a.lives,
+    town: a.town,
+    companions: [],
+  };
 }
 
 export { clock } from "./calendar";
 
 export function sleep(a: Progress, watching = false) {
+  a.companions = [];
   for (const slot of [a, ...Object.values(a.lives)]) {
     remember(slot, a.day);
     slot.outing = null;
@@ -272,7 +285,7 @@ export function visit(a: Profile, place: Place) {
 export function purchase(a: Progress, item: Item) {
   if (item === "bento") return "在面包屋用胡萝卜和面包制作。";
   const price = items[item].price;
-  if (a.coins < price) return "金币不足，去训练场跑一圈赚些金币吧。";
+  if (a.coins < price) return "金币不足，去训练场完成一次计时训练赚些金币吧。";
   a.coins -= price;
   a.bag[item]++;
   return items[item].name + " +1";

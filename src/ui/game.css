@@ -1516,3 +1516,30 @@ body:has(.chatting) #hud {
 .plan-options small { display:block; font-size:12px; font-weight:600; margin-top:3px; }
 .plan-options button { padding:10px 4px; }
 .stage .ideas { max-height: 84px; overflow:auto; padding-bottom:4px; }
+
+#company {
+  position: absolute;
+  top: calc(var(--gap) + 161px);
+  left: var(--gap);
+  padding: 7px 12px;
+  font-size: 14px;
+}
+#company kbd { color: #986029; margin-left: 4px; }
+.window.company { width: min(100%, 680px); }
+.company p { line-height: 1.6; }
+.companions { display: grid; gap: 10px; }
+.companion {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding-bottom: 6px;
+  border-bottom: 2px dashed #d79b56;
+}
+.companion span:nth-child(2) { flex: 1; }
+.companion small { display: block; margin-top: 4px; color: #86451d; }
+.companion button { padding: 7px; }
+@media (max-width: 760px), (max-height: 540px) {
+  #company { top: calc(var(--gap) + 129px); padding: 5px 8px; font-size: 12px; }
+  .companion { gap: 4px; font-size: 13px; }
+  .companion button { padding: 6px 4px; font-size: 13px; }
+}

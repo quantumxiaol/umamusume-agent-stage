@@ -1,9 +1,11 @@
+import { groupActivities, groupDetails, isGroupActivity } from "../game/group";
+import { maxCompany } from "../game/company";
 import { drills } from "../game/coaching";
 import { plannerPanel, bindPlanner } from "./planner";
 import { isStudent, slotFor, practiceTime } from "../game/invitations";
 import { raceGoal, recap, weekend, weekNumber } from "../game/calendar";
 import { activePlan, inviting } from "../game/friendship";
-import { scheduled, studentAt } from "../game/schedule";
+import { scheduled } from "../game/schedule";
 import { bundle, clock, items, roster, tasks, type Item } from "../game/life";
 import { Campus, labelOf, type Page, type PopUp } from "../game/simulation";
 import { hallIds, houseOf, isHall, isRoom, nameplate, roomNumber, roomsOn } from "../game/dorms";
@@ -17,6 +19,7 @@ import { TalkPanel } from "./conversation";
 import { bindClock, clockPanel, speedLabel } from "./clock";
 import {
   activities,
+  pendingInvitation,
   bookingToday,
   expired,
   isActivity,
@@ -45,11 +48,14 @@ const titles: Record<Page, string> = {
   clock: "学园时钟",
   team: "担当与训练档案",
   planner: "当面邀约",
+  company: "结伴同行",
 };
 const dayName = (n: number) => "春 " + n + " 日　周" + "一二三四五六日"[(n - 1) % 7];
 
 export class Hud {
   readonly talk: TalkPanel;
+  private party = get("#company");
+  private memberCount = get("#company span");
   private people: PeoplePanel;
   private overlay = get("#overlay");
   private ui = get("#hud");
@@ -120,6 +126,15 @@ export class Hud {
       return;
     if (this.people.command(cmd!, value)) return;
     switch (cmd) {
+      case "group":
+        if (isGroupActivity(value)) g.leadGroup(value);
+        break;
+      case "part":
+        if (g.leave(value)) {
+          g.open(g.a.companions.length ? "company" : null);
+          g.toast(value ? roster[value] + "已离队。" : "大家各自去忙了。");
+        }
+        break;
       case "lead":
         if (g.a.player === "trainer" && !g.lap && value && isStudent(value)) {
           g.a.team.lead = value;
@@ -138,10 +153,7 @@ export class Hud {
         g.waitUntil(Number(value));
         break;
       case "friend": {
-        const s =
-          scheduled.includes(value!) && !activePlan(g.a)
-            ? studentAt(value!, g.a.minute, g.a.day, g.a.town.walks)
-            : activities.practice;
+        const s = scheduled.includes(value!) && !activePlan(g.a) ? g.where(value!) : activities.practice;
         const near = { x: s.pos.x + 1, y: s.pos.y + 1 };
         g.travel(s.place, free(world[s.place], near.x, near.y) ? near : s.pos);
         break;
@@ -163,10 +175,7 @@ export class Hud {
       }
       case "cancel-date": {
         if (!isActivity(value)) return;
-        const date =
-          value === "practice" && activePlan(g.a)
-            ? activePlan(g.a)
-            : g.a.bookings.find((b) => b.kind === value);
+        const date = pendingInvitation(g.a, value);
         if (date)
           g.open({
             title: "取消约定",
@@ -296,6 +305,7 @@ export class Hud {
     }
     const shortcut: Record<string, Page> = {
       v: "people",
+      p: "company",
       m: "map",
       b: "bag",
       j: "journal",
@@ -324,6 +334,9 @@ export class Hud {
     const g = this.g,
       a = g.a;
     this.people.update();
+    this.party.hidden = !a.companions.length;
+    const count = a.companions.length + "/" + maxCompany;
+    if (this.memberCount.textContent !== count) this.memberCount.textContent = count;
     const run = g.coaching;
     this.ui.classList.toggle("coaching", !!run);
     this.coach.hidden = !run;
@@ -392,6 +405,17 @@ export class Hud {
     if (this.notice.textContent !== g.notice) this.notice.textContent = g.notice;
     const target = g.near();
     const spot = tour[a.tourStep];
+    const nearbyActivity =
+      a.companions.length &&
+      !g.moving &&
+      groupActivities.find((kind) => {
+        const slot = activities[kind];
+        return (
+          slot.place === a.place &&
+          Math.hypot(slot.pos.x - a.pos.x, slot.pos.y - a.pos.y) < 4 &&
+          !a.done.includes("group:" + kind)
+        );
+      });
     const action =
       g.riverTarget && !g.trip
         ? button("run", "<kbd>E</kbd> 河堤折返跑 · " + (a.riverStep + 1) + "/3")
@@ -400,7 +424,10 @@ export class Hud {
           : g.trip
             ? button("cancel", "前往" + names[g.trip] + "　×")
             : (target && !g.moving ? button("act", "<kbd>E</kbd> " + labelOf(target)) : "") +
-              (spot && !g.moving ? button("follow", "巡礼 · " + spot.label + " ›") : "");
+              (nearbyActivity
+                ? button("group/" + nearbyActivity, "同行 · " + activities[nearbyActivity].title)
+                : "") +
+              (spot && !g.moving && !nearbyActivity ? button("follow", "巡礼 · " + spot.label + " ›") : "");
     if (this.oldAction !== action) {
       this.action.innerHTML = action;
       this.oldAction = action;
@@ -506,7 +533,8 @@ export class Hud {
       text =
         p.state === "declined"
           ? "今天自由活动，明天可以再约。"
-          : "与" + name + "合练完成" + (p.state === "record" ? " · 新纪录！" : " · 明天再见");
+          : (a.player === "trainer" ? "已完成对" + name + "的场边指导" : "与" + name + "合练完成") +
+            (p.state === "record" ? " · 新纪录！" : " · 明天再见");
     return (
       "<h2>" +
       (a.player === "trainer" ? "放学后指导训练" : "放学后一起跑一圈") +
@@ -655,6 +683,56 @@ export class Hud {
     const g = this.g,
       a = g.a;
     switch (page) {
+      case "company": {
+        const members = a.companions;
+        const team = members
+          .map(
+            (m) =>
+              '<div class="companion">' +
+              portrait(m.id) +
+              "<span><b>" +
+              roster[m.id] +
+              "</b><small>" +
+              clock(m.until) +
+              " 离队</small></span>" +
+              button("find/" + m.id, "交谈") +
+              button("part/" + m.id, "道别") +
+              "</div>",
+          )
+          .join("");
+        const candidates = g.walkers.filter((w) => !g.companion(w.id));
+        if (!members.length)
+          return (
+            "<p>和身边的同学交谈，选择「邀请同行」。最多可邀请三人。已有约定、上课或归寝时会自动离队。</p>" +
+            (candidates.length
+              ? '<div class="plan-options">' +
+                candidates
+                  .map((w) => button("find/" + w.id, roster[w.id]! + "<small>走近交谈</small>"))
+                  .join("") +
+                "</div>"
+              : button("people", "去学园动态找同学"))
+          );
+        const options = groupActivities
+          .filter((kind) => !a.done.includes("group:" + kind))
+          .map((kind) => {
+            const slot = activities[kind];
+            return button(
+              "group/" + kind,
+              slot.title + "<small>" + groupDetails(a, kind).note + "</small>",
+              slot.place === a.place ? "primary" : "",
+            );
+          });
+        return (
+          '<div class="companions">' +
+          team +
+          "</div><p>自由散步，或选个目的地。到达后再确认活动和花费。切换身份、进入跟随视角或开始计时会解散队伍。</p>" +
+          '<div class="plan-options">' +
+          options.join("") +
+          "</div><p>" +
+          button("part", "全员解散") +
+          "</p>"
+        );
+      }
       case "planner":
         return plannerPanel(g);
       case "team": {

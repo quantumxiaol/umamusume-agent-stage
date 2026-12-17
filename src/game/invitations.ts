@@ -196,7 +196,8 @@ function validSlot(b: Appointment, day: number) {
 }
 export function validBookings(a: Progress) {
   if (!Array.isArray(a.bookings) || a.bookings.length > allKinds.length) return false;
-  const dates = appointments(a, a.day);
+  // Keep today's missed practice for tomorrow's recollection without blocking a new date.
+  const dates = a.plan && a.minute >= practiceTime(a.plan).end ? a.bookings : appointments(a, a.day);
   return (
     a.bookings.every(
       (b) =>
@@ -223,6 +224,7 @@ export function reserved(a: Progress, id: string, day: number, slot?: Appointmen
 }
 export function busyStudents(a: Progress, minute: number) {
   const busy = new Set<string>();
+  for (const c of a.companions) if (c.joined <= minute && minute < c.until) busy.add(c.id);
   for (const p of [a, ...Object.values(a.lives)]) {
     if (p.outing) busy.add(p.player).add(p.outing);
     for (const b of appointments(p, a.day)) {
@@ -298,7 +300,7 @@ export function acceptInvitation(a: Progress, offer: Invitation) {
   if (offer.operation) {
     const old = appointments(a, a.day).find((o) => fingerprint(o) === offer.previous)!;
     if (offer.operation === "cancel") return !!cancelInvitation(a, old.kind);
-    remove(a, old.kind);
+    remove(a, old);
   }
   const { id, day, kind, start, end, place } = offer;
   const times = start !== undefined && end !== undefined ? { start, end } : {};
@@ -311,9 +313,9 @@ export function acceptInvitation(a: Progress, offer: Invitation) {
   }
   return true;
 }
-function remove(a: Progress, kind: Activity) {
-  if (kind === "practice" && promisedPractice(a)) a.plan = null;
-  else a.bookings = a.bookings.filter((o) => o.kind !== kind);
+function remove(a: Progress, b: Appointment) {
+  if (b.kind === "practice" && b.day === a.day) a.plan = null;
+  else a.bookings = a.bookings.filter((o) => o !== b);
 }
 // A cancellation can follow an acceptance before the next conversation turn.
 const cancellation = (kind: string, id: string) => "cancelled:" + kind + ":" + id;
@@ -322,10 +324,13 @@ export function cancelledActivities(a: Progress, id: string) {
     .filter(([kind]) => a.done.includes(cancellation(kind, id)))
     .map(([, slot]) => slot.title);
 }
+export function pendingInvitation(a: Progress, kind: Activity) {
+  return appointments(a, a.day).find((o) => o.kind === kind && !expired(a, o));
+}
 export function cancelInvitation(a: Progress, kind: Activity) {
-  const b = appointments(a, a.day).find((o) => o.kind === kind);
+  const b = pendingInvitation(a, kind);
   if (!b) return;
-  remove(a, kind);
+  remove(a, b);
   a.done.push(cancellation(kind, b.id));
   return b.id;
 }

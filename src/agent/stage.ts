@@ -1,4 +1,5 @@
 // Wire format and local validation for a player and one student.
+import { companyIntent, freeUntil } from "../game/company";
 import { planInvitations } from "../game/planner";
 import { personalHistory, sharedHistory } from "../game/community";
 import { clock, roster } from "../game/life";
@@ -31,7 +32,8 @@ export interface GameTurn {
   world_revision: number;
   action_results?: ActionResult[];
   invites?: boolean;
-  planner?:boolean;
+  planner?: boolean;
+  company?: boolean;
 }
 
 // Only opt into the extended protocol after discovery. The older Space supports trainers.
@@ -85,8 +87,10 @@ export function stageSnapshot(g: Campus, id: string, invites = false, text?:stri
     moving: boolean,
     control_owner: "player" | "agent" | "script",
   ) {
+    const member = g.companion(actor_id);
     return {
       actor_id,
+      ...(member ? { following_actor_id: g.a.player, follow_distance_tiles: member.distance } : {}),
       tile: round(p),
       facing,
       locomotion: moving ? "walk" : "idle",
@@ -125,6 +129,12 @@ export function confirmedFacts(g: Campus, id: string) {
     "春 " + a.day + " 日 " + clock(a.minute) + "，" + names[a.place] + "。",
     a.player==="trainer" ? "玩家是场边指导和计时的训练员，学员自行跑圈，不要求训练员陪跑。已指导 "+ (a.partners[id]??0)+" 次。"+(a.team.lead===id?"你是这位训练员的担当。":"") : "双方已合练 " + (a.partners[id] ?? 0) + " 次。",
   ];
+  if (a.companions.length)
+    facts.push(
+      "当前同行的学生：" +
+        a.companions.map((m) => roster[m.id] + "（至 " + clock(m.until) + "）").join("、") +
+        "。",
+    );
   if (a.plan?.id === id) {
     const {start,end}=practiceTime(a.plan);
     const missed = a.minute >= end;
@@ -149,7 +159,14 @@ export function confirmedFacts(g: Campus, id: string) {
 }
 
 export function turnRequest(g: Campus, session: StageSession, id: string, text: string, game?: GameTurn) {
-  const live_stage = stageSnapshot(g, id, game?.invites,game?.planner?text:undefined);
+  const intent = companyIntent(text);
+  const member = g.companion(id);
+  let action: "actor.stop_follow" | "actor.follow" | undefined;
+  if (game?.company) {
+    if (member && intent !== "follow") action = "actor.stop_follow";
+    if (!member && intent !== "stop" && !g.joinBlock(id)) action = "actor.follow";
+  }
+  const live_stage = stageSnapshot(g, id, game?.invites && !intent, game?.planner ? text : undefined);
   const players = session.participants.filter((p) => p.actor.actor_id === "player");
   const player = players[0]?.actor;
   const participants = session.participants.filter((p) => p.actor.actor_id !== "player");
@@ -177,9 +194,22 @@ export function turnRequest(g: Campus, session: StageSession, id: string, text: 
     throw Error("无效回合 ID 或世界版本");
   const options = live_stage.invitation_options;
   const choices = options?.map((o) => o.summary).join("。");
-  const context = confirmedFacts(g, id) + (options
-    ? choices ? "本轮可邀约日程：" + choices + "。双方确认后才记入手帐。" : "当前没有空闲的邀约时段。"
-    : "");
+  const walk =
+    action === "actor.stop_follow"
+      ? "你已在同行，可向玩家道别。"
+      : action === "actor.follow"
+        ? "现在可以与玩家同行至 " + clock(freeUntil(g.a, id)) + "，需要双方同意。"
+        : intent
+          ? "现在无法改变同行状态。"
+          : "";
+  const context =
+    confirmedFacts(g, id) +
+    walk +
+    (options
+      ? choices
+        ? "本轮可邀约日程：" + choices + "。双方确认后才记入手帐。"
+        : "当前没有空闲的邀约时段。"
+      : "");
   const content = text.trim();
   if (!content || [...content, ...context].length > 10000) throw Error("对白为空或超长");
   return {
@@ -187,7 +217,11 @@ export function turnRequest(g: Campus, session: StageSession, id: string, text: 
       ? {
           client_turn_id: game.client_turn_id,
           world_revision: game.world_revision,
-          allowed_actions: [...supported, ...(choices ? ["activity.invite"] : [])],
+          allowed_actions: [
+            ...supported,
+            ...(action ? [action] : []),
+            ...(choices ? ["activity.invite"] : []),
+          ],
           action_results: (game.action_results ?? []).map(({ action_id, status, reason }) => ({
             action_id,
             status,
@@ -209,6 +243,7 @@ export function turnRequest(g: Campus, session: StageSession, id: string, text: 
 
 export type Preview =
   | { type: "dialogue.say"; text: string }
+  | { type: "actor.follow" | "actor.stop_follow"; id: string; distance: number; action_id: string }
   | { type: "activity.invite"; offer: Invitation; action_id: string }
   | { type: "actor.face"; facing: Facing; action_id?: string }
   | { type: "actor.move_to"; anchor: string; steps: Point[]; action_id?: string };
@@ -266,6 +301,7 @@ export function previewTurn(
   const ids = new Set<string>();
   let actions = 0,
     said = false,
+    proposed = false,
     from: Point = actor;
   for (const item of response.stage_actions) {
     if (!object(item) || item.actor_id !== id) continue;
@@ -282,13 +318,39 @@ export function previewTurn(
     const receipt = typeof action_id === "string" ? { action_id } : {};
     if (receipt.action_id) ids.add(receipt.action_id);
     if (++actions > maxActions) continue;
+    if (
+      (item.type === "actor.follow" || item.type === "actor.stop_follow") &&
+      typeof action_id === "string"
+    ) {
+      const distance = item.distance_tiles ?? 2;
+      const valid =
+        item.type === "actor.follow"
+          ? item.target_actor_id === g.a.player &&
+            typeof distance === "number" &&
+            Number.isInteger(distance) &&
+            distance >= 1 &&
+            distance <= 4 &&
+            !g.joinBlock(id)
+          : !!g.companion(id);
+      if (!proposed && valid && request.allowed_actions?.includes(item.type)) {
+        result.push({
+          type: item.type,
+          id,
+          distance: item.type === "actor.follow" ? Number(distance) : 2,
+          action_id,
+        });
+        proposed = true;
+      } else blocked?.push({ action_id, status: "blocked", reason: "同行请求与当前队伍或日程不符" });
+      continue;
+    }
     if (item.type === "activity.invite" && typeof action_id === "string" &&
         request.allowed_actions?.includes("activity.invite") && isActivity(item.kind)) {
       const option = request.live_stage.invitation_options?.find((o) => o.kind === item.kind);
       const offer = (option?.operation ? planInvitations(g.a,id,request.events[1]!.content): availableInvitations(g.a, id)).find((o) => o.kind === item.kind);
-      if (option && offer && option.summary === summary(g.a.day, offer) && !result.some((p) => p.type === item.type))
+      if (option && offer && option.summary === summary(g.a.day, offer) && !proposed) {
         result.push({ type: item.type, offer, action_id });
-      else blocked?.push({ action_id, status: "blocked", reason: "邀约时段已不可用" });
+        proposed = true;
+      } else blocked?.push({ action_id, status: "blocked", reason: "邀约时段已不可用" });
     }
     if (item.type === "actor.face" && facing(item.facing))
       result.push({ type: item.type, facing: item.facing, ...receipt });
@@ -311,5 +373,12 @@ export function previewTurn(
       from = steps.at(-1) ?? from;
     }
   }
-  return said ? result : result.filter((action) => action.type !== "activity.invite");
+  return said
+    ? result
+    : result.filter(
+        (action) =>
+          action.type !== "activity.invite" &&
+          action.type !== "actor.follow" &&
+          action.type !== "actor.stop_follow",
+      );
 }

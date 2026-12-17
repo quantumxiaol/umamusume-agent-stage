@@ -140,7 +140,10 @@ export function settleCoaching(a: Progress, run: Coaching) {
   let result = "";
   if (river) {
     a.done.push("river");
-    if (a.outing === id) a.done.push("outing");
+    if (a.outing === id) {
+      a.done.push("outing");
+      a.outing = null;
+    }
   } else if (tokyo) {
     if (!a.done.includes("tokyo")) {
       a.coins += seconds <= 45 ? 240 : 100;

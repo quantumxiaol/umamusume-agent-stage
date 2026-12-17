@@ -114,3 +114,18 @@ it("retains an appointment without giving a reward if the meal cannot be paid fo
   expect(g.a.coins).toBe(1);
   expect(g.a.bookings).toHaveLength(1);
 });
+it("parses weekday numerals next to a time and keeps a new practice after a missed day", () => {
+  let g = new Campus();
+  expect(one(g, "周三三点去图书馆自习")).toMatchObject({ day: 3, start: 900 });
+  expect(one(g, "星期五下午3:30喝咖啡")).toMatchObject({ day: 5, start: 930 });
+  accept(g, one(g, "今天去训练场合练"));
+  g.waitUntil(1110);
+  accept(g, one(g, "明天下午三点再去跑步"));
+  g = reload(g);
+  expect(g.a.bookings[0]).toMatchObject({ kind: "practice", day: 2 });
+  accept(g, one(g, "取消明天的合练"));
+  expect(g.a.bookings).toHaveLength(0);
+  expect(g.a.plan?.state).toBe("accepted");
+  g.nextDay();
+  expect(g.a.memory?.result).toBe("missed");
+});

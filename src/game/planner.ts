@@ -53,9 +53,11 @@ function dayOf(day: number, s: string) {
   return date + (m[1] === "下" || (!m[1] && date < day) ? 7 : 0);
 }
 function timeOf(text: string, defaultStart: number) {
-  const match = text.match(
-    /(\d{1,2}|[一二两三四五六七八九十]{1,3})\s*(?:[:：](\d\d)|[点时](半|一刻|三刻|\d{1,2}|[零一二两三四五六七八九十]{1,3}(?=分))?)/,
-  );
+  const match = text
+    .replace(/(?:周|星期|礼拜)[一二三四五六日天末]/g, "")
+    .match(
+      /(\d{1,2}|[一二两三四五六七八九十]{1,3})\s*(?:[:：](\d\d)|[点时](半|一刻|三刻|\d{1,2}|[零一二两三四五六七八九十]{1,3}(?=分))?)/,
+    );
   if (!match) return;
   let h = numeral(match[1]!);
   const part = match[2] ?? match[3];
@@ -63,8 +65,8 @@ function timeOf(text: string, defaultStart: number) {
   if (minute >= 60 || h >= 24) return NaN;
   if (
     h < 12 &&
-    !match[2] &&
-    (/下午|晚上|今晚|明晚|傍晚|中午/.test(text) || (!/早|上午/.test(text) && h < 7 && defaultStart >= 720))
+    (/下午|晚上|今晚|明晚|傍晚|中午/.test(text) ||
+      (!match[2] && !/早|上午/.test(text) && h < 7 && defaultStart >= 720))
   )
     h += 12;
   return h * 60 + minute;

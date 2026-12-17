@@ -1,7 +1,8 @@
 import { browserTransport } from "../agent/client";
 import { accessMeta, connection } from "../agent/pages";
 import { Conversation } from "../agent/conversation";
-import { roster } from "../game/life";
+import { freeUntil } from "../game/company";
+import { clock, roster } from "../game/life";
 import { planInvitations } from "../game/planner";
 import { slotFor,operationLabel, availableInvitations, summary, when } from "../game/invitations";
 import type { Campus, PopUp } from "../game/simulation";
@@ -149,8 +150,21 @@ export class TalkPanel {
       const waiting = phase === "waiting", walking = phase === "walking", busy = waiting || walking;
       const checking = phase === "checking", error = phase === "error";
       const offer = phase === "ready" && chat.proposal?.offer;
-      invite.hidden = !offer;
-      form.hidden = !!offer;
+      const walk = phase === "ready" && chat.companyProposal;
+      invite.hidden = !offer && !walk;
+      form.hidden = !invite.hidden;
+      if (walk) {
+        const join = walk.type === "actor.follow";
+        el(".accept").textContent = join ? "一起出发" : "确认道别";
+        el(".decline").textContent = join ? "下次再约" : "继续同行";
+        el(".invite-card b").textContent = (join ? "结伴同行" : "结束同行") + " · " + name;
+        el(".invite-card time").textContent = join
+          ? "现在出发 · " + clock(freeUntil(this.g.a, w.id)) + " 离队"
+          : "现在道别";
+        el(".invite-card div span").textContent = join
+          ? "穿过校门或进屋时同伴会跟来，按 P 选择活动。"
+          : "她会继续今天的日程。";
+      }
       if (offer) {
         const slot=slotFor(offer);
         el(".accept").textContent=offer.operation?"确认"+operationLabel(offer):"接受邀约";
@@ -159,10 +173,34 @@ export class TalkPanel {
         el(".invite-card time").textContent = when(this.g.a.day, offer);
         el(".invite-card div span").textContent = this.g.a.player==="trainer" && offer.kind==="practice" ? "由学员跑圈，您在场边指导" : slot.note;
       }
-      const options = !offer && phase === "ready" && chat.supportsInvites
-        ? chat.planner ? planInvitations(this.g.a,w.id,"") : availableInvitations(this.g.a, w.id) : [];
+      const options =
+        !walk && !offer && phase === "ready" && chat.supportsInvites
+          ? chat.planner
+            ? planInvitations(this.g.a, w.id, "")
+            : availableInvitations(this.g.a, w.id)
+          : [];
       ideas.hidden = options.length === 0;
       ideas.replaceChildren();
+      if (
+        !walk &&
+        !offer &&
+        phase === "ready" &&
+        chat.supportsCompany &&
+        (this.g.companion(w.id) || !this.g.joinBlock(w.id))
+      ) {
+        const joined = !!this.g.companion(w.id);
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.textContent = joined ? "道别" : "邀请同行";
+        chip.onclick = () => {
+          input.value = joined ? "就到这里吧，你先回去忙吧。" : "跟我走吧，我想带你去一个地方。";
+          toggleHistory(false);
+          input.focus({ preventScroll: true });
+          input.select();
+        };
+        ideas.hidden = false;
+        ideas.append(chip);
+      }
       for (const option of options) {
         const chip = document.createElement("button");
         const slot = slotFor(option);
@@ -198,10 +236,20 @@ export class TalkPanel {
         ? "停下" : !chat.connected ? "重连" : chat.canRetry && input.value.trim() === chat.lastText ? "重试" : "发送";
       submit.classList.toggle("danger", busy);
       submit.classList.toggle("primary", !busy);
-      hint.textContent = offer ? "接受后写入双方日程。按 Esc 离开不会预约。" : busy ? "可随时停止，按 Esc 结束交谈" : !chat.connected && error
-        ? "按 Esc 返回日常互动" : chat.hint && !error ? chat.hint + "　·　按 Enter 继续交谈"
-        : chat.history.length ? "按 Enter 发送　·　按 Esc 结束交谈"
-        : "发送后会将对白、场景和相关回忆交给 AI。" + (options.length ? "点选话题可填写邀约。" : "试试「" + suggestion + "」");
+      hint.textContent = walk
+        ? "等你确认。按 Esc 离开会保持原状。"
+        : offer
+          ? "接受后写入双方日程。按 Esc 离开不会预约。"
+          : busy
+            ? "可随时停止，按 Esc 结束交谈"
+            : !chat.connected && error
+              ? "按 Esc 返回日常互动"
+              : chat.hint && !error
+                ? chat.hint + "　·　按 Enter 继续交谈"
+                : chat.history.length
+                  ? "按 Enter 发送　·　按 Esc 结束交谈"
+                  : "发送后会将对白、场景和相关回忆交给 AI。" +
+                    (options.length ? "点选话题可填写邀约。" : "试试「" + suggestion + "」");
     };
     input.oninput = () => {
       if (chat.canRetry && !chat.cooldown) submit.textContent = input.value.trim() === chat.lastText ? "重试" : "发送";

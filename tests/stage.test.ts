@@ -267,3 +267,57 @@ it("round-trips planner candidates through Stage and applies only a reconfirmed 
   expect(cancel.live_stage.invitation_options).toMatchObject([{kind:"meal",operation:"cancel"}]);
   expect(g.a.bookings[0]!.start).toBe(750);
 });
+
+it("round-trips a follow action and its completed receipt through the Stage API", () => {
+  const { g, create } = pair();
+  const w = g.walkers.find((w) => w.id === id)!;
+  g.a.pos = { x: w.x + 1, y: w.y };
+  const meta = { ...game, company: true, invites: true, planner: true };
+  const text = "跟着我走吧";
+  const turn = turnRequest(g, session, id, text, meta);
+  expect(turn.allowed_actions).toContain("actor.follow");
+  expect(turn.allowed_actions).not.toContain("activity.invite");
+  const preview = () =>
+    response([
+      {
+        type: "actor.follow",
+        actor_id: id,
+        target_actor_id: "trainer",
+        distance_tiles: 2,
+        action_id: "walk",
+      },
+      { type: "dialogue.say", actor_id: id, text: "嗯，我跟着你走。" },
+    ]);
+  const copy = new Campus(JSON.stringify(g.a));
+  expect(copy.join(id)).toBe(true);
+  const followUp = turnRequest(copy, session, id, "准备出发吧。", {
+    ...meta,
+    client_turn_id: "walk.2",
+    world_revision: 8,
+    action_results: [{ action_id: "walk", status: "completed" }],
+  });
+  const python = process.env.TRACEN_AGENT_PYTHON;
+  const reply = python
+    ? JSON.parse(
+        execFileSync(python, ["-B", "tools/check_stage_contract.py"], {
+          input: JSON.stringify({ company: true, create, turn, followUp, expected: "已完成" }),
+          encoding: "utf8",
+        }),
+      )
+    : { session, result: { ...game, ...preview() } };
+  const request = turnRequest(g, reply.session, id, text, meta);
+  const actions = previewTurn(g, request, 1, reply.result, 4, 7);
+  expect(actions).toMatchObject([{ type: "actor.follow", id, distance: 2 }, { type: "dialogue.say" }]);
+  expect(g.a.companions).toHaveLength(0);
+  expect(previewTurn(g, request, 1, reply.result, 4, 8)).toEqual([]);
+  expect(
+    previewTurn(
+      g,
+      request,
+      1,
+      { ...reply.result, stage_actions: reply.result.stage_actions.slice(0, 1) },
+      4,
+      7,
+    ),
+  ).toEqual([]);
+});

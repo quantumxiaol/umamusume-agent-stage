@@ -73,7 +73,10 @@ export function outdoors(
         .sort((x, y) => (a.hearts[y] ?? 0) - (a.hearts[x] ?? 0));
       return {
         title: s.label,
-        body: "约一位同学去滑梯公园吃便当，再去河堤跑一趟。今天的合练改为校外活动。",
+        body:
+          a.player === "trainer"
+            ? "约一位同学去滑梯公园吃便当，再去河堤为她计时。"
+            : "约一位同学去滑梯公园吃便当，再去河堤跑一趟。",
         actions: [
           ...friends.map((id) => ({
             label: roster[id]!,
@@ -129,6 +132,7 @@ export function finishOuting(a: Progress) {
   if (id && a.done.includes("shared")) {
     a.hearts[id] = Math.min(100, (a.hearts[id] ?? 0) + 8);
     a.done.push("outing");
+    a.outing = null;
     rememberMoment(a, "river", id);
     return "和" + roster[id] + "完成周末散步 · 体能 +2 · 好感提升";
   }
