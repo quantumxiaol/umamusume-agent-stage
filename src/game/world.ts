@@ -13,6 +13,17 @@ export type Place =
   | "bakery_shop"
   | "station"
   | "park"
+  | "library"
+  | "cafeteria"
+  | "council"
+  | "infirmary"
+  | "office"
+  | "clubroom"
+  | "gym"
+  | "pool"
+  | "miho"
+  | "shrine"
+  | "racecourse"
   | "riverbank";
 export const names: Record<Place, string> = {
   academy_gate: "学园正门",
@@ -28,6 +39,17 @@ export const names: Record<Place, string> = {
   station: "府中站前",
   park: "滑梯公园",
   riverbank: "河堤步道",
+  library: "图书馆",
+  cafeteria: "学园食堂",
+  council: "学生会室",
+  infirmary: "保健室",
+  office: "训练员办公室",
+  clubroom: "团队活动室",
+  gym: "室内训练馆",
+  pool: "游泳馆",
+  miho: "美浦寮寝室",
+  shrine: "府中神社",
+  racecourse: "东京赛场",
 };
 export const places = Object.keys(names) as Place[];
 export const stamps: Place[] = [
@@ -39,7 +61,22 @@ export const stamps: Place[] = [
   "shopping_street",
 ];
 export const indoors = (id: Place) =>
-  ["bedroom", "corridor", "classroom", "main_lobby", "bakery_shop"].includes(id);
+  [
+    "bedroom",
+    "corridor",
+    "classroom",
+    "main_lobby",
+    "bakery_shop",
+    "library",
+    "cafeteria",
+    "council",
+    "infirmary",
+    "office",
+    "clubroom",
+    "gym",
+    "pool",
+    "miho",
+  ].includes(id);
 export const point = (x: number, y: number): Point => ({ x, y });
 export const dist = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y);
 export const round = (p: Point) => point(Math.round(p.x), Math.round(p.y));
@@ -93,6 +130,12 @@ export type Kind =
   | "bus"
   | "slides"
   | "gazebo"
+  | "medical"
+  | "weights"
+  | "block"
+  | "torii"
+  | "sanctuary"
+  | "scoreboard"
   | "bridge";
 export type EventId =
   | "wish"
@@ -117,6 +160,18 @@ export type EventId =
   | "outing"
   | "picnic"
   | "long_run"
+  | "research"
+  | "meal"
+  | "care"
+  | "duty"
+  | "planning"
+  | "people"
+  | "review"
+  | "strength"
+  | "swim"
+  | "prayer"
+  | "lot"
+  | "tokyo"
   | "play";
 export interface Prop extends Point {
   kind: Kind;
@@ -339,6 +394,8 @@ function lobby() {
   walk(35, 19, 30, 20);
   walk(27, 32, 35, 35);
   walk(18, 23, 18, 31);
+  exit("library", 11, 24, "left", 1.4);
+  exit("cafeteria", 53, 23, "right", 1.4);
   return z;
 }
 
@@ -376,10 +433,20 @@ export const tour: (Point & { place: Place; label: string })[] = [
   { place: "main_lobby", x: 32, y: 31, label: "大厅迎宾处" },
 ];
 
-function track() {
-  const { z, prop, site, row, exit, border, walk, block } = layout("training_ground", 160, 96, point(80, 76));
+function track(tokyo = false) {
+  const { z, prop, site, row, exit, border, walk, block } = layout(
+    tokyo ? "racecourse" : "training_ground",
+    160,
+    96,
+    point(80, 76),
+  );
   border();
-  exit("goddess_plaza", 80, 91, "down", 3);
+  exit(tokyo ? "station" : "goddess_plaza", 80, 91, "down", 3);
+  if (tokyo) {
+    prop("scoreboard", 80, 54, 13, 4);
+    for (const x of [35, 66, 97, 128]) prop("stand", x, 10, 29, 6);
+    for (const x of [40, 120]) row("roses", x - 8, 74, 6, 3, 0, 3);
+  } else exit("gym", 80, 4, "up", 2);
   for (let x = 23; x <= 137; x++)
     for (let y = 19; y <= 64; y++) {
       const radius = Math.hypot(x - clamp(x, 46, 114), y - 41.5);
@@ -394,7 +461,7 @@ function track() {
     row("flag", x(7), 35, 4, side * 10);
     row("bench", x(10), 52, 4, side * 11, 0, 3);
   }
-  site("practice", "计时训练", prop("flag", 80, 72), 2.6);
+  site(tokyo ? "tokyo" : "practice", tokyo ? "东京赛场 · 草地挑战" : "计时训练", prop("flag", 80, 72), 2.6);
   site("drink", "自动贩卖机", prop("vendor", 86, 87, 2));
   site("rest", "看台休息区", prop("bench", 74, 87, 3));
   walk(79, 68, 113, 68);
@@ -415,6 +482,7 @@ function dorms() {
       for (const y of [24, 56]) {
         const building = prop(side < 0 ? "dormRed" : "dormBlue", x(dx), y, 17, 12);
         if (y === 24 && x(dx) === 35) exit("bedroom", 35, 25, "up", 1.5);
+        else if (y === 24 && x(dx) === 61) exit("miho", 61, 25, "up", 1.5);
         else if (y === 24)
           site(
             side < 0 ? "sleep" : "outfit",
@@ -486,20 +554,142 @@ function room(id: Place, w: number, h: number, start: Point) {
   return kit;
 }
 
-function bedroom() {
-  const { z, prop, site, exit } = room("bedroom", 34, 32, point(17, 21));
-  exit("dormitory", 17, 26, "down", 1.5);
-  prop("window", 12, 11, 4, 0);
-  prop("window", 22, 11, 4, 0);
-  prop("plant", 6, 13);
-  prop("plant", 27, 14);
-  site("sleep", "床铺 · 睡到早晨", prop("bed", 9, 18, 4, 6), 2.8);
-  site("outfit", "衣柜 · 更衣", prop("wardrobe", 25, 14, 3, 2));
-  site("journal", "书桌 · 今日安排", prop("desk", 17, 14, 4, 2), 2.6);
-  prop("shelf", 7, 25, 4, 2);
-  prop("sofa", 25, 20, 3);
-  prop("table", 25, 24, 3, 2);
-  prop("plant", 27, 25);
+function residence(id: "bedroom" | "miho") {
+  const { z, prop, site, exit, row } = room(id, 52, 48, point(26, 38));
+  exit("dormitory", 26, 42, "down", 1.5);
+  for (const x of [9, 17, 26, 35, 43]) prop("window", x, 11, 4, 0);
+  // Fifteen bed bays per house. The aisle on each bed's right is its resident's stop.
+  for (let bay = 0; bay < 15; bay++) {
+    const { x, y } = bedside(bay);
+    site("sleep", "床位 " + (bay + 1) + " · 过夜", prop("bed", x - 3, y - 1, 4, 5), 2.5);
+    prop("plant", x + 1, y - 4);
+  }
+  site("outfit", "衣柜 · 更衣", prop("wardrobe", 7, 41, 3, 2));
+  site("journal", "值日桌 · 查看手帐", prop("desk", 13, 41, 4, 2), 2.6);
+  row("sofa", 34, 41, 2, 5, 0, 3);
+  prop("shelf", 45, 41, 4, 2);
+  return z;
+}
+
+export function bedside(index: number) {
+  return point(11 + (index % 5) * 8, 18 + Math.floor(index / 5) * 9);
+}
+
+function facility(
+  id: "library" | "cafeteria" | "infirmary" | "council" | "office" | "clubroom" | "gym" | "pool",
+) {
+  const { z, prop, site, exit, row, block } = room(id, 54, 39, point(27, 29));
+  const previous: Place =
+    id === "library" || id === "cafeteria"
+      ? "main_lobby"
+      : id === "gym"
+        ? "training_ground"
+        : id === "pool"
+          ? "gym"
+          : "corridor";
+  exit(previous, 27, 33, "down", 1.6);
+  for (const x of [10, 18, 36, 44]) prop("window", x, 11, 4, 0);
+  for (const x of [6, 47]) {
+    prop("plant", x, 13);
+    prop("plant", x, 32);
+  }
+  switch (id) {
+    case "library":
+      for (const y of [15, 23, 31]) for (const x of [9, 40]) row("shelf", x, y, 2, 5, 0, 4);
+      for (const x of [21, 32])
+        for (const y of [17, 26]) {
+          site("read", "阅览席 · 研读赛道", prop("desk", x, y, 4, 2), 2.8);
+          prop("sofa", x, y + 3, 3);
+        }
+      site("research", "馆藏 · 查阅比赛年鉴", prop("board", 27, 14, 3), 2.5);
+      break;
+    case "cafeteria":
+      for (const x of [14, 21, 33, 40]) site("meal", "食堂窗口 · 今日套餐", prop("counter", x, 16, 6, 3), 3);
+      for (const x of [11, 20, 34, 43])
+        for (const y of [23, 30]) {
+          site("rest", "食堂座位", prop("table", x, y, 3, 2), 2.5);
+          prop("bench", x, y + 2, 3);
+        }
+      prop("chalkboard", 27, 11, 6, 0);
+      break;
+    case "infirmary":
+      for (const x of [10, 17, 37, 44]) {
+        site("care", "休养床位", prop("bed", x, 19, 4, 6), 2.5);
+        prop("plant", x - 3, 19);
+      }
+      prop("medical", 27, 11, 4, 0);
+      prop("desk", 14, 27, 4, 2);
+      prop("shelf", 8, 28, 4, 2);
+      site("care", "保健室 · 恢复体力", prop("sofa", 37, 28, 3));
+      break;
+    case "council":
+      prop("chalkboard", 27, 11, 7, 0);
+      site("duty", "学生会 · 帮忙整理报名表", prop("desk", 27, 16, 4, 2), 2.5);
+      for (const x of [11, 43]) {
+        prop("shelf", x, 15, 4, 3);
+        row("desk", x < 20 ? 14 : 37, 22, 3, 0, 4, 4);
+      }
+      site("news", "赛事公告与报名", prop("board", 21, 16, 3), 2.5);
+      break;
+    case "office":
+      prop("chalkboard", 27, 11, 7, 0);
+      site("planning", "训练日志 · 制订计划", prop("desk", 27, 17, 4, 2), 2.7);
+      site("people", "档案柜 · 学员动态", prop("shelf", 10, 15, 4, 2), 2.6);
+      site("outfit", "更衣柜", prop("wardrobe", 44, 15, 3, 2));
+      site("sleep", "值班沙发 · 休息过夜", prop("sofa", 14, 25, 3));
+      prop("table", 14, 29, 3, 2);
+      prop("plant", 17, 25);
+      site("journal", "白板 · 今日安排", prop("board", 37, 24, 3), 2.5);
+      prop("sofa", 39, 31, 3);
+      break;
+    case "clubroom":
+      prop("chalkboard", 27, 11, 7, 0);
+      for (const x of [11, 18, 36, 43]) {
+        prop("wardrobe", x, 15, 3, 2);
+        prop("sofa", x, 24, 3);
+        prop("table", x, 27, 3, 2);
+      }
+      site("review", "团队复盘 · 研究配速", prop("board", 27, 16, 3), 2.6);
+      site("music", "社团音响", prop("jukebox", 8, 30, 2));
+      site("people", "伙伴手记", prop("desk", 45, 31, 4, 2), 2.5);
+      break;
+    case "gym":
+      exit("pool", 27, 12, "up", 1);
+      prop("door", 27, 11, 3, 0);
+      for (const x of [11, 18, 36, 43]) {
+        site("strength", "力量训练 · 杠铃", prop("weights", x, 18, 4, 2), 2.7);
+        site("rest", "休息长凳", prop("bench", x, 31, 3));
+      }
+      site("drink", "贩卖机", prop("vendor", 47, 25, 2));
+      break;
+    case "pool":
+      block(10, 16, 34, 12);
+      for (const x of [13, 20, 34, 41]) {
+        site("swim", "泳池边 · 游泳训练", prop("block", x, 28, 2), 2.4);
+        prop("bench", x, 13, 3);
+      }
+      site("drink", "补给处", prop("vendor", 46, 22, 2));
+      break;
+  }
+  return z;
+}
+
+function shrine() {
+  const { z, block, border, exit, prop, site, row } = layout("shrine", 66, 56, point(33, 39));
+  exit("park", 33, 51, "down", 3);
+  border();
+  block(0, 0, 66, 15);
+  site("prayer", "拜殿 · 祈愿", prop("sanctuary", 33, 22, 13, 6), 3);
+  site("lot", "社务所 · 抽签", prop("board", 45, 26, 3), 2.5);
+  prop("torii", 33, 44, 12, 0);
+  for (const side of [-1, 1]) {
+    block(33 + side * 4, 43, 1, 2);
+    for (const y of [23, 31, 39]) prop("lamp", 33 + side * 6, y);
+    row("cherry", 33 + side * 18, 17, 5, 0, 7);
+    row("oak", 33 + side * 25, 18, 4, 0, 8);
+    site("rest", "樱花树下", prop("bench", 33 + side * 12, 34, 3));
+    row("roses", 33 + side * 11, 36, 3, side * 3, 0, 3);
+  }
   return z;
 }
 
@@ -509,10 +699,19 @@ function corridor() {
   exit("main_lobby", 10, 21, "down", 1.5);
   exit("classroom", 31, 12, "up", 1);
   prop("door", 31, 11, 3, 0);
-  for (const x of [9, 15, 21, 26, 36]) prop("window", x, 11, 4, 0);
-  site("rest", "走廊长椅", prop("bench", 14, 13, 3));
-  site("news", "周计划", prop("board", 23, 13, 3));
-  for (const x of [6, 17, 28, 34, 37]) prop("plant", x, 13);
+  for (const [x, to] of [
+    [8, "infirmary"],
+    [14, "council"],
+    [20, "office"],
+    [26, "clubroom"],
+  ] as const) {
+    exit(to, x, 12, "up", 1);
+    prop("door", x, 11, 3, 0);
+  }
+  prop("window", 36, 11, 4, 0);
+  site("rest", "走廊长椅", prop("bench", 14, 20, 3));
+  site("news", "周计划", prop("board", 23, 20, 3));
+  for (const x of [6, 17, 29, 37]) prop("plant", x, 14);
   return z;
 }
 
@@ -553,6 +752,7 @@ function station() {
   z.walks.push([point(24, 23), point(35, 21)], [point(40, 35), point(59, 37)]);
   exit("shopping_street", 67, 31, "right", 2.5);
   exit("park", 4, 31, "left", 2.5);
+  exit("racecourse", 36, 47, "down", 2);
   border();
   block(0, 0, 72, 20);
   prop("station", 36, 19, 31, 0);
@@ -576,6 +776,7 @@ function park() {
   exit("station", 63, 29, "right", 2);
   exit("academy_gate", 4, 29, "left", 2);
   exit("riverbank", 34, 51, "down", 2);
+  exit("shrine", 34, 12, "up", 2);
   border();
   block(0, 0, 68, 12);
   site("play", "双滑梯 · 找回童心", prop("slides", 23, 24, 11, 6), 3);
@@ -623,7 +824,18 @@ export const world: Record<Place, Zone> = {
   training_ground: track(),
   dormitory: dorms(),
   shopping_street: shops(),
-  bedroom: bedroom(),
+  bedroom: residence("bedroom"),
+  miho: residence("miho"),
+  shrine: shrine(),
+  racecourse: track(true),
+  library: facility("library"),
+  cafeteria: facility("cafeteria"),
+  council: facility("council"),
+  infirmary: facility("infirmary"),
+  office: facility("office"),
+  clubroom: facility("clubroom"),
+  gym: facility("gym"),
+  pool: facility("pool"),
   corridor: corridor(),
   classroom: classroom(),
   bakery_shop: bakeryShop(),

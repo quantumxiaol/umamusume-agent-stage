@@ -104,6 +104,17 @@ const replies: Record<string, string> = {
   "special-week": "早上吃过的胡萝卜面包真的好香！要是把家乡寄来的胡萝卜也种下去就好了。",
 };
 const smalltalk: Record<Place, string> = {
+  library: "我借了一本赛道年鉴，要一起看最后一页吗？",
+  cafeteria: "今天的焗饭闻起来特别香呢！",
+  council: "报名表要交给坐在窗边的值日同学。",
+  infirmary: "今天累了就先好好休息吧。",
+  office: "今天的训练量写在白板上啦。",
+  clubroom: "刚才大家在研究最后直道的录像。",
+  gym: "再做一组就去喝水吧。",
+  pool: "换气的节奏和跑步很不一样呢。",
+  miho: "明天也要早起，晚安啦。",
+  shrine: "在这里许个愿吧。",
+  racecourse: "站在这片草地上，连呼吸都不一样了。",
   bakery_shop: "刚刚出炉的面包香气飘到街上了！",
   station: "去公园的路在西边。",
   park: "要不要一起野餐？",

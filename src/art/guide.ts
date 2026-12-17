@@ -4,10 +4,21 @@ import type { buildScenery } from "./scenery";
 
 type Pictures = ReturnType<typeof buildScenery>;
 const regions: Record<Place, Point> = {
-  bedroom: { x: 124, y: 480 },
+  bedroom: { x: 108, y: 501 },
+  miho: { x: 450, y: 501 },
+  library: { x: 123, y: 267 },
+  cafeteria: { x: 527, y: 267 },
+  infirmary: { x: 123, y: 310 },
+  office: { x: 527, y: 177 },
+  council: { x: 527, y: 222 },
+  clubroom: { x: 527, y: 311 },
+  gym: { x: 101, y: 74 },
+  pool: { x: 606, y: 74 },
+  shrine: { x: 108, y: 578 },
+  racecourse: { x: 606, y: 665 },
   classroom: { x: 124, y: 177 },
   corridor: { x: 124, y: 224 },
-  dormitory: { x: 328, y: 480 },
+  dormitory: { x: 279, y: 480 },
   academy_gate: { x: 328, y: 375 },
   goddess_plaza: { x: 328, y: 267 },
   main_lobby: { x: 328, y: 182 },
@@ -129,12 +140,26 @@ export function campusGuide(c: Brush, art: Pictures, place: Place) {
   box(c, "#fff0b8", 78, 570, 250, 16);
   grove(6, 555, 64, 73, 25);
   grove(426, 536, 55, 46, 12);
+  picture(c, art, "torii", 111, 579, 74, 52);
   picture(c, art, "station", 610, 603, 181, 72);
   picture(c, art, "slides", 258, 590, 79, 49);
   picture(c, art, "gazebo", 382, 594, 90, 57);
   box(c, "#ffda9e", 0, 630, 720, 18);
   box(c, "#69c3d2", 0, 651, 720, 49);
-  picture(c, art, "bridge", 540, 692, 179, 57);
+  picture(c, art, "bridge", 382, 690, 169, 52);
+  box(c, "#b2d971", 501, 623, 219, 77);
+  box(c, "#ffefc5", 603, 603, 13, 31);
+  for (const [color, inset] of [
+    ["#fef8c9", 0],
+    ["#b0723e", 3],
+    ["#99c354", 8],
+  ] as const) {
+    c.fillStyle = color;
+    c.beginPath();
+    c.roundRect(516 + inset, 634 + inset, 185 - inset * 2, 60 - inset * 2, 30 - inset);
+    c.fill();
+  }
+  picture(c, art, "stand", 605, 643, 117, 29);
   c.font = 'bold 18px "PingFang SC",sans-serif';
   c.textAlign = "center";
   for (const [id, p] of Object.entries(regions)) {

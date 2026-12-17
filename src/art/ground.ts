@@ -216,6 +216,7 @@ export function floor(z: Zone) {
       break;
     case "station":
       rect(tiles, 0, 12, z.w, 35);
+      path(33, 34, 6, 18);
       rect(brick, 20, 19, 32, 6);
       rect("#797785", 0, 27, z.w, 8);
       for (let i = 0; i < 72; i += 3) rect("#ffde94", i, 31, 1.5, 0.2);
@@ -223,6 +224,7 @@ export function floor(z: Zone) {
       for (const y of [26, 35]) rect("#ffcf64", 0, y, z.w, 0.6);
       break;
     case "park":
+      path(31, 12, 6, 20);
       path(0, 27, 68, 5);
       path(31, 30, 6, 26);
       roundel(34, 29, 7);
@@ -269,7 +271,20 @@ export function floor(z: Zone) {
         }
       }
       break;
+    case "shrine":
+      rect(brick, 20, 15, 27, 17);
+      path(30, 25, 6, 31);
+      path(18, 31, 30, 3);
+      for (let i = 0; i < 4; i++) {
+        rect("#9e7966", 24 - i, 22 + i, 18 + i * 2, 1);
+        rect("#f6d1a0", 24 - i, 22 + i, 18 + i * 2, 0.67);
+      }
+      break;
+    case "racecourse":
     case "training_ground": {
+      const tokyo = z.id === "racecourse";
+      if (!tokyo) path(77, 0, 6, 19);
+      else for (let y = 0; y < 74; y += 6) rect("#23684e32", 0, y, 160, 3);
       path(77, 70, 6, 27);
       path(32, 74, 96, 4);
       rect(tiles, 77, 72, 6, 12);
@@ -286,21 +301,22 @@ export function floor(z: Zone) {
       }
       track(26.5, "#7cb756", 11);
       track(26.5, "#ffebbd", 7.5);
-      track(26.5, "#c86b42", 7);
+      track(26.5, tokyo ? "#429659" : "#c86b42", 7);
       for (let i = 0; i <= 5; i++) track(23 + i * 1.4, "#ffe1aa", 0.12);
-      track(17.5, "#e0ba72", 1.4);
+      track(17.5, tokyo ? "#f7f5ce" : "#e0ba72", 1.4);
       track(18.5, "#85b848", 0.5);
       c.restore();
       // Short training loops and a white inside rail, interrupted at the field entrances.
       c.save();
       c.scale(X, Y);
-      for (const x of [43, 68, 93, 118]) {
-        c.beginPath();
-        c.roundRect(x - 10, 36, 20, 11, 5.5);
-        c.strokeStyle = "#e4c27c";
-        c.lineWidth = 0.8;
-        c.stroke();
-      }
+      if (!tokyo)
+        for (const x of [43, 68, 93, 118]) {
+          c.beginPath();
+          c.roundRect(x - 10, 36, 20, 11, 5.5);
+          c.strokeStyle = "#e4c27c";
+          c.lineWidth = 0.8;
+          c.stroke();
+        }
       c.restore();
       for (const x of [46, 114])
         for (const side of [-1, 1]) {
@@ -338,11 +354,43 @@ export function floor(z: Zone) {
       }
       break;
     }
+    case "gym":
+    case "infirmary":
+    case "library":
+    case "clubroom":
+    case "cafeteria":
+    case "office":
+    case "council":
+    case "miho":
+    case "pool":
     case "bakery_shop":
     case "bedroom":
     case "corridor":
     case "classroom":
       woodRoom(c, z);
+      if (z.id === "pool") {
+        rect("#1d668b", 9.2, 14.9, 34.6, 13.2);
+        rect("#b9f7fa", 9.3, 15.1, 34.4, 12.7);
+        rect("#2aabc7", 9.5, 15.5, 34, 12);
+        for (let j = 0; j < 4; j++) {
+          const y = 15.5 + j * 3;
+          rect(j % 2 ? "#32add2" : "#3bc2d3", 9.5, y, 34, 3);
+          rect("#286992", 10.4, y + 1.44, 32, 0.23);
+          for (const x of [10.4, 42.18]) rect("#286992", x, y + 0.71, 0.23, 1.65);
+          for (let i = 0; i < 54; i++)
+            rect(i % 2 ? "#fffdd3" : j % 2 ? "#fd6556" : "#ffbc44", 9.5 + i * 0.63, y, 0.6, 0.25);
+        }
+        for (let i = 0; i < 360; i++)
+          rect("#e2fcfc85", 9.6 + rnd() * 33, 15.5 + rnd() * 11.9, 0.1 + rnd() * 0.7, 0.1);
+      }
+      if (z.id === "gym") {
+        for (let i = 0; i < 4; i++) {
+          rect(i % 2 ? "#399589" : "#4eaa9a", 6, 21 + i * 1.75, 39, 1.8);
+          rect("#fffbd4", 6, 21 + i * 1.75, 39, 0.12);
+          rect("#faeead", 15, 21 + i * 1.75, 0.16, 1.75);
+        }
+        rect("#fffbd4", 6, 28, 39, 0.12);
+      }
       break;
     case "main_lobby": {
       rect("#443248", 0, 0, 64, 48);
@@ -444,7 +492,25 @@ function woodRoom(c: Brush, z: Zone) {
       for (let t = 0; t < 7; t++)
         box(c, "#a0523326", x + i + 4 + rnd() * 82, y + j + 2 + rnd() * 9, rnd() * 22, 1);
     }
-  if (z.id !== "classroom") {
+  if (["pool", "infirmary", "cafeteria"].includes(z.id)) {
+    for (let i = 0; i < w; i += 36)
+      for (let j = 0; j < h; j += 24) {
+        box(c, "#8eaaaa", x + i, y + j, 36, 24);
+        box(c, z.id === "cafeteria" ? "#ffebb7" : "#d9ede4", x + i, y + j, 35, 23);
+        box(c, "#fffddb", x + i, y + j, 35, 2);
+      }
+  } else if (["miho", "bedroom"].includes(z.id)) {
+    for (let i = 0; i < 15; i++) {
+      const bx = (8 + (i % 5) * 8) * X,
+        by = (17 + Math.floor(i / 5) * 9) * Y;
+      box(c, z.id === "miho" ? "#437a9e" : "#b75643", bx - 56, by - 74, 140, 95);
+      box(c, "#ffd487", bx - 53, by - 71, 134, 89);
+      box(c, z.id === "miho" ? "#8dbdcc" : "#e7956f", bx - 51, by - 69, 130, 85);
+      c.font = "bold 13px monospace";
+      c.fillStyle = "#523338";
+      c.fillText(String(i + 1).padStart(2, "0"), bx + 42, by + 11);
+    }
+  } else if (!["classroom", "gym"].includes(z.id)) {
     const runner = z.id === "corridor",
       dx = runner ? 0 : 132,
       dy = runner ? 42 : 62;
@@ -455,7 +521,21 @@ function woodRoom(c: Brush, z: Zone) {
       [10, "#ffcf81"],
       [12, "#a63f46"],
     ] as const)
-      box(c, color, x + dx + b, y + dy + b, w - dx * 2 - b * 2, h - dy * 2 - b * 2);
+      box(
+        c,
+        b === 12
+          ? ((
+              { library: "#31675c", office: "#436276", council: "#634566", clubroom: "#476c52" } as Record<
+                string,
+                string
+              >
+            )[z.id] ?? color)
+          : color,
+        x + dx + b,
+        y + dy + b,
+        w - dx * 2 - b * 2,
+        h - dy * 2 - b * 2,
+      );
     for (let i = dx + 24; i < w - dx - 14; i += 23)
       for (const j of [dy + 18, h - dy - 18]) {
         box(c, "#ffd686", x + i - 3, y + j, 7, 1);

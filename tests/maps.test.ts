@@ -19,8 +19,9 @@ for (const id of places)
         expect(path(z, start, end), JSON.stringify({ start, end })).not.toBeNull();
     });
     it("routes between maps without walking into walls or bouncing back", () => {
-      const game = new Campus();
       for (const to of places) {
+        // Each trip starts in the morning. Chaining all 24 trips now crosses midnight.
+        const game = new Campus();
         game.a.place = id;
         game.a.pos = { ...z.start };
         game.populate();
