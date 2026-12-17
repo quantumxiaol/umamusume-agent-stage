@@ -1,6 +1,6 @@
 # 场景素材制作记录
 
-使用内置 ImageGen 生成以下十二张透明图集，使用 WebP 编码打包。英文原提示词与游戏中使用的文件一一对应。图册提供空间关系和场景元素，游戏运行时按图集坐标和遮挡关系组合物件。角色图集来自项目原有素材，未在这次重构中重绘。
+使用内置 ImageGen 生成以下十三张透明图集，使用 WebP 编码打包。英文原提示词与游戏中使用的文件一一对应。图册提供空间关系和场景元素，游戏运行时按图集坐标和遮挡关系组合物件。角色图集来自项目原有素材，未在这次重构中重绘。
 
 游戏图集切片见 [scenery.ts](../src/art/scenery.ts)。背景铺装、球场、跑道、动态水光、影子和花瓣由 TypeScript 绘制。图集中的非角色美术是对校园主题的原创演绎。
 
@@ -78,3 +78,13 @@ Use case: stylized-concept. Original premium pixel art game object sprites for a
 Row 1 left: wide modern Japanese suburban commuter train station entrance building, white and pale pink tower blocks over a horizontal strip of sky blue glass, bus terminal cream flat white canopy, green and orange trims, big round station clock centered above open glass entry. Row 1 right: a single white and teal Japanese city bus with gold stripes, navy windows and stylish wheels, fully side view pointing left.
 Row 2 left: colorful children's park slide tower with two cheerful slides (pink and blue) and a red pointed roof with stairs and yellow railings. Row 2 right: decorative timber park picnic gazebo open on four sides, terracotta hexagonal roof, ivy and flower beds.
 Row 3 left: long horizontal pastel blue steel truss railway bridge with cream stone piers supporting it, graceful repeating arches, a small blue commuter train crossing on top. No water or ground. Row 3 right: one large delicious open rectangular Japanese red lacquer lunch box filled with rice, brightly colored sliced carrots and fresh greens with rolled omelet, viewed from above at a slight angle. Separate from every other item.
+
+## [residence.webp](../content/scenery/residence.webp)
+
+使用内置 ImageGen 的参考图模式。参考用户提供的 `umamusume-anime` 素材目录中 `dorm_room_day` 对应的 `Bg 0017 00110.png`，生成透明家具图集，再编码为 WebP。两张床、两张书桌、拱窗和床头柜分别切片。走廊门牌、软凳、地板、墙面、夜景和灯光由游戏绘制。
+
+```text
+Transform the furniture from the supplied dorm bedroom picture into a professional, neatly packed transparent-background pixel-art sprite atlas used in a cute, high-quality 2.5D Japanese campus life RPG. This is ONE landscape 3:2 sheet, 3 equal columns by 2 equal rows. Exactly SIX completely isolated objects on alpha, EACH centered in a single square cell, generous transparent gaps between all sprites including rows. No grid lines. No wall, floor, room, humans, logos, letters, captions or numbers. No external drop shadows. Everything fully visible with clean transparent edges, no cropping. Use the same type of furniture and cheerful palette as the image, redesigned in gorgeous hand-crafted, crisp 16-bit era JRPG pixel art, readable clusters of warm rich color, fine dark plum/brown pixel outlines, dimensional highlights. Orthographic front-facing, looking down 30 degrees from above so tops are visible like standard north-facing-wall furniture in a top-down pixel RPG. No isometric rotation. Exactly straight ahead, edges parallel to the image, no perspective skew.
+Top row left: a single narrow twin bed running vertically down the image, foot towards us, silver arched iron rail headboard, soft light blue and white duvet, vivid sky-blue and yellow cushions. Top row center: a large white arched four-pane window, clear blue sky and green treetops through glass, broad pale blue-white tied-back curtains on a brass rod around it. Window alone. Top row right: matching single narrow twin bed running vertically down the image with silver arched iron rail headboard, pale blue-white duvet and pink and green cushions.
+Bottom row left: cozy honey-brown wooden study desk with open bookshelf hutch full of colorful books, corkboard notes, white adjustable reading lamp, a cup of pencils, and purple cushioned chair pulled up to the desk. Bottom row center: one low WIDE horizontal cabinet unit. Small white two-drawer mini fridge with a little blue horseshoe magnet and potted plant on top in the middle, flanked by matching wooden nightstands on both sides, each with its own little brass lamp and alarm clock. Bottom row right: second cozy wooden study desk with bookshelf hutch, violet chair, blue adjustable desk lamp, woven basket, books, small photo and colorful flowers, different personal belongings. Keep every item well-separated within its own cell and ensure both beds, both desks, arched window and cabinet are visible.
+```
