@@ -2,6 +2,7 @@ import { expect, it, vi } from "vitest";
 import { StageError, type Endpoint, type Transport } from "../src/agent/client";
 import { Conversation } from "../src/agent/conversation";
 import { type StageSession, type turnRequest } from "../src/agent/stage";
+import { removePin, sharedHistory } from "../src/game/community";
 import { roster } from "../src/game/life";
 import { free } from "../src/game/navigation";
 import { Campus } from "../src/game/simulation";
@@ -197,4 +198,27 @@ it("honors the cooldown and rejects mismatched IDs even if a reply contains a mo
     expect(at(w)).toEqual(start);
     expect(chat.history).toHaveLength(0);
   } finally { vi.useRealTimers(); }
+});
+
+it("pins a clipped conversation only on request and removes both copies without leaking it to other roles", async () => {
+  const { g, w, chat, requests } = setup((turn, n) => result(turn, n));
+  await chat.open(w);
+  await chat.send("我的<小秘密>" + "花".repeat(300));
+  expect(JSON.stringify(g.a)).not.toContain("小秘密");
+  chat.pin(0);
+  chat.pin(0);
+  await chat.send("还记得吗");
+  expect(requests()[1]!.events[0]!.content).toContain("小秘密");
+  chat.close();
+  const after = new Campus(JSON.stringify(g.a));
+  const notes = after.a.town.books[id]!.events.filter((e) => e.kind === "pin");
+  expect(notes).toHaveLength(1);
+  expect(notes[0]!.note!.length).toBeLessThan(160);
+  expect(sharedHistory(after.a, id)).toContain("小秘密");
+  expect(sharedHistory(after.a, "tokai-teio")).not.toContain("小秘密");
+  after.change("trainer");
+  expect(sharedHistory(after.a, id)).not.toContain("小秘密");
+  after.change("special-week");
+  removePin(after.a, after.a.town.books["special-week"]!.events.find((e) => e.kind === "pin")!);
+  expect(JSON.stringify(after.a)).not.toContain("小秘密");
 });

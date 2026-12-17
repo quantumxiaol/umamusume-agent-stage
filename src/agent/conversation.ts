@@ -1,3 +1,5 @@
+import { roster } from "../game/life";
+import { rememberMoment } from "../game/community";
 import { stride, type Campus, type Walker } from "../game/simulation";
 import { acceptInvitation, summary } from "../game/invitations";
 import { dist, type Point } from "../game/world";
@@ -10,7 +12,7 @@ import {
 type Turn = ReturnType<typeof turnRequest>;
 type Command = Extract<Preview, { type: "actor.face" | "actor.move_to" }>;
 type Proposal = Extract<Preview, { type: "activity.invite" }>;
-type Exchange = { question: string; reply: string; decision?: string };
+type Exchange = { question: string; reply: string; decision?: string; pinned?: boolean };
 type Capabilities = { max: number; extended: boolean; recovery: boolean; invites: boolean; raw: unknown };
 function capabilities(raw: unknown): Capabilities {
   const c = raw as Record<string, unknown> | null;
@@ -198,6 +200,25 @@ export class Conversation {
     } finally {
       if (this.request === controller) this.request = undefined;
     }
+  }
+  pin(index: number) {
+    const item = this.history[index],
+      w = this.walker;
+    if (!item || item.pinned || !w || this.phase !== "ready" || !this.current(w, this.version)) return;
+    const clip = (text: string) =>
+      text.length <= 104 ? text : text.slice(0, 102).replace(/[\uD800-\uDBFF]$/, "") + "…";
+    const note =
+      roster[this.g.a.player] +
+      "「" +
+      clip(item.question) +
+      "」　" +
+      roster[w.id] +
+      "「" +
+      clip(item.reply) +
+      "」";
+    rememberMoment(this.g.a, "pin", w.id, note);
+    item.pinned = true;
+    this.g.save();
   }
   decide(accept: boolean) {
     const w = this.walker, proposal = this.proposal;

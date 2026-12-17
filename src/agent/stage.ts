@@ -1,4 +1,5 @@
 // Wire format and local validation for a player and one student.
+import { personalHistory, sharedHistory } from "../game/community";
 import { clock, roster } from "../game/life";
 import {
   activities, availableInvitations, cancelledActivities, expired, isActivity, summary, type Invitation,
@@ -139,7 +140,7 @@ export function confirmedFacts(g: Campus, id: string) {
   for (const title of cancelledActivities(a, id)) facts.push("玩家后来在手帐取消了双方的" + title + "约定。");
   if (a.done.includes("shopping:" + id)) facts.push("双方今天已经一起逛过街。");
   if (a.done.includes("gift:" + id)) facts.push("今天玩家给对方送过一枝玫瑰。");
-  return facts.join("");
+  return facts.join("") + personalHistory(a, id) + sharedHistory(a, id);
 }
 
 export function turnRequest(g: Campus, session: StageSession, id: string, text: string, game?: GameTurn) {

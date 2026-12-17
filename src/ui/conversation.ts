@@ -89,9 +89,13 @@ export class TalkPanel {
       history.hidden = !show;
       if (!show) return;
       history.replaceChildren();
-      for (const { question, reply, decision } of chat.history) {
-        for (const [speaker, content] of [[roster[this.g.a.player], question], [name, reply]]) {
-          const p = document.createElement("p"), b = document.createElement("b");
+      for (const [index, { question, reply, decision, pinned }] of chat.history.entries()) {
+        for (const [speaker, content] of [
+          [roster[this.g.a.player], question],
+          [name, reply],
+        ]) {
+          const p = document.createElement("p"),
+            b = document.createElement("b");
           b.textContent = speaker + "　";
           p.append(b, document.createTextNode(content!));
           history.append(p);
@@ -101,6 +105,16 @@ export class TalkPanel {
           note.textContent = decision;
           history.append(note);
         }
+        const pin = document.createElement("button");
+        pin.type = "button";
+        pin.className = "save-line";
+        pin.disabled = !!pinned || chat.phase !== "ready";
+        pin.textContent = pinned ? "已存入共同回忆" : "记住这段 · 以后交谈时引用";
+        pin.onclick = () => {
+          chat.pin(index);
+          toggleHistory(true);
+        };
+        history.append(pin);
       }
       history.scrollTop = history.scrollHeight;
     };
