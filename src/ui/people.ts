@@ -1,5 +1,6 @@
 import { describe, lines, liveMeeting, project, removePin } from "../game/community";
 import { bundle, clock, roster } from "../game/life";
+import { roommateOf } from "../game/dorms";
 import { homeOf, residents } from "../game/residents";
 import type { Campus } from "../game/simulation";
 import { isExit } from "../game/navigation";
@@ -116,6 +117,7 @@ export class PeoplePanel {
     const me = a.player === id,
       student = id !== "trainer";
     const book = a.town.books[id];
+    const roommate = roommateOf(id);
     const current = student ? g.where(id) : null;
     const slot = me ? a : a.lives[id];
     const area = me && !g.observing ? a.place : (current?.place ?? slot?.place ?? "office");
@@ -194,6 +196,13 @@ export class PeoplePanel {
           : "尚未扮演 · 首次接手时从当前所在地开始") +
         "</div>";
       if (student) {
+        detail +=
+          '<div class="sites dorm-links">' +
+          (roommate ? button("person/" + roommate, "室友 · " + roster[roommate]) : "") +
+          (!g.observing && !g.lap
+            ? button(me ? "home" : "go/" + homeOf(id).place, me ? "回寝室" : "前往寝室")
+            : "") +
+          "</div>";
         detail += "<small>自主练习 · " + project(id) + "　累计 " + (book?.practiceDays ?? 0) + " 天</small>";
         detail +=
           "<h2>日常作息</h2>" +

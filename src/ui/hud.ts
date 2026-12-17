@@ -3,7 +3,8 @@ import { activePlan, inviting } from "../game/friendship";
 import { scheduled, studentAt, meetStart, meetEnd } from "../game/schedule";
 import { bundle, clock, items, roster, tasks, type Item } from "../game/life";
 import { Campus, labelOf, type Page, type PopUp } from "../game/simulation";
-import { names, places, stamps, tour, world, type Place } from "../game/world";
+import { hallIds, houseOf, isHall, isRoom, nameplate, roomNumber, roomsOn } from "../game/dorms";
+import { names, regions, regionOf, stamps, tour, world, type Place } from "../game/world";
 import { regionAt } from "../art/guide";
 import type { View } from "../art/view";
 import { free, route } from "../game/navigation";
@@ -510,6 +511,35 @@ export class Hud {
       (a.lastWeek ? "<p>上周 · " + recap(a.lastWeek, a.day - 7) + "</p>" : "")
     );
   }
+  private residenceDirectory(place: Place) {
+    if (place !== "dormitory" && !isHall(place) && !isRoom(place)) return "";
+    const current = homeOf(this.g.a.player).place;
+    const entries = hallIds.filter((h) => place === "dormitory" || houseOf(h) === houseOf(place));
+    return (
+      '<details class="room-directory" ' +
+      (place === "dormitory" ? "" : "open") +
+      "><summary>寮内门牌 · 选择寝室步行前往</summary>" +
+      entries
+        .map(
+          (h) =>
+            "<h2>" +
+            names[h] +
+            '</h2><div class="sites">' +
+            roomsOn(h)
+              .map((room) =>
+                button(
+                  "go/" + room,
+                  (current === room ? "★ " : "") + roomNumber(room) + " · " + nameplate(room),
+                  room === place ? "primary" : "",
+                ),
+              )
+              .join("") +
+            "</div>",
+        )
+        .join("") +
+      "</details>"
+    );
+  }
   private render(page: Page) {
     const g = this.g,
       a = g.a;
@@ -524,20 +554,26 @@ export class Hud {
           "</p>" +
           button("switchMap", this.wide ? "本区详情" : "学园全景") +
           '</div></div><div class="routes">' +
-          places
+          regions
             .map((id) =>
               button(
                 "go/" + id,
                 "<b>" +
                   names[id] +
                   "</b><small>" +
-                  (id === a.place ? "当前" : route(a.place, id).length + " 段路") +
+                  (id === a.place
+                    ? "当前"
+                    : id === regionOf(a.place)
+                      ? "回一楼"
+                      : route(a.place, id).length + " 段路") +
                   "</small>",
-                id === a.place ? "primary" : "",
+                id === regionOf(a.place) ? "primary" : "",
               ),
             )
             .join("") +
-          "</div></div><h2>" +
+          "</div></div>" +
+          this.residenceDirectory(z.id) +
+          "<h2>" +
           names[z.id] +
           ' · 自动寻路</h2><div class="sites">' +
           z.sites
@@ -605,7 +641,7 @@ export class Hud {
                 a.tourStep < 0 ? "出发去宿舍" : "继续前往" + tour[a.tourStep]!.label,
                 "primary",
               )) +
-          `</div><h2>今日课程</h2><div class="tasks">${button("go/classroom", weekend(a.day) ? "周末休课 · 前往教室" : a.done.includes("lesson") ? "✓ 上午课已完成" : a.minute < 720 ? "战术教室 · 中午前听课" : "明早开课 · 查看教室")}${button("go/" + homeOf(a.player).place, a.player === "trainer" ? "返回办公室" : "返回寝室")}</div>` +
+          `</div><h2>今日课程</h2><div class="tasks">${button("go/classroom", weekend(a.day) ? "周末休课 · 前往教室" : a.done.includes("lesson") ? "✓ 上午课已完成" : a.minute < 720 ? "战术教室 · 中午前听课" : "明早开课 · 查看教室")}${button("home", a.player === "trainer" ? "返回办公室" : "返回寝室")}</div>` +
           a.bookings.map((b) => this.datePlan(b)).join("") +
           (a.done.includes("shopping") ? "<h2>✓ 今天已结伴逛完商店街</h2>" : "") +
           this.appointment() +
@@ -635,9 +671,9 @@ export class Hud {
             .map((id) => names[id])
             .join(" · ") +
           "</p><p>探索足迹 · " +
-          a.visited.length +
+          new Set(a.visited.map(regionOf)).size +
           " / " +
-          places.length +
+          regions.length +
           "</p><footer>" +
           button(
             "map",

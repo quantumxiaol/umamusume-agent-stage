@@ -1,7 +1,8 @@
 import type { Progress } from "./life";
+import { isRoom, roommateOf } from "./dorms";
 import { homeOf, interests, residents } from "./residents";
 import { meetEnd, scheduled, studentAt, type Stroll } from "./schedule";
-import { dist, names, places, type Place } from "./world";
+import { dist, formerHall, names, places, type Place } from "./world";
 import { busyStudents, reserved } from "./invitations";
 import students from "./students.json";
 
@@ -12,6 +13,12 @@ const common = [
   ["聊起了放学后的计划", "放学后打算做什么？", "想先去练习，再散散步。"],
   ["分享了胡萝卜面包", "这个面包还热着呢。", "谢谢，分你一半吧！"],
   ["互相鼓励备战校内赛", "下场比赛我会来加油的！", "我也要给你当啦啦队。"],
+] as const;
+const bedtime = [
+  ["睡前聊起了明天的安排", "闹钟定在七点，好吗？", "好，明早一起出门吧。"],
+  ["睡前交换了训练笔记", "你记下今天的圈速了吗？", "在这儿，明早一起看看吧。"],
+  ["睡前一起看了星星", "窗外那颗星星好亮。", "关掉台灯就看得更清楚啦。"],
+  ["睡前分了冰箱里的牛奶", "还剩两瓶牛奶呢。", "那就一人一瓶，晚安。"],
 ] as const;
 const stroll = ["在傍晚结伴散步", "今天也练得很认真呢！", "嗯，散完步一起回去吧。"] as const;
 const projects: Partial<Record<Place, string>> = {
@@ -77,15 +84,20 @@ export type Meeting = { day: number; minute: number; place: Place; pair: [string
 export type Town = { walks: Stroll[]; through: number; books: Record<string, Book>; news: Meeting[] };
 export const emptyTown = (): Town => ({ walks: [], through: -1, books: {}, news: [] });
 const known = (id: unknown) => typeof id === "string" && Object.hasOwn(people, id);
-const validTime = (e: Entry | Meeting) =>
-  Number.isSafeInteger(e.day) &&
-  e.day > 0 &&
-  Number.isInteger(e.minute) &&
-  e.minute >= 0 &&
-  e.minute < 1440 &&
-  places.includes(e.place);
+function validTime(e: Entry | Meeting) {
+  if (!e || typeof e !== "object") return false;
+  e.place = formerHall(e.place) ?? e.place;
+  return (
+    Number.isSafeInteger(e.day) &&
+    e.day > 0 &&
+    Number.isInteger(e.minute) &&
+    e.minute >= 0 &&
+    e.minute < 1440 &&
+    places.includes(e.place)
+  );
+}
 const variantOK = (v: unknown) =>
-  typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= common.length + 1;
+  typeof v === "number" && Number.isInteger(v) && v >= 0 && v < Math.max(common.length + 2, bedtime.length);
 
 function validBook(b: Book) {
   if (!b || typeof b !== "object" || !b.ties || typeof b.ties !== "object" || Array.isArray(b.ties))
@@ -146,6 +158,7 @@ export function readTown(raw: Town | undefined, day: number) {
 }
 
 export function lines(e: Pick<Meeting, "place" | "variant">) {
+  if (isRoom(e.place)) return bedtime[e.variant] ?? bedtime[0];
   if (e.variant === common.length + 1) return stroll;
   return common[e.variant] ?? scenes[e.place] ?? common[0];
 }
@@ -296,11 +309,13 @@ export function planStrolls(a: Progress, watching: boolean) {
 export function personalHistory(a: Progress, id: string) {
   if (!residents.includes(id)) return "";
   const b = a.town.books[id];
+  const mate = roommateOf(id);
   const recent = b?.events.findLast((e) => e.kind === "social" && e.other !== a.player);
   return (
     people[id] +
     "在学园游戏里住" +
     homeOf(id).label +
+    (mate ? "，室友是" + people[mate] : "") +
     "，自主练习方向为" +
     project(id) +
     "，累计练习" +
@@ -312,7 +327,7 @@ export function personalHistory(a: Progress, id: string) {
 
 // Discrete meetings avoid pairwise checks every frame. Fast forward, sleep and normal time
 // all consume the same boundary once, including when neither student is on screen.
-export const gatherings = [480, 610, 755, 940, 1030, 1180];
+export const gatherings = [480, 610, 755, 940, 1030, 1180, 1340];
 export function advanceCommunity(a: Progress, until = a.minute, watching = false) {
   for (const minute of gatherings) {
     if (minute > until) break;
@@ -324,7 +339,7 @@ export function advanceCommunity(a: Progress, until = a.minute, watching = false
     const free = residents
       .filter((id) => (watching || a.player !== id) && !busy.has(id))
       .map((id, i) => ({ id, i, ...studentAt(id, minute, a.day, a.town.walks) }))
-      .filter((s) => !s.moving);
+      .filter((s) => !s.moving && (minute !== 1340 || isRoom(s.place)));
     if (minute === 1030) {
       for (const s of free) write(a, s.id, { kind: "routine", day: a.day, place: s.place, minute });
     }
@@ -346,11 +361,13 @@ export function advanceCommunity(a: Progress, until = a.minute, watching = false
       if (seen.has(x.id) || seen.has(y.id)) continue;
       seen.add(x.id);
       seen.add(y.id);
-      const variant = together
-        ? common.length + 1
-        : scenes[x.place] && (a.day + minute + x.i) % 3 !== 0
-          ? common.length
-          : (a.day + x.i + y.i + minute) % common.length;
+      const variant = isRoom(x.place)
+        ? (a.day + x.i + y.i) % bedtime.length
+        : together
+          ? common.length + 1
+          : scenes[x.place] && (a.day + minute + x.i) % 3 !== 0
+            ? common.length
+            : (a.day + x.i + y.i + minute) % common.length;
       const entry = { day: a.day, minute, place: x.place, variant };
       write(a, x.id, { ...entry, kind: "social", other: y.id });
       write(a, y.id, { ...entry, kind: "social", other: x.id });
