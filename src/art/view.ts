@@ -1,5 +1,6 @@
 import type Phaser from "phaser";
 import { lines, liveMeeting } from "../game/community";
+import { isHall, isRoom, nameplate, roomNumber, occupants, type Room } from "../game/dorms";
 import { roster } from "../game/life";
 import { raceGoal } from "../game/calendar";
 import { activePlan, inviting } from "../game/friendship";
@@ -38,6 +39,26 @@ function arrow(c: Brush, x: number, y: number, color = "#ffbd22") {
       box(c, ["#713f2a", "#fff4ac", color][j]!, x + i, y - 4 - k + j, 1, 9 - j * 2);
     }
   }
+}
+function roomSign(c: Brush, id: Room, x: number, top: number, player: string, hover: boolean) {
+  const mine = occupants(id).some((who) => who === player);
+  c.save();
+  c.font = 'bold 12px "PingFang SC", sans-serif';
+  c.textAlign = "center";
+  const label = (mine ? "★ " : "") + nameplate(id);
+  const half = Math.min(80, Math.max(43, Math.ceil(c.measureText(label).width / 2) + 9));
+  box(c, "#472e30", x - half, top - 14, half * 2, 25);
+  box(c, hover ? "#ffffe2" : "#f6c46d", x - half + 2, top - 12, half * 2 - 4, 20);
+  box(c, mine ? "#26674e" : "#653931", x - half + 3, top - 11, half * 2 - 6, 18);
+  c.fillStyle = mine ? "#fff39b" : "#fff5cf";
+  c.fillText(label, x, top + 2, half * 2 - 12);
+  box(c, "#663434", x - 20, top + 29, 40, 21);
+  box(c, hover ? "#fff3ae" : "#ffce7a", x - 18, top + 30, 36, 18);
+  box(c, "#fff4a8", x - 17, top + 31, 34, 2);
+  c.font = "bold 13px monospace";
+  c.fillStyle = "#543127";
+  c.fillText(roomNumber(id), x, top + 44);
+  c.restore();
 }
 function bubble(c: Brush, x: number, y: number) {
   box(c, "#704128", x - 10, y - 7, 21, 13);
@@ -158,6 +179,34 @@ export class View {
     if (hidden) c.globalAlpha = p.kind === "arch" ? 0.73 : 0.38;
     c.drawImage(img, Math.round(left), top);
     c.globalAlpha = 1;
+    if (p.kind === "bayWindow") {
+      const dusk = clamp((g.a.minute - 990) / 150, 0, 1);
+      if (dusk) {
+        c.save();
+        c.globalAlpha = dusk;
+        // Tint only the glass behind the curtains and nightstand lamps.
+        c.beginPath();
+        c.moveTo(x - 34, top + 37);
+        c.bezierCurveTo(x - 29, top + 9, x + 29, top + 9, x + 34, top + 37);
+        c.closePath();
+        for (const dx of [-37, 4]) c.rect(x + dx, top + 46, 33, 60);
+        c.clip();
+        const twilight = c.createLinearGradient(0, top + 17, 0, top + 106);
+        twilight.addColorStop(0, "#1d295bfc");
+        twilight.addColorStop(1, "#294881bc");
+        c.fillStyle = twilight;
+        c.fillRect(x - 37, top + 14, 74, 94);
+        for (const [dx, dy] of [
+          [-18, 29],
+          [5, 22],
+          [23, 33],
+          [15, 52],
+          [-28, 63],
+        ] as const)
+          glint(c, x + dx, top + dy, 1);
+        c.restore();
+      }
+    }
     if (p.kind === "fountain") {
       for (let j = 0; j < 20; j++) {
         const phi = j * 5.17;
@@ -195,6 +244,7 @@ export class View {
       if (this.hover === site) glint(c, x, top - 5, 5);
     }
     if (
+      p.kind === "roomDoor" ||
       p.kind === "stairs" ||
       p.kind === "dormRed" ||
       p.kind === "dormBlue" ||
@@ -202,7 +252,13 @@ export class View {
       p.kind === "bakery"
     ) {
       const door = g.zone.exits.find((e) => e.x === p.x && e.y === p.y + 1);
-      if (door) this.hit(door, left, top, w, h);
+      if (door) {
+        if (isRoom(door.to)) {
+          roomSign(c, door.to, x, top, g.a.player, this.hover === door);
+          this.hit(door, x - 74, top - 15, 148, 27);
+        }
+        this.hit(door, left, top, w, h);
+      }
     }
     if (p.kind === "hall") this.hit(g.zone.exits[0]!, x - 48, y - 86, 96, 103);
   }
@@ -232,13 +288,17 @@ export class View {
             ? 0.54
             : 0.675;
     this.high = changed ? target : this.high + (target - this.high) * Math.min(1, dt * 2);
+    // A twin room fits a typical landscape screen. Keep both beds in view
+    // instead of panning over the empty margin when moving between them.
     const left =
-      w > z.w * X
-        ? Math.round((z.w * X - w) / 2)
-        : Math.round(clamp(focus.x * X - w / 2, Math.min(0, (z.w * X - w) / 2), Math.max(0, z.w * X - w)));
+      isRoom(z.id) && w >= (z.w - 9) * X
+        ? Math.round(((z.w - 1) * X - w) / 2)
+        : w > z.w * X
+          ? Math.round((z.w * X - w) / 2)
+          : Math.round(clamp(focus.x * X - w / 2, Math.min(0, (z.w * X - w) / 2), Math.max(0, z.w * X - w)));
     const top =
       indoors(z.id) && z.id !== "main_lobby" && h > z.h * Y - 68
-        ? Math.round((z.h * Y - h) / 2)
+        ? Math.round((z.h * Y - h) / 2) + (isHall(z.id) ? -22 : isRoom(z.id) ? 10 : 0)
         : Math.round(clamp(focus.y * Y - h * this.high, -110, z.h * Y - h + 100));
     this.camera = point(left, top);
     this.hits = [];
@@ -328,13 +388,16 @@ export class View {
       return;
     }
     for (const e of z.exits) {
+      if (isRoom(e.to)) continue; // Number and residents are already shown on the door.
       const x = e.x * X,
         y = e.y * Y;
       const label = names[e.to];
-      const near = z.id === "corridor" || dist(e, a.pos) < 12;
+      const near = z.id === "corridor" || isHall(z.id) || dist(e, a.pos) < 12;
       if (near && dist(e, a.pos) > 2.25) {
         const y0 =
-          y + (e.face === "up" ? -58 : e.face === "down" ? (indoors(z.id) ? -4 : 20) : -30) + bob(this.time);
+          y +
+          (e.face === "up" ? -58 : e.face === "down" ? (isRoom(z.id) ? -12 : indoors(z.id) ? -4 : 20) : -30) +
+          bob(this.time);
         box(c, "#502f2cdd", x - 38, y0 - 9, 76, 19);
         c.font = "bold 11px sans-serif";
         c.textAlign = "center";
@@ -420,6 +483,22 @@ export class View {
     if (!dusk) return;
     box(c, "rgba(255,124,48," + Math.sin(dusk * Math.PI) * 0.24 + ")", x, y, this.width, this.height);
     box(c, "rgba(24,28,82," + dusk * (indoors(z.id) ? 0.26 : 0.62) + ")", x, y, this.width, this.height);
+    if (isRoom(z.id)) {
+      c.save();
+      c.globalAlpha = dusk;
+      for (const side of [-1, 1]) {
+        box(c, "#213b70b8", (18 + 7 * side) * X - 31, 51, 62, 42);
+        const px = 18 * X + side * 58,
+          py = 135;
+        const light = c.createRadialGradient(px, py, 2, px, py, 92);
+        light.addColorStop(0, "#ffe796ac");
+        light.addColorStop(0.45, "#ffba542b");
+        light.addColorStop(1, "#ffb64b00");
+        c.fillStyle = light;
+        c.fillRect(px - 92, py - 92, 184, 184);
+      }
+      c.restore();
+    }
     for (const p of z.props)
       if (p.kind === "lamp" || p.kind === "jukebox" || p.kind === "hall" || p.kind === "vendor") {
         const px = p.x * X,

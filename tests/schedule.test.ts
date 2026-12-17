@@ -20,7 +20,8 @@ it("samples continuous walkable routes, including the lobby, plaza and stand", (
     expect([...seen]).toContain("training_ground");
     if (id === "silence-suzuka")
       expect([...seen]).toEqual([
-        "bedroom",
+        "ritto_101",
+        "ritto_1f",
         "dormitory",
         "academy_gate",
         "goddess_plaza",

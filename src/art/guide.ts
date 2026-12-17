@@ -1,11 +1,12 @@
+import { houseName, isHall } from "../game/dorms";
 import { box, oval, random, tau, X, Y, type Brush } from "./ground";
-import { names, type Kind, type Place, type Point, type Zone } from "../game/world";
+import { names, regionOf, type Region, type Kind, type Place, type Point, type Zone } from "../game/world";
 import type { buildScenery } from "./scenery";
 
 type Pictures = ReturnType<typeof buildScenery>;
-const regions: Record<Place, Point> = {
-  bedroom: { x: 108, y: 501 },
-  miho: { x: 450, y: 501 },
+const regions: Record<Region, Point> = {
+  ritto_1f: { x: 108, y: 501 },
+  miho_1f: { x: 450, y: 501 },
   library: { x: 123, y: 267 },
   cafeteria: { x: 527, y: 267 },
   infirmary: { x: 123, y: 310 },
@@ -163,19 +164,19 @@ export function campusGuide(c: Brush, art: Pictures, place: Place) {
   c.font = 'bold 18px "PingFang SC",sans-serif';
   c.textAlign = "center";
   for (const [id, p] of Object.entries(regions)) {
-    const here = id === place;
+    const here = id === regionOf(place);
     c.fillStyle = here ? "#ac3d20" : "#383223ec";
     c.beginPath();
     c.roundRect(p.x - 62, p.y - 15, 124, 31, 7);
     c.fill();
     c.fillStyle = "#fff9db";
-    c.fillText(names[id as Place], p.x, p.y + 6);
+    c.fillText(isHall(id) ? houseName(id) : names[id as Region], p.x, p.y + 6);
     if (here) pin(c, p.x - 59, p.y, 7, "#ec663a");
   }
 }
 
 export function regionAt(x: number, y: number) {
-  return (Object.keys(regions) as Place[]).find(
+  return (Object.keys(regions) as Region[]).find(
     (id) => Math.abs(regions[id].x - x) < 67 && Math.abs(regions[id].y - y) < 20,
   );
 }

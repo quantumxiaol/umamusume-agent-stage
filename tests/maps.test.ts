@@ -32,7 +32,7 @@ for (const id of places)
     });
     it("routes between maps without walking into walls or bouncing back", () => {
       for (const to of places) {
-        // Each trip starts in the morning. Chaining all 24 trips now crosses midnight.
+        // Each trip starts in the morning. Chaining all trips can cross midnight.
         const game = new Campus();
         game.a.place = id;
         game.a.pos = { ...z.start };

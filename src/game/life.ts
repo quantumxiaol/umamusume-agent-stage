@@ -4,7 +4,7 @@ import { isStudent, validBookings, type Booking } from "./invitations";
 import students from "./students.json";
 import { emptyTown, planStrolls, readTown, type Town } from "./community";
 import { homeOf } from "./residents";
-import { clamp, places, stamps, tour, world, type Facing, type Place, type Point } from "./world";
+import { clamp, formerHall, places, stamps, tour, world, type Facing, type Place, type Point } from "./world";
 import { free, isExit } from "./navigation";
 
 export const roster: Record<string, string> = { ...students, trainer: "训练员" };
@@ -102,7 +102,19 @@ const countMap = (x: unknown) =>
 function parseProfile(a: Progress) {
   try {
     a.tokyoBest ??= 0;
-    if ((a.place === "bedroom" || a.place === "corridor") && a.pos && !free(world[a.place], a.pos.x, a.pos.y))
+    // The previous large sleeping halls no longer have a matching coordinate space.
+    // Resolve each role separately, including profiles parked in the same save.
+    const hall = formerHall(a.place);
+    if (Array.isArray(a.visited)) a.visited = [...new Set(a.visited.map((id) => formerHall(id) ?? id))];
+    if (hall) {
+      const destination = isStudent(a.player)
+        ? homeOf(a.player)
+        : ({ place: hall, pos: world[hall].start } as const);
+      a.place = destination.place;
+      a.pos = { ...destination.pos };
+      if (!a.visited.includes(a.place)) a.visited.push(a.place);
+    }
+    if (a.place === "corridor" && a.pos && !free(world[a.place], a.pos.x, a.pos.y))
       a.pos = { ...world[a.place].start };
     // Older saves can be standing on tiles that became doors during the expansion.
     if (places.includes(a.place) && nonnegative(a.pos?.x) && nonnegative(a.pos?.y)) {

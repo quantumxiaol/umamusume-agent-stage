@@ -1,38 +1,29 @@
+import students from "./students.json";
+import {
+  halls,
+  hallIds,
+  hallOf,
+  houseOf,
+  isHall,
+  isRoom,
+  occupants,
+  roomIds,
+  roomNames,
+  roomsOn,
+  type Room,
+  type Hall,
+} from "./dorms";
+
 export type Point = { x: number; y: number };
 export type Facing = "left" | "right" | "up" | "down";
-export type Place =
-  | "academy_gate"
-  | "goddess_plaza"
-  | "main_lobby"
-  | "training_ground"
-  | "dormitory"
-  | "shopping_street"
-  | "bedroom"
-  | "corridor"
-  | "classroom"
-  | "bakery_shop"
-  | "station"
-  | "park"
-  | "library"
-  | "cafeteria"
-  | "council"
-  | "infirmary"
-  | "office"
-  | "clubroom"
-  | "gym"
-  | "pool"
-  | "miho"
-  | "shrine"
-  | "racecourse"
-  | "riverbank";
-export const names: Record<Place, string> = {
+const campuses = {
   academy_gate: "学园正门",
   goddess_plaza: "三女神广场",
   main_lobby: "主楼大厅",
   training_ground: "训练场",
   dormitory: "学生宿舍",
   shopping_street: "府中商店街",
-  bedroom: "栗东寮寝室",
+  ritto_1f: halls.ritto_1f,
   corridor: "二楼走廊",
   classroom: "战术教室",
   bakery_shop: "麦穗面包屋",
@@ -47,10 +38,22 @@ export const names: Record<Place, string> = {
   clubroom: "团队活动室",
   gym: "室内训练馆",
   pool: "游泳馆",
-  miho: "美浦寮寝室",
+  miho_1f: halls.miho_1f,
   shrine: "府中神社",
   racecourse: "东京赛场",
 };
+export type Region = keyof typeof campuses;
+export type Place = Region | Room | Hall;
+export const names: Record<Place, string> = { ...campuses, ...halls, ...roomNames };
+export const regions = Object.keys(campuses) as Region[];
+export function regionOf(id: Place): Region {
+  if (isRoom(id) || isHall(id)) return `${houseOf(id)}_1f`;
+  return id;
+}
+// Legacy bedroom IDs represented a whole building in V1.7.
+export function formerHall(id: string) {
+  return id === "bedroom" ? "ritto_1f" : id === "miho" ? "miho_1f" : undefined;
+}
 export const places = Object.keys(names) as Place[];
 export const stamps: Place[] = [
   "academy_gate",
@@ -61,8 +64,9 @@ export const stamps: Place[] = [
   "shopping_street",
 ];
 export const indoors = (id: Place) =>
+  isRoom(id) ||
+  isHall(id) ||
   [
-    "bedroom",
     "corridor",
     "classroom",
     "main_lobby",
@@ -75,7 +79,6 @@ export const indoors = (id: Place) =>
     "clubroom",
     "gym",
     "pool",
-    "miho",
   ].includes(id);
 export const point = (x: number, y: number): Point => ({ x, y });
 export const dist = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y);
@@ -118,6 +121,14 @@ export type Kind =
   | "plot"
   | "stage"
   | "bed"
+  | "bedLeft"
+  | "bedRight"
+  | "deskLeft"
+  | "deskRight"
+  | "bayWindow"
+  | "nightstands"
+  | "ottoman"
+  | "roomDoor"
   | "wardrobe"
   | "desk"
   | "chalkboard"
@@ -148,6 +159,7 @@ export type EventId =
   | "music"
   | "practice"
   | "sleep"
+  | "fridge"
   | "flowers"
   | "bread"
   | "garden"
@@ -456,8 +468,8 @@ function dorms() {
     for (const dx of [13, 34]) {
       for (const y of [24, 56]) {
         const building = prop(side < 0 ? "dormRed" : "dormBlue", x(dx), y, 17, 12);
-        if (y === 24 && x(dx) === 35) exit("bedroom", 35, 25, "up", 1.5);
-        else if (y === 24 && x(dx) === 61) exit("miho", 61, 25, "up", 1.5);
+        if (y === 24 && x(dx) === 35) exit("ritto_1f", 35, 25, "up", 1.5);
+        else if (y === 24 && x(dx) === 61) exit("miho_1f", 61, 25, "up", 1.5);
         else if (y === 24)
           site(
             side < 0 ? "sleep" : "outfit",
@@ -520,25 +532,58 @@ function room(id: Place, w: number, h: number, start: Point) {
   return kit;
 }
 
-function residence(id: "bedroom" | "miho") {
-  const { z, prop, site, exit, row } = room(id, 52, 48, point(26, 38));
-  exit("dormitory", 26, 42, "down", 1.5);
-  for (const x of [9, 17, 26, 35, 43]) prop("window", x, 11, 4, 0);
-  // Fifteen bed bays per house. The aisle on each bed's right is its resident's stop.
-  for (let bay = 0; bay < 15; bay++) {
-    const { x, y } = bedside(bay);
-    site("sleep", "床位 " + (bay + 1) + " · 过夜", prop("bed", x - 3, y - 1, 4, 5), 2.5);
-    prop("plant", x + 1, y - 4);
+function residenceHall(id: Hall) {
+  const doors = roomsOn(id);
+  const w = 20 + 7 * doors.length;
+  const center = Math.floor(w / 2);
+  const { z, prop, exit, site } = room(id, w, 29, point(center, 19));
+  const upstairs = id.endsWith("2f");
+  exit(upstairs ? `${houseOf(id)}_1f` : "dormitory", center, 23, "down", 1.5);
+  for (const [i, door] of doors.entries()) {
+    const x = 9 + i * 7;
+    prop("roomDoor", x, 11, 3, 0);
+    exit(door, x, 12, "up", 1);
+    if (i % 2 === 0) prop("plant", x + 3, 13);
   }
-  site("outfit", "衣柜 · 更衣", prop("wardrobe", 7, 41, 3, 2));
-  site("journal", "值日桌 · 查看手帐", prop("desk", 13, 41, 4, 2), 2.6);
-  row("sofa", 34, 41, 2, 5, 0, 3);
-  prop("shelf", 45, 41, 4, 2);
+  if (!upstairs) {
+    prop("stairs", w - 10, 14, 5, 3);
+    exit(`${houseOf(id)}_2f`, w - 10, 15, "up", 1.5);
+  } else {
+    prop("window", w - 10, 11, 4, 0);
+    site("rest", "窗边长椅", prop("bench", w - 10, 14, 3));
+  }
+  site("guide", "楼层导览 · 查找寝室", prop("board", 6, 22, 3));
+  for (const x of [12, w - 10]) site("rest", "走廊长椅", prop("bench", x, 22, 3));
   return z;
 }
 
-export function bedside(index: number) {
-  return point(11 + (index % 5) * 8, 18 + Math.floor(index / 5) * 9);
+function dormRoom(id: Room) {
+  const { z, prop, exit, site } = room(id, 37, 34, point(18, 24));
+  exit(hallOf(id), 18, 28, "down", 1.5);
+  prop("bayWindow", 18, 10, 6, 0);
+  site("fridge", "小冰箱 · 查看补给", prop("nightstands", 18, 15, 7, 4), 2.4);
+  for (const side of [0, 1] as const) {
+    const sign = side === 0 ? -1 : 1;
+    const resident = occupants(id)[side];
+    const who = resident ? students[resident] : "预留";
+    const bed = prop(side === 0 ? "bedLeft" : "bedRight", 18 + 7 * sign, 18, 5, 7);
+    site("sleep", who + " · " + (side === 0 ? "左床" : "右床"), bed, 3, 18 + 6 * sign, 18);
+    site(
+      "journal",
+      who + " · 书桌",
+      prop(side === 0 ? "deskLeft" : "deskRight", 18 + 10 * sign, 25, 5, 4),
+      2.7,
+    );
+    site("rest", "软凳 · 坐一会儿", prop("ottoman", 18 + 2 * sign, 19, 2, 2));
+  }
+  site("outfit", "衣柜 · 更衣", prop("wardrobe", 6, 16, 3, 3), 2.6);
+  prop("shelf", 30, 16, 3, 3);
+  prop("plant", 30, 18);
+  return z;
+}
+
+export function bedside(side: number) {
+  return point(side === 0 ? 14 : 22, 20);
 }
 
 function facility(
@@ -784,8 +829,8 @@ export const world: Record<Place, Zone> = {
   training_ground: track(),
   dormitory: dorms(),
   shopping_street: shops(),
-  bedroom: residence("bedroom"),
-  miho: residence("miho"),
+  ...(Object.fromEntries(hallIds.map((id) => [id, residenceHall(id)])) as Record<Hall, Zone>),
+  ...(Object.fromEntries(roomIds.map((id) => [id, dormRoom(id)])) as Record<Room, Zone>),
   shrine: shrine(),
   racecourse: track(true),
   library: facility("library"),

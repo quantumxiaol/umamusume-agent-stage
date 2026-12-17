@@ -1,3 +1,4 @@
+import { isHall, isRoom, houseOf, roomNumber, type Room } from "../game/dorms";
 import { indoors, type Zone } from "../game/world";
 
 export const X = 24,
@@ -102,6 +103,10 @@ function ellipseRing(c: Brush, x: number, y: number, r: number, width: number, c
 export function floor(z: Zone) {
   const c = paper(z.w * X, z.h * Y),
     rnd = random(912);
+  if (isRoom(z.id) || isHall(z.id)) {
+    woodRoom(c, z);
+    return c.canvas;
+  }
   const grass = c.createPattern(meadow(), "repeat")!;
   const tiles = c.createPattern(pavers(), "repeat")!;
   const brick = c.createPattern(pavers(true), "repeat")!;
@@ -361,10 +366,8 @@ export function floor(z: Zone) {
     case "cafeteria":
     case "office":
     case "council":
-    case "miho":
     case "pool":
     case "bakery_shop":
-    case "bedroom":
     case "corridor":
     case "classroom":
       woodRoom(c, z);
@@ -499,19 +502,10 @@ function woodRoom(c: Brush, z: Zone) {
         box(c, z.id === "cafeteria" ? "#ffebb7" : "#d9ede4", x + i, y + j, 35, 23);
         box(c, "#fffddb", x + i, y + j, 35, 2);
       }
-  } else if (["miho", "bedroom"].includes(z.id)) {
-    for (let i = 0; i < 15; i++) {
-      const bx = (8 + (i % 5) * 8) * X,
-        by = (17 + Math.floor(i / 5) * 9) * Y;
-      box(c, z.id === "miho" ? "#437a9e" : "#b75643", bx - 56, by - 74, 140, 95);
-      box(c, "#ffd487", bx - 53, by - 71, 134, 89);
-      box(c, z.id === "miho" ? "#8dbdcc" : "#e7956f", bx - 51, by - 69, 130, 85);
-      c.font = "bold 13px monospace";
-      c.fillStyle = "#523338";
-      c.fillText(String(i + 1).padStart(2, "0"), bx + 42, by + 11);
-    }
+  } else if (isRoom(z.id)) {
+    drawBedroomFloor(c, z.id);
   } else if (!["classroom", "gym"].includes(z.id)) {
-    const runner = z.id === "corridor",
+    const runner = z.id === "corridor" || isHall(z.id),
       dx = runner ? 0 : 132,
       dy = runner ? 42 : 62;
     for (const [b, color] of [
@@ -525,10 +519,14 @@ function woodRoom(c: Brush, z: Zone) {
         c,
         b === 12
           ? ((
-              { library: "#31675c", office: "#436276", council: "#634566", clubroom: "#476c52" } as Record<
-                string,
-                string
-              >
+              {
+                library: "#31675c",
+                office: "#436276",
+                council: "#634566",
+                clubroom: "#476c52",
+                miho_1f: "#386583",
+                miho_2f: "#386583",
+              } as Record<string, string>
             )[z.id] ?? color)
           : color,
         x + dx + b,
@@ -550,7 +548,7 @@ function woodRoom(c: Brush, z: Zone) {
   c.restore();
   for (let i = 0; i < w; i += 12) {
     box(c, "#efcd98", x + i, y - 131, 12, 131);
-    box(c, z.id === "bedroom" ? "#ffe7b8" : "#ffedc6", x + i, y - 131, 10, 131);
+    box(c, "#ffedc6", x + i, y - 131, 10, 131);
   }
   for (let i = 0; i < w; i += 24) {
     box(c, "#7e493a", x + i, y - 34, 24, 34);
@@ -562,9 +560,81 @@ function woodRoom(c: Brush, z: Zone) {
     box(c, "#dc9251", x, y + j, w, 3);
     box(c, "#ffe8a4", x, y + j, w, 1);
   }
+  if (isRoom(z.id)) drawBedroomWall(c, z.id, x, y, w);
   for (const e of z.exits)
     if (e.face === "down") {
       box(c, "#6a3934", e.x * X - 48, y + h, 96, 14);
       for (let d = 0; d < 4; d++) box(c, "#d38d52", e.x * X - 44, y + h + d * 4, 88, 2);
     }
+}
+
+function drawBedroomFloor(c: Brush, id: Room) {
+  const cool = houseOf(id) === "miho";
+  for (const x of [11 * X, 25 * X]) {
+    const edge = cool ? "#4a7e99" : "#7d78a4",
+      fill = cool ? "#a6cdda" : "#bebce0";
+    box(c, edge, x - 61, 156, 122, 119);
+    box(c, "#fff9ee", x - 59, 156, 118, 117);
+    box(c, fill, x - 55, 156, 110, 113);
+    for (let i = -50; i < 52; i += 7) box(c, "#fffaf4", x + i, 265, 3, 1);
+  }
+  // A fan of sunlight falls across the floor below the arched window.
+  for (let i = 0; i < 225; i++) {
+    for (const d of [-1, 1]) {
+      box(
+        c,
+        "rgba(255,253,209," + 0.21 * (1 - i / 225) + ")",
+        18 * X - 52 - i * 0.48 + (d > 0 ? 54 : 0),
+        161 + i,
+        50,
+        1,
+      );
+    }
+  }
+  const accent = cool ? "#44809f" : "#b7644b";
+  for (const [inset, color] of [
+    [0, "#854733"],
+    [2, "#ffdb90"],
+    [4, accent],
+  ] as const)
+    box(c, color, 18 * X - 48 + inset, 374 + inset, 96 - inset * 2, 24 - inset * 2);
+}
+
+function drawBedroomWall(c: Brush, id: Room, x: number, y: number, w: number) {
+  const pattern = Number(roomNumber(id)) % 3;
+  const wall = ["#daeadc", "#f1ecce", "#d7e7ea"][pattern]!;
+  box(c, wall, x, y - 130, w, 124);
+  box(c, "#7e7a7a33", x, y - 130, w, 5);
+  for (let i = 0; i < w; i += 24) box(c, "#ffffff24", x + i, y - 125, 2, 119);
+  box(c, "#af724b", x, y - 13, w, 9);
+  box(c, "#ffe9b9", x, y - 13, w, 2);
+  for (const s of [-1, 1]) {
+    const wx = (18 + s * 7) * X - 38,
+      wy = y - 116;
+    box(c, "#9b998f", wx - 2, wy, 80, 59);
+    box(c, "#fbf9ef", wx, wy, 76, 56);
+    box(c, "#83909e", wx + 5, wy + 4, 66, 47);
+    box(c, "#b9e6f2", wx + 7, wy + 6, 62, 42);
+    for (let i = 0; i < 6; i++) {
+      oval(c, i % 2 ? "#a7d69e" : "#d2eeb1", wx + 16 + i * 8, wy + 40 - (i % 3) * 4, 9, 7);
+    }
+    box(c, "#fcffff", wx + 4, wy + 35, 68, 4);
+    box(c, "#e3e2df", wx + 29, wy + 40, 18, 4);
+    box(c, "#758996", wx + 33, wy + 41, 10, 2);
+    box(c, "#fffef2", wx - 3, wy + 53, 82, 5);
+    const frame = (18 + s * 10) * X - 15;
+    box(c, "#805036", frame, y - 96, 30, 34);
+    box(c, "#fff8de", frame + 2, y - 94, 26, 30);
+    box(c, ["#f2a393", "#7dbad0", "#8bb976"][(pattern + (s > 0 ? 1 : 0)) % 3]!, frame + 5, y - 91, 20, 24);
+    for (let j = 0; j < 5; j++)
+      oval(
+        c,
+        "#fff7de",
+        frame + 15 + 5 * Math.cos((j * tau) / 5),
+        y - 79 + 5 * Math.sin((j * tau) / 5),
+        3,
+        3,
+      );
+    oval(c, "#ffbe32", frame + 15, y - 79, 2, 2);
+  }
 }

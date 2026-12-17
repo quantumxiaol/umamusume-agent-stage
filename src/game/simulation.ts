@@ -1,5 +1,6 @@
 import { advanceCommunity, greeting, liveMeeting, missedPractices, rememberMoment } from "./community";
-import { residents } from "./residents";
+import { isRoom, occupants, nameplate } from "./dorms";
+import { homeOf, residents } from "./residents";
 import { venue } from "./venues";
 import { finishOuting, outdoors } from "./outings";
 import { eligible, finishRace, raceGoal, recap, weekend, weeklyGoal, weekNumber } from "./calendar";
@@ -43,10 +44,12 @@ import {
   stamps,
   point,
   round,
+  regionOf,
   tour,
   world,
   type Facing,
   type Place,
+  type Region,
   type Point,
   type Exit,
   type Site,
@@ -68,7 +71,11 @@ export interface Walker extends Point {
 }
 export type Focus = Site | Exit | Walker;
 export const labelOf = (t: Focus) =>
-  "id" in t ? "和" + roster[t.id] + "交谈" : "to" in t ? "前往" + names[t.to] : t.label;
+  "id" in t
+    ? "和" + roster[t.id] + "交谈"
+    : "to" in t
+      ? "前往" + names[t.to] + (isRoom(t.to) ? " · " + nameplate(t.to) : "")
+      : t.label;
 const reach = (t: Focus) => ("id" in t ? 2.3 : "to" in t ? 2 : t.radius);
 const direction = (x: number, y: number): Facing =>
   Math.abs(x) > Math.abs(y) ? (x < 0 ? "left" : "right") : y < 0 ? "up" : "down";
@@ -95,7 +102,7 @@ const replies: Record<string, string> = {
   "admire-vega": "傍晚来这里吧。灯亮之前，能看见第一颗星星落在水里。",
   "special-week": "早上吃过的胡萝卜面包真的好香！要是把家乡寄来的胡萝卜也种下去就好了。",
 };
-const smalltalk: Record<Place, string> = {
+const smalltalk: Record<Region, string> = {
   library: "我借了一本赛道年鉴，要一起看最后一页吗？",
   cafeteria: "今天的焗饭闻起来特别香呢！",
   council: "报名表要交给坐在窗边的值日同学。",
@@ -104,14 +111,14 @@ const smalltalk: Record<Place, string> = {
   clubroom: "刚才大家在研究最后直道的录像。",
   gym: "再做一组就去喝水吧。",
   pool: "换气的节奏和跑步很不一样呢。",
-  miho: "明天也要早起，晚安啦。",
+  miho_1f: "明天也要早起，晚安啦。",
   shrine: "在这里许个愿吧。",
   racecourse: "站在这片草地上，连呼吸都不一样了。",
   bakery_shop: "刚刚出炉的面包香气飘到街上了！",
   station: "去公园的路在西边。",
   park: "要不要一起野餐？",
   riverbank: "听，桥上有一列电车经过。",
-  bedroom: "明天也一起去上课吧。",
+  ritto_1f: "明天也一起去上课吧。",
   corridor: "教室在靠窗的那一头。",
   classroom: "最后一个弯道，什么时候开始加速好呢？",
   goddess_plaza: "在喷泉旁边站一会儿吧。水花溅到手背上，凉丝丝的。",
@@ -712,7 +719,12 @@ export class Campus {
             this.onSound("reward");
           },
         });
-      let line = a.done.includes("gift:" + id) ? "花香还留在手上呢。" : (replies[id] ?? smalltalk[a.place]);
+      const greetingLine = isRoom(a.place)
+        ? a.minute < 720
+          ? "早呀，窗外好亮。出门前记得带上今天的课本哦。"
+          : "我把明早的闹钟调好啦，今天也辛苦了。"
+        : (replies[id] ?? smalltalk[regionOf(a.place)]);
+      let line = a.done.includes("gift:" + id) ? "花香还留在手上呢。" : greetingLine;
       const date = meetingNow(a),
         today = bookingToday(a);
       if (a.outing === id) {
@@ -889,6 +901,8 @@ export class Campus {
           this.finish("学识 +1 · 金币 +" + complete(a, "read"));
         });
       }
+      case "fridge":
+        return this.open("bag");
       case "guide":
         return this.open("map");
       case "news": {
@@ -924,6 +938,20 @@ export class Campus {
           this.finish("稍作休息，精神好多了。");
         });
       case "sleep":
+        if (isRoom(a.place)) {
+          const owner = occupants(a.place)[target.prop?.kind === "bedLeft" ? 0 : 1];
+          if (owner !== a.player) {
+            const home = homeOf(a.player);
+            return dialog(
+              (owner ? "这是" + roster[owner] + "的床。" : "这张床暂时空着。") +
+                "可以回" +
+                home.label +
+                "休息。",
+              a.player === "trainer" ? "回办公室" : "回自己的床",
+              () => this.travel(home.place, home.pos),
+            );
+          }
+        }
         return dialog("睡到明早 7 点，恢复全部体力，刷新每日任务。", "休息过夜", () => this.nextDay());
       case "tokyo":
       case "practice": {

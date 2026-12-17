@@ -36,7 +36,7 @@ it("bakes a harvest into a picnic, joins a friend on Saturday and finishes three
   visit(g, "riverbank", "long_run");
   expect(g.page).toBeNull();
   expect(g.a.fitness).toBe(2);
-  go(g, "bedroom");
+  go(g, "ritto_1f");
   g.nextDay();
   expect(g.a.outing).toBeNull();
   expect(g.a.hearts["mejiro-mcqueen"]).toBe(20);

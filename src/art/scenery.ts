@@ -12,6 +12,7 @@ export const sheets = [
   "stand",
   "arcade",
   "furniture",
+  "residence",
   "fuchu",
 ] as const;
 type Source = (key: string) => HTMLImageElement;
@@ -33,6 +34,14 @@ export function buildScenery(image: Source) {
     return c.canvas;
   }
   const result: Record<Kind, HTMLCanvasElement> = {
+    bedLeft: sprite("residence", 94, 143, 114, 40, 268, 445),
+    bedRight: sprite("residence", 94, 143, 1154, 40, 268, 445),
+    bayWindow: sprite("residence", 148, 125, 541, 75, 454, 390),
+    nightstands: sprite("residence", 175, 98, 515, 610, 506, 350),
+    deskLeft: sprite("residence", 112, 122, 67, 539, 385, 459),
+    deskRight: sprite("residence", 112, 122, 1084, 548, 399, 452),
+    ottoman: ottoman(),
+    roomDoor: roomDoor(),
     bed: sprite("furniture", 95, 114, 56, 10, 342, 409),
     wardrobe: sprite("furniture", 82, 112, 472, 0, 303, 413),
     desk: sprite("furniture", 98, 86, 841, 18, 393, 391),
@@ -91,6 +100,53 @@ export function buildScenery(image: Source) {
   return result;
 }
 
+function ottoman() {
+  const c = paper(45, 40);
+  const b = (color: string, x: number, y: number, w: number, h: number) => box(c, color, x, y, w, h);
+  b("#624438", 3, 34, 39, 5);
+  b("#54603c", 1, 6, 43, 31);
+  b("#596932", 3, 2, 39, 29);
+  b("#a8c563", 3, 6, 39, 28);
+  b("#72963d", 4, 15, 38, 18);
+  b("#88ab45", 4, 15, 36, 15);
+  b("#cfed88", 3, 4, 38, 11);
+  b("#e8f7af", 3, 13, 39, 2);
+  b("#f5ffd6", 4, 4, 36, 2);
+  b("#c9e47b", 5, 6, 34, 5);
+  b("#bbd85d", 3, 16, 2, 16);
+  b("#4c5c2e", 7, 36, 6, 3);
+  b("#4c5c2e", 32, 36, 6, 3);
+  return c.canvas;
+}
+function roomDoor() {
+  const c = paper(84, 120);
+  const b = (color: string, x: number, y: number, w: number, h: number) => box(c, color, x, y, w, h);
+  b("#593b3e", 2, 4, 80, 116);
+  b("#ab6546", 4, 5, 76, 113);
+  b("#784432", 7, 6, 70, 110);
+  b("#402b32", 10, 9, 64, 111);
+  b("#bb7044", 12, 11, 60, 106);
+  for (const x of [16, 45])
+    for (const [y, h] of [
+      [16, 57],
+      [82, 30],
+    ] as const) {
+      b("#edb468", x, y, 23, h);
+      b("#8c4e37", x, y, 22, h - 2);
+      b("#ad623c", x + 2, y + 3, 19, h - 6);
+      b("#cd8852", x + 4, y + 5, 15, h - 10);
+      b("#f0ad65", x + 5, y + 5, 13, 2);
+      b("#bd7647", x + 7, y + 11, 2, h - 17);
+    }
+  b("#733d33", 0, 0, 84, 9);
+  b("#ffd289", 1, 1, 82, 3);
+  b("#562f39", 64, 68, 7, 15);
+  b("#d79748", 65, 69, 5, 13);
+  b("#ffdc72", 58, 71, 11, 4);
+  b("#fff4b9", 57, 71, 10, 1);
+  b("#ffe4a7", 6, 10, 1, 104);
+  return c.canvas;
+}
 function door() {
   const c = paper(84, 114);
   box(c, "#5e3530", 0, 0, 84, 114);

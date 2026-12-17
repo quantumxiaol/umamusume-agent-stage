@@ -6,14 +6,14 @@ import { choose, go, reload, visit, walk } from "./helpers";
 it("can wake in the bedroom, use the desk and closet, attend class and walk back downstairs", () => {
   let g = new Campus();
   g.change("special-week");
-  visit(g, "bedroom", "sleep");
+  visit(g, "ritto_101", "sleep");
   choose(g, "休息过夜");
   g = reload(g);
-  expect([g.a.day, g.a.minute, g.a.place]).toEqual([2, 420, "bedroom"]);
-  visit(g, "bedroom", "journal");
+  expect([g.a.day, g.a.minute, g.a.place]).toEqual([2, 420, "ritto_101"]);
+  visit(g, "ritto_101", "journal");
   expect(g.page).toBe("journal");
   g.open(null);
-  visit(g, "bedroom", "outfit");
+  visit(g, "ritto_101", "outfit");
   expect(g.page).toBe("wardrobe");
   g.open(null);
   visit(g, "classroom", "lesson");
@@ -29,9 +29,9 @@ it("can wake in the bedroom, use the desk and closet, attend class and walk back
 });
 it("does not change the six-stamp reward when visiting interiors", () => {
   const g = new Campus();
-  for (const p of ["classroom", "bedroom", ...stamps] as const) go(g, p);
+  for (const p of ["classroom", "ritto_101", ...stamps] as const) go(g, p);
   expect(g.a.coins).toBe(600);
-  go(g, "bedroom");
+  go(g, "ritto_101");
   expect(g.a.coins).toBe(600);
 });
 

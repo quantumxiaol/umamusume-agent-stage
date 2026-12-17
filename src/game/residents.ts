@@ -1,53 +1,12 @@
 import students from "./students.json";
+import { addressOf, roomNames } from "./dorms";
 import { bedside, point, type Place } from "./world";
 
-// Game assignments, in bed order. Editing one timetable does not reshuffle either house.
-const houses = {
-  bedroom: [
-    "special-week",
-    "silence-suzuka",
-    "tokai-teio",
-    "mejiro-mcqueen",
-    "kitasan-black",
-    "satono-diamond",
-    "admire-vega",
-    "nice-nature",
-    "mayano-top-gun",
-    "curren-chan",
-    "gentildonna",
-    "cheval-grand",
-    "loves-only-you",
-    "smart-falcon",
-    "win-variation",
-  ],
-  miho: [
-    "rice-shower",
-    "grass-wonder",
-    "manhattan-cafe",
-    "mihono-bourbon",
-    "daiwa-scarlet",
-    "almond-eye",
-    "aston-machan",
-    "chrono-genesis",
-    "curren-bouquetdor",
-    "neo-universe",
-    "still-in-love",
-    "verxina",
-    "victoire-pisa",
-    "vivlos",
-  ],
-};
 export const residents = Object.keys(students);
 export function homeOf(id: string) {
   if (id === "trainer") return { place: "office" as const, pos: point(16, 26), label: "训练员办公室" };
-  const place: "bedroom" | "miho" = houses.bedroom.includes(id) ? "bedroom" : "miho";
-  const bed = houses[place].indexOf(id);
-  if (bed < 0) throw new Error("Unknown student " + id);
-  return {
-    place,
-    pos: bedside(bed),
-    label: (place === "bedroom" ? "栗东寮" : "美浦寮") + " · " + (bed + 1) + " 号床",
-  };
+  const { place, side } = addressOf(id);
+  return { place, pos: bedside(side), label: roomNames[place] + " · " + (side === 0 ? "左床" : "右床") };
 }
 
 // Morning gathering, preferred practice, evening pastime.

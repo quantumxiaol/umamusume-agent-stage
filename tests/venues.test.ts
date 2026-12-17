@@ -81,7 +81,7 @@ it("tracks a separate six-section race and pays only once without scoring a scho
 it("wakes a Miho resident by her own bed after resting", () => {
   const g = new Campus();
   g.change("rice-shower");
-  visit(g, "miho", "sleep");
+  visit(g, "miho_101", "sleep");
   choose(g, "休息过夜");
-  expect(g.a).toMatchObject({ day: 2, place: "miho", pos: { x: 11, y: 18 } });
+  expect(g.a).toMatchObject({ day: 2, place: "miho_101", pos: { x: 14, y: 20 } });
 });
