@@ -82,7 +82,7 @@ class Academy extends Phaser.Scene {
     canvas.addEventListener(
       "pointerdown",
       (e) => {
-        if (g.page || g.observing || e.button !== 0) return;
+        if (g.page || g.coaching || g.observing || e.button !== 0) return;
         const { p, target } = pick(e);
         g.moveTo(p, target);
       },
@@ -144,7 +144,7 @@ class Academy extends Phaser.Scene {
   override update(_now: number, ms: number) {
     if (this.failed) return;
     const g = this.campus;
-    if (g.page || g.observing) this.keys.clear();
+    if (g.page || g.observing || g.coaching) this.keys.clear();
     const held = (a: string, b: string) => Number(this.keys.has(a) || this.keys.has(b));
     const dt = Math.min(ms / 1000, 0.06);
     this.hud.talk.tick(dt);

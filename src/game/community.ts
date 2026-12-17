@@ -48,6 +48,7 @@ export const moments = {
   greeting: "互相打了招呼",
   gift: "分享了粉玫瑰",
   practice: "完成了合练",
+  coaching: "完成了指导训练",
   picnic: "分享了野餐便当",
   shopping: "一起逛了商店街",
   river: "一起完成河堤折返跑",
@@ -165,6 +166,7 @@ export function lines(e: Pick<Meeting, "place" | "variant">) {
 export function describe(e: Entry) {
   if (e.kind === "routine") return "自主练习 · " + (projects[e.place] ?? names[e.place]);
   if (e.kind === "pin") return e.note ?? "";
+  if (e.kind === "coaching") return (e.other === "trainer" ? "接受训练员指导" : "指导" + people[e.other!]) + " · " + (e.note ?? "训练完成");
   const who = e.other ? "和" + people[e.other] : "";
   return (
     who + (e.kind === "social" ? lines({ place: e.place, variant: e.variant ?? 0 })[0] : moments[e.kind])
@@ -243,6 +245,7 @@ export function removePin(a: Progress, e: Entry) {
 // Scripted greetings can recall a shared experience without sending any text to the agent.
 const callbacks: Partial<Record<Moment, string>> = {
   gift: "那枝粉玫瑰我做成书签了。每次翻书都会想起来呢。",
+  coaching: "上次您在场边提醒我的节奏，今天也想试试！",
   practice: "还记得上次合练吗？我现在跑弯道比那时候更稳了。",
   picnic: "上次在花亭一起吃的便当真好吃。",
   shopping: "上次一起逛过的花铺又进新花啦。",

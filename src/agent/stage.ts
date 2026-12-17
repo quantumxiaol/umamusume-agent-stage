@@ -120,14 +120,14 @@ export function confirmedFacts(g: Campus, id: string) {
   const a = g.a;
   const facts = [
     "春 " + a.day + " 日 " + clock(a.minute) + "，" + names[a.place] + "。",
-    "双方已合练 " + (a.partners[id] ?? 0) + " 次。",
+    a.player==="trainer" ? "玩家是场边指导和计时的训练员，学员自行跑圈，不要求训练员陪跑。已指导 "+ (a.partners[id]??0)+" 次。"+(a.team.lead===id?"你是这位训练员的担当。":"") : "双方已合练 " + (a.partners[id] ?? 0) + " 次。",
   ];
   if (a.plan?.id === id) {
     const missed = a.minute >= activities.practice.end;
     facts.push({
       accepted: missed ? "今天错过了合练。" : "今天已约好放学后合练。",
       ready: missed ? "今天错过了合练。" : "双方已准备开始合练。",
-      finished: "今天已经一起跑过一圈。", record: "今天合练刷新了个人纪录。",
+      finished: a.player==="trainer"?"今天完成了训练员指导的跑圈。":"今天已经一起跑过一圈。", record: "今天学员刷新了个人纪录。",
       declined: "今天婉拒了合练邀请。",
     }[a.plan.state]);
   }

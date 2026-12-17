@@ -1,3 +1,4 @@
+import { Coaching, coachBlock, drills, settleCoaching, type Drill } from "./coaching";
 import { advanceCommunity, greeting, liveMeeting, missedPractices, rememberMoment } from "./community";
 import { isRoom, occupants, nameplate } from "./dorms";
 import { homeOf, residents } from "./residents";
@@ -55,7 +56,7 @@ import {
   type Site,
 } from "./world";
 
-export type Page = "people" | "map" | "bag" | "journal" | "wardrobe" | "options" | "clock";
+export type Page = "people" | "map" | "bag" | "journal" | "wardrobe" | "options" | "clock" | "team";
 export const clockSpeeds: readonly number[] = [0, 1, 2, 5, 10, 20];
 export type PopUp = {
   title: string;
@@ -151,6 +152,7 @@ export class Campus {
     partner?: string;
     competition?: boolean;
   } | null = null;
+  coaching: Coaching | null = null;
   music = false;
   onSound: (cue: "click" | "travel" | "reward") => void = () => {};
   onSave: (a: Progress) => void = () => {};
@@ -158,11 +160,11 @@ export class Campus {
   private playSpeed = 1;
   private watchSpeed = 1;
   get speed() {
-    if (this.lap) return 1;
+    if (this.lap || this.coaching) return 1;
     return this.observing ? this.watchSpeed : this.playSpeed;
   }
   set speed(value: number) {
-    if (this.lap || !clockSpeeds.includes(value)) return;
+    if (this.coaching || this.lap || !clockSpeeds.includes(value)) return;
     if (this.observing) this.watchSpeed = value;
     else this.playSpeed = value;
   }
@@ -176,6 +178,7 @@ export class Campus {
     return world[this.observing ? this.where(this.observing).place : this.a.place];
   }
   get focus() {
+    if (this.coaching?.follow) return this.walkers.find((w) => w.id === this.coaching!.id);
     return this.observing ? this.walkers.find((w) => w.id === this.observing) : this.stageFocus;
   }
   get targets(): Focus[] {
@@ -191,6 +194,7 @@ export class Campus {
       .sort((a, b) => priority(a) - priority(b))[0];
   }
   watch(id: string | null) {
+    if (this.coaching) return;
     if (id && (!residents.includes(id) || this.lap || this.stageFocus)) return;
     this.observing = id;
     this.watchSpeed = 1;
@@ -236,6 +240,9 @@ export class Campus {
   // owned by a parked save. Spectating never borrows the active player's coordinates.
   where(id: string, profiles: Profile[] = [this.a, ...Object.values(this.a.lives)]): Posture {
     const a = this.a;
+    const run = this.coaching;
+    if (run?.id === id)
+      return { place: a.place, pos: run.pos, facing: run.facing, moving: true, label: "训练员指导中" };
     const state = studentAt(id, a.minute, a.day, a.town.walks);
     for (const p of profiles) {
       const practice = activePlan(p);
@@ -354,6 +361,7 @@ export class Campus {
     // running partners and visible walkers need a new pose on every frame.
     if (
       this.observing ||
+      this.coaching ||
       this.lap ||
       this.a.outing ||
       meetingNow(this.a) ||
@@ -394,6 +402,7 @@ export class Campus {
     this.moving = false;
   }
   open(page: Page | PopUp | null) {
+    if (this.coaching && page) return;
     // Checking the clock or changing its rate must not interrupt a planned walk.
     if (page === "clock") this.moving = false;
     else if (this.page !== "clock" || page !== null) this.cancel();
@@ -408,7 +417,7 @@ export class Campus {
     this.toast(message);
   }
   moveTo(p: Point, target?: Focus) {
-    if (this.observing) return;
+    if (this.coaching || this.observing) return;
     this.cancel();
     const goal = target ?? round(p);
     const exit = target && "to" in target ? target : this.zone.exits.find((e) => isExit(e, goal));
@@ -428,7 +437,7 @@ export class Campus {
     if (!steps.length && target) this.interact(target);
   }
   travel(to: Place, goal = world[to].start) {
-    if (this.observing) return;
+    if (this.coaching || this.observing) return;
     this.open(null);
     const exit = route(this.a.place, to)[0];
     this.moveTo(exit ?? goal, exit);
@@ -438,7 +447,8 @@ export class Campus {
     }
   }
   waitUntil(minute: number) {
-    if (this.lap || !Number.isInteger(minute) || minute <= this.a.minute || minute >= 1440) return;
+    if (this.coaching || this.lap || !Number.isInteger(minute) || minute <= this.a.minute || minute >= 1440)
+      return;
     // A jump replaces all walkers, so a path targeting an old walker cannot resume.
     this.cancel();
     if ((!this.observing || this.page === "clock") && this.speed > 1) this.speed = 1;
@@ -540,6 +550,25 @@ export class Campus {
     }
     if (a.minute >= 1440) {
       this.nextDay();
+      return;
+    }
+    if (this.coaching) {
+      const run = this.coaching;
+      if (run.advance(dt)) {
+        const body = settleCoaching(a, run);
+        this.coaching = null;
+        this.populate();
+        this.open({
+          title: "训练报告 · " + drills[run.drill],
+          portrait: run.id,
+          body,
+          actions: [
+            { label: "查看训练档案", run: () => this.open("team") },
+            { label: "结束指导", run: () => this.open(null) },
+          ],
+        });
+        this.onSound("reward");
+      } else this.syncSchedule();
       return;
     }
     this.moveWalkers(dt);
@@ -659,6 +688,7 @@ export class Campus {
     if (this.lastSave > 4) this.save();
   }
   nextDay() {
+    this.coaching = null;
     advanceCommunity(this.a, 1439, !!this.observing);
     missedPractices(this.a);
     sleep(this.a, !!this.observing);
@@ -669,6 +699,7 @@ export class Campus {
     this.onSound("reward");
   }
   reset() {
+    this.coaching = null;
     this.observing = null;
     this.playSpeed = this.watchSpeed = 1;
     this.a = fresh();
@@ -678,7 +709,7 @@ export class Campus {
     this.finish("新学期开始了！");
   }
   change(id: string, race?: boolean) {
-    if (!Object.hasOwn(roster, id) || this.observing) return;
+    if (this.coaching || !Object.hasOwn(roster, id) || this.observing) return;
     if (this.lap && id !== this.a.player) return this.finish("请先结束本次计时再切换角色。");
     if (this.a.outing === id) return this.finish("同行期间不能切换到这位伙伴。");
     if (
@@ -708,11 +739,48 @@ export class Campus {
     this.finish(roster[id] + " · " + (this.a.race ? "决胜服" : "日常装"));
   }
   use(item: Item) {
-    if (this.observing) return;
+    if (this.observing || this.coaching) return;
     this.finish(eat(this.a, item));
   }
+  coachingMenu(kind: "practice" | "long_run" | "tokyo", partner?: string) {
+    const a = this.a;
+    const id = partner ?? a.team.lead;
+    if (!id) return this.open("team");
+    const start = (drill: Drill) => {
+      const reason = coachBlock(a, id, drill);
+      if (reason) return this.finish(reason);
+      a.team.lead ??= id;
+      this.open(null);
+      this.coaching = new Coaching(id, drill, a.lives[id]?.fitness ?? 0);
+      this.syncSchedule();
+    };
+    const options: Drill[] =
+      kind === "tokyo" ? ["tokyo"] : kind === "long_run" ? ["river"] : ["pace", "sprint", "bend"];
+    if (kind === "practice" && eligible(a) && !partner) options.unshift("race");
+    this.open({
+      title: "场边指导 · " + roster[id],
+      portrait: id,
+      body:
+        "学员体力 " +
+        Math.ceil(a.lives[id]?.stamina ?? 100) +
+        " / 100。完赛消耗 " +
+        (kind === "long_run" ? 20 : 15) +
+        " 点。训练员留在场边，按 E 给出配速指令，按 F 切换镜头。" +
+        (kind === "practice" ? "耐力提升体能，冲刺强化末段速度，弯道训练兼顾学识。" : ""),
+      actions: [
+        ...options.map((drill) => ({ label: drills[drill], run: () => start(drill) })),
+        { label: "离开", run: () => this.open(null) },
+      ],
+    });
+  }
+  stopCoaching() {
+    if (!this.coaching) return;
+    this.coaching = null;
+    this.populate();
+    this.finish("已停止指导，本次没有结算。");
+  }
   interact(target = this.near()) {
-    if (this.observing) return;
+    if (this.coaching || this.observing) return;
     this.cancel();
     if (!target) {
       this.toast("靠近同学或设施后再互动。");
@@ -723,6 +791,7 @@ export class Campus {
       return;
     }
     const a = this.a;
+    const trainer = a.player === "trainer";
     a.facing = direction(target.x - a.pos.x, target.y - a.pos.y);
     const close = () => this.open(null);
     if ("id" in target) {
@@ -753,7 +822,9 @@ export class Campus {
         line = a.done.includes("outing")
           ? "今天的野餐和长跑都很开心，下次再一起出门吧。"
           : a.done.includes("shared")
-            ? "吃饱了，一起去河堤跑一趟吧！"
+            ? trainer
+              ? "去河堤吧，请您帮我计时！"
+              : "吃饱了，一起去河堤跑一趟吧！"
             : "带便当了吗？去公园的花亭坐坐吧。";
       } else if (date?.id === id) {
         if (date.kind === "shopping") {
@@ -785,18 +856,19 @@ export class Campus {
         line = "别忘了我们的约定哦！" + summary(a.day, today);
       } else if (!this.lap && inviting(a, id)) {
         const count = a.partners[id] ?? 0;
-        const invitation =
-          id === "tokai-teio"
+        const invitation = trainer
+          ? "今天放学后，您能来帮我计时吗？"
+          : id === "tokai-teio"
             ? "今天来比比谁的末段冲刺更快吧！"
             : id === "mejiro-mcqueen"
               ? "能陪我试试均匀的配速吗？"
               : "放学后一起跑一圈吗？";
         line =
-          (count ? "已经合练 " + count + " 次了，今天也一起吧！" : invitation) +
+          (count && !trainer ? "已经合练 " + count + " 次了，今天也一起吧！" : invitation) +
           "15:00 到 18:00，我在训练场看台旁等你。";
         actions.unshift(
           {
-            label: "一起跑吧",
+            label: trainer ? "我来指导训练" : "一起跑吧",
             run: () => {
               if (!acceptInvitation(a, { kind: "practice", id, day: a.day }))
                 return this.finish("日程有变，今天无法合练。");
@@ -812,9 +884,11 @@ export class Campus {
           },
         );
       } else if (!this.lap && rendezvous(a, id)) {
-        line = "等到你了！去方格旗下集合，沿着白线跑一圈吧。";
+        line = trainer
+          ? "训练员，准备好了，请您在场边帮我计时！"
+          : "等到你了！去方格旗下集合，沿着白线跑一圈吧。";
         actions.unshift({
-          label: "一起去起点",
+          label: trainer ? "去场边计时" : "一起去起点",
           run: () => {
             a.plan!.state = "ready";
             this.open(null);
@@ -860,6 +934,29 @@ export class Campus {
           { label: "离开", run: close },
         ],
       });
+    if (
+      trainer &&
+      target.event === "long_run" &&
+      !a.done.includes("river") &&
+      (!a.outing || a.done.includes("shared")) &&
+      bookingToday(a)?.kind !== "picnic"
+    )
+      return this.coachingMenu("long_run", a.outing ?? undefined);
+    if (trainer && (target.event === "strength" || target.event === "swim") && !a.team.lead)
+      return this.open("team");
+    if (trainer && target.event === "planning")
+      return this.open({
+        title: "训练员办公室",
+        body:
+          "担当 · " +
+          (a.team.lead ? roster[a.team.lead] : "尚未选择") +
+          "。选择担当、查看成绩或准备今天的训练。",
+        actions: [
+          { label: "担当与训练档案", run: () => this.open("team") },
+          { label: "制定计划", run: () => this.finish(venue(a, "planning")!.run()) },
+          { label: "离开", run: close },
+        ],
+      });
     if (target.event === "people") return this.open("people");
     const service = venue(a, target.event);
     if (service) return dialog(service.body, service.label, () => this.finish(service.run()));
@@ -874,24 +971,28 @@ export class Campus {
         if (a.done.includes("lesson")) return this.finish("今天的课已结束，明早再来吧。");
         if (a.minute >= 720) return this.finish("上午课已结束，明天中午前来上课吧。");
         if (a.stamina < 10) return this.finish("听课需要 10 点体力。");
-        return dialog("《弯道与节奏》 · 听课至中午，体力 −10，学识 +2。", "开始听课", () => {
-          a.done.push("lesson");
-          a.week.lessons++;
-          const bonus = weeklyGoal(a);
-          a.knowledge += 2;
-          a.stamina -= 10;
-          a.minute = 720;
-          rememberMoment(a, "lesson");
-          this.populate();
-          this.open({
-            title: "午休铃声",
-            body: "弯道保持节奏，出弯再加速。学识 +2。趁午休去大厅找人约一场合练吧。" + bonus,
-            actions: [
-              { label: "去大厅", run: () => this.travel("main_lobby", point(22, 29)) },
-              { label: "留在教室", run: close },
-            ],
-          });
-        });
+        return dialog(
+          "《弯道与节奏》 · 听课至中午，体力 −10，学识 +2。",
+          trainer ? "旁听战术课" : "开始听课",
+          () => {
+            a.done.push("lesson");
+            a.week.lessons++;
+            const bonus = weeklyGoal(a);
+            a.knowledge += 2;
+            a.stamina -= 10;
+            a.minute = 720;
+            rememberMoment(a, "lesson");
+            this.populate();
+            this.open({
+              title: "午休铃声",
+              body: "弯道保持节奏，出弯再加速。学识 +2。趁午休去大厅找人约一场合练吧。" + bonus,
+              actions: [
+                { label: "去大厅", run: () => this.travel("main_lobby", point(22, 29)) },
+                { label: "留在教室", run: close },
+              ],
+            });
+          },
+        );
       }
       case "wish": {
         if (a.done.includes("wish")) return this.finish("水面映着蓝天。明天再来许愿吧。");
@@ -977,6 +1078,17 @@ export class Campus {
         return dialog("睡到明早 7 点，恢复全部体力，刷新每日任务。", "休息过夜", () => this.nextDay());
       case "tokyo":
       case "practice": {
+        if (trainer) {
+          const plan = activePlan(a);
+          if (target.event === "practice" && plan && plan.state !== "ready" && rendezvous(a, plan.id))
+            return this.finish("先到看台与约好的学员会合。");
+          return this.coachingMenu(
+            target.event,
+            target.event === "practice" && plan?.state === "ready" && rendezvous(a, plan.id)
+              ? plan.id
+              : undefined,
+          );
+        }
         if (this.lap)
           return dialog("已通过 " + this.lap.checkpoint + " / 6 个计时点。", "结束本次训练", () => {
             this.lap = null;

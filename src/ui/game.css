@@ -1449,3 +1449,48 @@ body:has(.chatting) #hud {
     font-size: 13px;
   }
 }
+
+.coaching :is(#stamina, #gear, #belt, #action, #people, #notice, .coins) {
+  display: none;
+}
+.coaching :is(#location, #clock) { pointer-events: none; }
+#coach {
+  position: absolute;
+  pointer-events: auto;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(425px, 94vw);
+  padding: 13px 16px 17px;
+}
+#coach > div, .training-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+#coach small, .training-line b {
+  color: #94441d;
+  font-variant-numeric: tabular-nums;
+}
+#coach progress {
+  display: block;
+  width: 100%;
+  height: 16px;
+  margin: 5px 0 10px;
+  accent-color: #659131;
+}
+.coach-actions button {
+  background: #ffd981;
+  border: 2px solid #935329;
+  border-radius: 6px;
+  box-shadow: 0 2px #a35827;
+  padding: 6px;
+  flex: 1 0 auto;
+}
+.coach-actions button:first-child {
+  color: #fff8da;
+  background: #638734;
+  border-color: #33531f;
+}
+.coach-actions button:disabled { opacity: .65; }

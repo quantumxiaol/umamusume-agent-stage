@@ -9,9 +9,7 @@ export function validSocial(a: Progress) {
   const p = a.plan,
     m = a.memory;
   return (
-    (!p ||
-      (isStudent(p.id) &&
-        ["accepted", "ready", "record", "finished", "declined"].includes(p.state))) &&
+    (!p || (isStudent(p.id) && ["accepted", "ready", "record", "finished", "declined"].includes(p.state))) &&
     (!m ||
       (isStudent(m.id) &&
         ["record", "finished", "missed"].includes(m.result) &&
@@ -38,6 +36,12 @@ export function remember(a: Profile, day: number) {
 export function recollection(a: Progress, id: string) {
   const m = a.memory;
   if (!m || m.id !== id || m.day !== a.day - 1) return "";
+  if (a.player === "trainer")
+    return m.result === "missed"
+      ? "昨天没能等到您，今天再约吧。"
+      : m.result === "record"
+        ? "昨天在您的指导下刷新了纪录！"
+        : "昨天您在场边提醒的配速，我记住了。";
   return {
     record: "昨天最后那段冲刺很漂亮，新的纪录要好好记下来。",
     finished: "昨天一起听着脚步声跑，连逆风的弯道都轻松了些。",

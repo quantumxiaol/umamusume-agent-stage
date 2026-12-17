@@ -4,6 +4,7 @@ import { choose, go, lap, reload, talk, visit, walk } from "./helpers";
 
 function invite() {
   const g = new Campus();
+  g.change("special-week");
   go(g, "main_lobby");
   talk(g);
   return g;

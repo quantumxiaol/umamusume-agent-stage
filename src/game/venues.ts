@@ -1,5 +1,6 @@
 import { rememberMoment } from "./community";
-import type { Progress } from "./life";
+import { roster, studentSlot, type Progress } from "./life";
+import { reserved } from "./invitations";
 import type { EventId } from "./world";
 
 // minutes, stamina change, coins, knowledge and fitness. All paid activities require confirmation.
@@ -20,30 +21,37 @@ export function venue(a: Progress, event: EventId) {
   const id = event as keyof typeof services;
   const [label, intro, time, energy, coins, study, fitness] = services[id];
   const sign = (n: number) => (n > 0 ? "+" + n : String(n));
+  const guiding = a.player === "trainer" && (id === "strength" || id === "swim");
+  const trainee = guiding ? a.team.lead : null;
+  const gain = a.player === "trainer" && !guiding ? 0 : fitness;
   const effects = [
     time + " 分钟",
     energy && "体力 " + sign(energy),
     coins && "金币 " + sign(coins),
     study && "学识 " + sign(study),
-    fitness && "体能 " + sign(fitness),
+    gain && "体能 " + sign(gain),
   ]
     .filter(Boolean)
     .join(" · ");
   return {
-    label,
-    body: intro + "每天一次。　" + effects,
+    label: guiding ? "指导" + label : label,
+    body: intro + "每天一次。　" + (trainee ? roster[trainee] + " · " : "") + effects,
     run() {
       if (a.done.includes(id)) return "今天已经完成，明天再来吧。";
       if (a.coins + coins < 0) return "金币不足。";
-      if (a.stamina + energy < 0) return "体力不足，先休息一下。";
+      if (guiding && !trainee) return "请先在手帐选择担当。";
+      if (trainee && reserved(a, trainee, a.day)) return "她已经有约了。";
+      if ((trainee ? (a.lives[trainee]?.stamina ?? 100) : a.stamina) + energy < 0)
+        return "体力不足，先休息一下。";
       if (a.minute + time >= 1440) return "今天太晚了，明早再来吧。";
       a.done.push(id);
       a.coins += coins;
-      a.stamina = Math.min(100, a.stamina + energy);
-      a.knowledge += study;
-      a.fitness += fitness;
+      const athlete = trainee ? studentSlot(a, trainee) : a;
+      athlete.stamina = Math.min(100, athlete.stamina + energy);
+      a.knowledge += study + Number(guiding);
+      athlete.fitness += gain;
       a.minute += time;
-      rememberMoment(a, id);
+      rememberMoment(a, id, trainee ?? undefined);
       if (id === "lot") {
         a.bag.seed++;
         return (

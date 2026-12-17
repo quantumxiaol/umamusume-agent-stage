@@ -130,6 +130,7 @@ describe("daily life", () => {
 
 it("runs a timed lap in six sections and pays a daily bonus only once", () => {
   const g = new Campus();
+  g.change("special-week");
   for (const r of [25, 26.5, 28])
     for (const p of lane(r)) expect(free(world.training_ground, p.x, p.y)).toBe(true);
   for (let i = 0; i < 2; i++) {

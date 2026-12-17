@@ -38,6 +38,15 @@
       </div>
       <button id="people" data-do="people" class="plate" title="学园动态与跟随 (V)">学园动态 <kbd>V</kbd></button>
       <section id="watch" class="plate" hidden></section>
+      <section id="coach" class="plate" hidden>
+        <div><strong></strong><small></small></div>
+        <progress max="1" value="0" aria-label="训练进度"></progress>
+        <div class="coach-actions">
+          <button data-do="cue">E · 配速指令</button>
+          <button data-do="angle">F · 场边镜头</button>
+          <button data-do="retire">停止</button>
+        </div>
+      </section>
       <div id="action"></div>
       <aside id="notice" role="status" hidden></aside>
       <nav id="belt" class="plate" aria-label="快捷栏"></nav>

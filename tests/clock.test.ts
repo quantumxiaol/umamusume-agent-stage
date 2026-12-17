@@ -107,6 +107,7 @@ it("keeps follow controls independent and pauses a student mid-journey", () => {
 
 it("locks the clock at normal speed during timed laps and resumes the chosen rate at the finish", () => {
   const g = new Campus();
+  g.change("special-week");
   visit(g, "training_ground", "practice");
   g.speed = 10;
   choose(g, "开始计时");

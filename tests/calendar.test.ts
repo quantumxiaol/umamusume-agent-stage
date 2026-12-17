@@ -5,6 +5,7 @@ import { choose, go, lap, reload, talk, visit, walk } from "./helpers";
 
 it("plays a full school week, persists a race result and reopens registration on Monday", () => {
   let g = new Campus();
+  g.change("special-week");
   visit(g, "main_lobby", "news");
   choose(g, "报名校内赛");
   for (let day = 1; day <= 5; day++) {
@@ -68,6 +69,7 @@ it("moves past a missed race, handles time crossing midnight, and upgrades the o
 
 it.each(["tokai-teio", "mejiro-mcqueen"])("keeps a shared history with %s", (id) => {
   const g = new Campus();
+  g.change("special-week");
   go(g, id === "tokai-teio" ? "classroom" : "main_lobby");
   talk(g, id);
   choose(g, "一起跑吧");

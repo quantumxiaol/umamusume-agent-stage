@@ -152,9 +152,9 @@ export class TalkPanel {
       form.hidden = !!offer;
       if (offer) {
         const slot = activities[offer.kind];
-        el(".invite-card b").textContent = slot.title + " · " + slot.location;
+        el(".invite-card b").textContent = (this.g.a.player==="trainer" && offer.kind==="practice" ? "场边指导" : slot.title) + " · " + slot.location;
         el(".invite-card time").textContent = when(this.g.a.day, offer);
-        el(".invite-card div span").textContent = slot.note;
+        el(".invite-card div span").textContent = this.g.a.player==="trainer" && offer.kind==="practice" ? "由学员跑圈，您在场边指导" : slot.note;
       }
       const options = !offer && phase === "ready" && chat.supportsInvites
         ? availableInvitations(this.g.a, w.id) : [];
@@ -164,12 +164,12 @@ export class TalkPanel {
         const chip = document.createElement("button");
         const slot = activities[option.kind];
         chip.type = "button";
-        chip.textContent = slot.title;
+        chip.textContent = this.g.a.player==="trainer" && option.kind==="practice" ? "场边指导" : slot.title;
         chip.title = summary(this.g.a.day, option);
         chip.onclick = () => {
           const date = option.day === this.g.a.day ? "今天" : option.day === this.g.a.day + 1 ? "明天" : "周六";
           input.value = {
-            practice: "放学后要不要一起去训练场合练？",
+            practice: this.g.a.player==="trainer"?"放学后来训练场吧，我在场边帮你计时。":"放学后要不要一起去训练场合练？",
             picnic: date + "一起去滑梯公园野餐好吗？我来准备便当。",
             shopping: "今天一起去商店街逛逛吧？我们在晴见花铺门口见，怎么样？",
           }[option.kind];

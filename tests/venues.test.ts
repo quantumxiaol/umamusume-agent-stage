@@ -19,6 +19,7 @@ const activities = [
 for (const [place, event, label, time, energy, coins, knowledge, fitness] of activities) {
   it("confirms " + event + " once per person and day in " + place, () => {
     const g = new Campus();
+    g.change("special-week");
     visit(g, place, event);
     const { a } = g;
     a.stamina = 20;
@@ -34,7 +35,7 @@ for (const [place, event, label, time, energy, coins, knowledge, fitness] of act
       knowledge,
       bag: { seed: event === "lot" ? 4 : 3 },
     });
-    expect(a.town.books.trainer?.events.at(-1)).toMatchObject({ place, kind: event });
+    expect(a.town.books["special-week"]?.events.at(-1)).toMatchObject({ place, kind: event });
     const after = reload(g);
     const saved = JSON.stringify(after.a);
     expect(venue(after.a, event)?.run()).toContain("今天已经");
@@ -42,13 +43,15 @@ for (const [place, event, label, time, energy, coins, knowledge, fitness] of act
     after.change("rice-shower");
     expect(after.a.done).not.toContain(event);
     after.nextDay();
-    after.change("trainer");
+    after.change("special-week");
     expect(after.a.done).not.toContain(event);
   });
 }
 
 it("rejects insufficient stamina, funds and time without altering any state", () => {
-  const { a } = new Campus();
+  const g = new Campus();
+  g.change("special-week");
+  const { a } = g;
   a.stamina = 3;
   a.coins = 5;
   a.minute = 1439;
@@ -61,6 +64,7 @@ it("rejects insufficient stamina, funds and time without altering any state", ()
 
 it("tracks a separate six-section race and pays only once without scoring a school lap", () => {
   const g = new Campus();
+  g.change("special-week");
   for (let i = 0; i < 2; i++) {
     visit(g, "racecourse", "tokyo");
     const before = g.a.coins;

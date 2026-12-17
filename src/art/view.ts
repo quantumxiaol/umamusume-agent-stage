@@ -133,8 +133,8 @@ export class View {
       64,
       64,
     );
-    if (player || id === g.observing) {
-      arrow(c, x, y - 66 + bob(t), g.observing ? "#66e7e4" : "#ffbd22");
+    if (player || id === g.observing || id === g.coaching?.id) {
+      arrow(c, x, y - 66 + bob(t), g.observing || g.coaching?.id===id ? "#66e7e4" : "#ffbd22");
     } else {
       const actor = p as Campus["walkers"][number];
       this.hit(actor, x - 19, y - 77, 38, 82);
@@ -278,7 +278,7 @@ export class View {
       this.hover = undefined;
     }
     const focus = g.focus ?? a.pos;
-    const target = g.observing
+    const target = g.observing || g.coaching
       ? 0.48
       : g.stageFocus
         ? 0.39
@@ -358,7 +358,7 @@ export class View {
     drawThrough(Infinity);
     this.lighting(c, z, a.minute);
     if (!indoors(z.id)) this.petals(c, left, top);
-    if (!g.page) {
+    if (!g.page && !g.coaching) {
       // Only a nearby pair speaks on screen. Following one takes priority.
       const actors = g.walkers.slice().sort((a, b) => dist(a, focus) - dist(b, focus));
       for (const w of actors) {
@@ -383,7 +383,7 @@ export class View {
         break;
       }
     }
-    if (g.observing) {
+    if (g.observing || g.coaching) {
       c.restore();
       return;
     }

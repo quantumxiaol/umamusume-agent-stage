@@ -130,6 +130,9 @@ export class PeoplePanel {
       (!g.observing && !me && !g.lap
         ? (student ? button("seek", "去找她") : "") + button("wear/" + id, "扮演")
         : "") +
+      (!g.observing && student && a.player === "trainer" && !g.lap
+        ? button("lead/" + id, a.team.lead === id ? "训练档案" : "设为担当")
+        : "") +
       (g.observing ? button("unwatch", "结束跟随") : "");
     let detail = "";
     if (this.tab === "news") {

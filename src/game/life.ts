@@ -1,3 +1,4 @@
+import { readTeam, type Team } from "./coaching";
 import { newWeek, validWeek, type Week } from "./calendar";
 import { remember, validSocial, type DatePlan, type Memory } from "./friendship";
 import { isStudent, validBookings, type Booking } from "./invitations";
@@ -25,6 +26,7 @@ export const items = {
 };
 export type Item = keyof typeof items;
 export type Profile = {
+  team: Team;
   stamina: number;
   coins: number;
   place: Place;
@@ -63,6 +65,7 @@ export type Progress = Profile & {
 export const saveKey = "tracen.spring.v1";
 export function fresh(player = "trainer"): Progress {
   return {
+    team: readTeam(),
     lives: {},
     town: emptyTown(),
     tokyoBest: 0,
@@ -101,6 +104,7 @@ const countMap = (x: unknown) =>
   !!x && typeof x === "object" && !Array.isArray(x) && Object.values(x).every(nonnegative);
 function parseProfile(a: Progress) {
   try {
+    a.team = readTeam(a.team);
     a.tokyoBest ??= 0;
     // The previous large sleeping halls no longer have a matching coordinate space.
     // Resolve each role separately, including profiles parked in the same save.
@@ -126,6 +130,7 @@ function parseProfile(a: Progress) {
     a.bookings ??= [];
     a.outing ??= null;
     a.riverStep ??= -1;
+    if (a.player === "trainer") a.riverStep = -1;
     a.bag.bento ??= 0;
     a.memory ??= null;
     a.partners ??= {};
@@ -181,6 +186,16 @@ function personal(a: Progress): Profile {
   return slot;
 }
 
+// Coaching a student before her first playable session creates her own persistent slot.
+export function studentSlot(a: Progress, id: string) {
+  if (!isStudent(id)) throw Error("Unknown student");
+  if (a.player === id) return a;
+  if (!a.lives[id]) {
+    const home = homeOf(id);
+    a.lives[id] = { ...personal(fresh(id)), place: home.place, pos: { ...home.pos }, visited: [home.place] };
+  }
+  return a.lives[id];
+}
 export function restore(raw: string | null) {
   if (!raw) return fresh();
   try {

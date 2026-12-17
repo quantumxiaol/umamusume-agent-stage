@@ -6,6 +6,7 @@ import { choose, go, reload, visit, walk } from "./helpers";
 
 it("bakes a harvest into a picnic, joins a friend on Saturday and finishes three stretches only once", () => {
   let g = new Campus();
+  g.change("special-week");
   g.a.day = 5;
   g.a.bag.carrot = 0;
   visit(g, "dormitory", "garden");
@@ -19,7 +20,7 @@ it("bakes a harvest into a picnic, joins a friend on Saturday and finishes three
   g = reload(g);
   expect(g.walkers.some((w) => w.id === g.a.outing)).toBe(true);
   g.change("mejiro-mcqueen");
-  expect(g.a.player).toBe("trainer");
+  expect(g.a.player).toBe("special-week");
   visit(g, "park", "picnic");
   choose(g, "开始野餐");
   expect(g.a.bag.bento).toBe(0);

@@ -1,3 +1,5 @@
+import { drills } from "../game/coaching";
+import { isStudent } from "../game/invitations";
 import { raceGoal, recap, weekend, weekNumber } from "../game/calendar";
 import { activePlan, inviting } from "../game/friendship";
 import { scheduled, studentAt, meetStart, meetEnd } from "../game/schedule";
@@ -40,6 +42,7 @@ const titles: Record<Page, string> = {
   people: "学园动态",
   options: "操作与设置",
   clock: "学园时钟",
+  team: "担当与训练档案",
 };
 const dayName = (n: number) => "春 " + n + " 日　周" + "一二三四五六日"[(n - 1) % 7];
 
@@ -56,6 +59,7 @@ export class Hud {
   private wide = true;
   private resetConfirm = false;
   private action = get("#action");
+  private coach = get("#coach");
   private notice = get("#notice");
   private who = get("#where");
   private date = get("#day");
@@ -89,14 +93,38 @@ export class Hud {
   private run(op: string) {
     const g = this.g;
     const [cmd, value] = op.split("/");
+    if (g.coaching) {
+      if (cmd === "cue") g.coaching.cue();
+      if (cmd === "angle") g.coaching.follow = !g.coaching.follow;
+      if (cmd === "retire") g.stopCoaching();
+      return;
+    }
     if (
       g.observing &&
-      !["people", "close", "person", "panel", "observe", "unwatch", "speed", "later", "forget", "clock", "rate"]
-        .includes(cmd!)
+      ![
+        "people",
+        "close",
+        "person",
+        "panel",
+        "observe",
+        "unwatch",
+        "speed",
+        "later",
+        "forget",
+        "clock",
+        "rate",
+      ].includes(cmd!)
     )
       return;
     if (this.people.command(cmd!, value)) return;
     switch (cmd) {
+      case "lead":
+        if (g.a.player === "trainer" && !g.lap && value && isStudent(value)) {
+          g.a.team.lead = value;
+          g.open("team");
+          this.overlay.querySelector(".inside")?.scrollTo(0, 0);
+        }
+        break;
       case "close":
         g.open(null);
         break;
@@ -239,6 +267,12 @@ export class Hud {
       if (key === "-") return this.zoom(-1);
       if (key === "0") return this.zoom(0);
     }
+    if (g.coaching) {
+      if (key === "e" || key === " ") this.run("cue");
+      if (key === "f") this.run("angle");
+      if (key === "escape") this.run("retire");
+      return;
+    }
     if (g.observing) {
       if (key === "escape") this.run(g.page ? "close" : "unwatch");
       else if (key === "v") this.run(g.page ? "close" : "people");
@@ -276,6 +310,23 @@ export class Hud {
     const g = this.g,
       a = g.a;
     this.people.update();
+    const run = g.coaching;
+    this.ui.classList.toggle("coaching", !!run);
+    this.coach.hidden = !run;
+    if (run) {
+      get("#coach strong").textContent = roster[run.id] + " · " + drills[run.drill];
+      get("#coach small").textContent =
+        run.section + 1 + "/" + run.count + " 段　" + run.seconds.toFixed(1) + " s";
+      get<HTMLProgressElement>("#coach progress").value = run.progress;
+      const cue = get<HTMLButtonElement>("#coach [data-do=cue]");
+      cue.disabled = run.section === run.lastCue;
+      cue.textContent = cue.disabled
+        ? "✓ 已指令"
+        : run.section === run.count - 1
+          ? "E · 末段冲刺"
+          : "E · 配速指令";
+      get("#coach [data-do=angle]").textContent = run.follow ? "F · 场边镜头" : "F · 跟拍学员";
+    }
     this.ui.classList.toggle("observing", !!g.observing);
     const stamp = [a.day, Math.floor(a.minute), g.speed, g.zone.id, a.coins, Math.ceil(a.stamina)].join(".");
     if (this.oldStatus !== stamp) {
@@ -420,7 +471,10 @@ export class Hud {
       if (a.player === id) text = "切换到其他角色后，可继续与" + name + "的约定。";
       else if (a.minute >= meetEnd && !this.g.lap) text = "今天错过了合练，明天再约吧。";
       else {
-        text = name + " · 15:00–18:00 在训练场看台旁见面，交谈后一起跑一圈。";
+        text =
+          name +
+          " · 15:00–18:00 在训练场看台旁见面，" +
+          (a.player === "trainer" ? "到场边选择指导项目。" : "交谈后一起跑一圈。");
         if (!this.g.lap) {
           actions = button("friend/" + id, "前往看台", "primary");
           if (a.minute < 870) actions += button("wait/870", "等到放学");
@@ -433,7 +487,15 @@ export class Hud {
         p.state === "declined"
           ? "今天自由活动，明天可以再约。"
           : "与" + name + "合练完成" + (p.state === "record" ? " · 新纪录！" : " · 明天再见");
-    return "<h2>放学后一起跑一圈</h2><p>" + text + '</p><div class="sites">' + actions + "</div>";
+    return (
+      "<h2>" +
+      (a.player === "trainer" ? "放学后指导训练" : "放学后一起跑一圈") +
+      "</h2><p>" +
+      text +
+      '</p><div class="sites">' +
+      actions +
+      "</div>"
+    );
   }
   private datePlan(b: Booking) {
     const a = this.g.a;
@@ -565,6 +627,58 @@ export class Hud {
     const g = this.g,
       a = g.a;
     switch (page) {
+      case "team": {
+        const lead = a.team.lead;
+        const slot = lead ? a.lives[lead] : undefined;
+        return (
+          '<div class="tour"><h2>' +
+          (lead ? "担当 · " + roster[lead] : "请选择一位担当") +
+          "</h2><p>" +
+          (lead
+            ? "体力 " +
+              Math.ceil(slot?.stamina ?? 100) +
+              "　体能 " +
+              (slot?.fitness ?? 0) +
+              "　最佳圈速 " +
+              (slot?.record ? slot.record.toFixed(2) + " 秒" : "—")
+            : "从下方名单选择，随时可以更换。") +
+          '</p><div class="sites">' +
+          (lead
+            ? button("go/training_ground", "前往训练场", "primary") + button("board", "校内赛报名")
+            : "") +
+          button("journal", "返回手帐") +
+          "</div></div>" +
+          "<h2>指导记录 · 最近 24 次</h2>" +
+          (a.team.history
+            .slice()
+            .reverse()
+            .map(
+              (r) =>
+                '<p class="training-line">春 ' +
+                r.day +
+                " 日 · " +
+                roster[r.id] +
+                " · " +
+                drills[r.drill] +
+                "<b>" +
+                r.seconds.toFixed(2) +
+                " s</b></p>",
+            )
+            .join("") || "<p>在训练场的方格旗旁选择指导项目。按 E 提醒配速，按 F 切换镜头。</p>") +
+          '<h2>选择担当</h2><div class="cast">' +
+          Object.keys(roster)
+            .filter(isStudent)
+            .map((id) =>
+              button(
+                "lead/" + id,
+                portrait(id) + "<span>" + roster[id] + "</span>",
+                lead === id ? "primary" : "",
+              ),
+            )
+            .join("") +
+          "</div>"
+        );
+      }
       case "clock":
         return clockPanel(g, dayName(a.day));
       case "people":
@@ -647,13 +761,20 @@ export class Hud {
           (!g.lap ? button("home", a.player === "trainer" ? "回办公室" : "回寝室") : "") +
           button("mine", "个人回忆") +
           "</div>" +
+          (a.player === "trainer"
+            ? '<div class="sites">' +
+              button(
+                "team",
+                "担当 · " + (a.team.lead ? roster[a.team.lead] : "选择学员") + "　训练档案",
+                "primary",
+              ) +
+              "</div>"
+            : "") +
           (a.tokyoBest ? "<p>东京赛场 · 个人最佳 " + a.tokyoBest.toFixed(1) + " 秒</p>" : "") +
-          "<p>体能 " +
-          a.fitness +
+          (a.player === "trainer" ? "<p>本周指导 " + a.week.laps + " 圈" : "<p>体能 " + a.fitness) +
           "　学识 " +
           a.knowledge +
-          "　最佳圈速 " +
-          (a.record ? a.record.toFixed(1) + " 秒" : "—") +
+          (a.player === "trainer" ? "" : "　最佳圈速 " + (a.record ? a.record.toFixed(1) + " 秒" : "—")) +
           '</p><div class="tour"><h2>迎新巡礼　' +
           Math.max(0, a.tourStep) +
           " / 7</h2><p>从两寮之间出发，经过正门、林荫大道、拱廊和喷泉，走进钟楼大厅。</p>" +
