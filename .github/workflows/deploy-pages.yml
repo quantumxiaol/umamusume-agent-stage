@@ -28,6 +28,13 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      # This access code is intentionally public, as on the Roleplay site.
+      # Never configure a model/provider key here. Vite and tests don't need it.
+      - name: Enable the public Stage client on the official site
+        if: github.repository == 'quantumxiaol/umamusume-agent-stage' && github.ref == 'refs/heads/main'
+        env:
+          TRACEN_PUBLIC_ACCESS_CODE: ${{ secrets.UMAMUSUME_AGENT_API_ACCESS_KEY }}
+        run: node tools/enable-pages-agent.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

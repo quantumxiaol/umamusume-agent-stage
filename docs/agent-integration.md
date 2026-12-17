@@ -1,6 +1,10 @@
-# V1.7 · 和同学自由交谈、相约出游
+# V1.7.1 · 和同学自由交谈、相约出游
 
 在游戏里靠近一位同学，选择「自由交谈」或按 **T**。当前支持同区一对一交谈。游戏管理地图、日程、碰撞、物品、奖励和存档。Agent 可以说话、转向、走到当前区域的设施旁，也可以主动邀请玩家一起活动。
+
+## 在 GitHub Pages 试玩
+
+[打开线上学园](https://quantumxiaol.github.io/umamusume-agent-stage/)，进入主楼大厅，找到无声铃鹿并与她互动，按 **T** 打开「自由交谈」。训练员和学生都能使用。首次打开时浏览器会检查 [Agent Space](https://huggingface.co/spaces/quantumxiaol/umamusume-agent) 的能力。只有发送对白才会请求模型。线上存档与本机不同端口的存档互相独立。
 
 ## 从本机开始
 
@@ -39,16 +43,33 @@ pnpm dev:agent
 
 ## 使用已部署的服务
 
-`pnpm dev` 和 `pnpm preview` 通过本机网关读取游戏仓库的 `.env`。可参考 [配置样例](../.env.example)。服务地址填写站点根地址。密钥仅保存在服务端，修改后重启命令。配置为空时，原有日常活动仍然可玩。
+`pnpm dev` 和 `pnpm preview` 通过本机网关读取游戏仓库的 `.env`。可参考 [配置样例](../.env.example)。服务地址填写站点根地址。本机访问码只由网关读取，修改后重启命令。配置为空时，原有日常活动仍然可玩。
 
 | 本机配置 | 用途 |
 | --- | --- |
 | `UMAMUSUME_AGENT_URL` | HTTPS 服务地址或本机 HTTP 地址 |
-| `UMAMUSUME_AGENT_API_ACCESS_KEY` | 服务要求的访问密钥，由网关添加到请求 |
+| `UMAMUSUME_AGENT_API_ACCESS_KEY` | Agent 的访问码，由本机网关加入请求头 |
 
 连接 [Hugging Face Space](https://huggingface.co/spaces/quantumxiaol/umamusume-agent) 时，游戏按该部署实际声明的能力启用功能。旧服务可能只支持训练员身份，按 **C** 可以切换。服务未声明邀约能力时，游戏保留原有交谈，不显示邀约话题或确认卡。要使用新版邀约，可先启动上面的本机 Agent。
 
-网关只服务于同源本机游戏，限制来源、路径、请求量和请求体大小。浏览器每次打开页面生成临时的匿名身份。后端访问密钥、模型配置和完整存档都不会随对白发送给浏览器。GitHub Pages 仅发布静态文件，保留日常对话并隐藏自由交谈入口。公开上线仍需部署带用户认证和额度控制的网关，不要把密钥放进 `VITE_*`、网页代码或存档。
+本机网关只服务于同源本机游戏，限制来源、路径、请求量和请求体大小。每分钟最多转发 40 次请求，每个浏览器身份同时最多 2 次。
+
+## 发布配置与限流
+
+推送到 `main` 会触发 [Pages 工作流](../.github/workflows/deploy-pages.yml)。[发布脚本](../tools/enable-pages-agent.mjs) 只在正式仓库的主分支使用 Repository Secret `UMAMUSUME_AGENT_API_ACCESS_KEY`。它先确认匿名请求被拒绝，再用访问码检查指定 Space 的学生身份和邀约能力。为空时发布离线版，配置有误时中止发布。普通 `pnpm build`、其他域名和派生仓库默认关闭线上自由交谈。
+
+**这里的访问码会公开。** 站点把它写入发布后的 HTML，并通过 `X-API-Key` 发送给指定 Space。访客能看到和复用这个值。该字段只能填写允许公开的 Agent 访问码，不能填写模型密钥、Hugging Face 令牌或其他私密凭据。撤销访问码需在后端轮换并重新发布。模型密钥保留在 Agent 服务端。
+
+Pages 直接请求 `https://quantumxiaol-umamusume-agent.hf.space/stage/` 下的四个接口，跳过本机网关。Stage 首次交谈时创建自己的随机身份，以 `tracen.stage.owner.v1` 保存在浏览器本地，通过 `X-User-Token` 发送。同一站点的标签页和刷新后的页面会沿用这一身份，与 Roleplay 分开。浏览器禁用存储时只在当前页面有效。身份凭据不写入游戏存档。清理存储会更换身份。
+
+Agent 的 [限流中间件](https://github.com/quantumxiaol/umamusume-agent/blob/fb23e22/src/umamusume_agent/server/middleware.py) 将 Stage 的 `POST /stage/turn`、Roleplay 单聊和导演生成归入同一类。同一身份共用生成次数。不同身份仍共享每个服务进程的总量限制和生成并发上限。
+
+| [后端默认值](https://github.com/quantumxiaol/umamusume-agent/blob/fb23e22/src/umamusume_agent/config.py) | 每个身份每 60 秒 | 每个服务进程每 60 秒 | 每个进程同时进行 |
+| --- | ---: | ---: | ---: |
+| 生成请求 | 12 | 120 | 8 |
+| 普通请求，包括检查能力、建会话、恢复 | 60 | 600 | — |
+
+部署可以通过环境变量调整这些值。达到上限时服务返回 HTTP 429，客户端按 `Retry-After` 倒计时。一次生成请求可能调用多次模型。限流按请求计数，无法保证每日费用上限。
 
 ## 共同回忆与费用
 
@@ -59,7 +80,7 @@ pnpm dev:agent
 
 ## 回合约定
 
-[网关](../server/stage-gateway.ts) 只转发下列接口。请求与响应均为 JSON。详细协议见 Agent 仓库的 `docs/stage_api.md`。
+[本机网关](../server/stage-gateway.ts) 只转发下列接口。正式站点将表内的 `/api/stage/` 换成 Space 的 `/stage/`。请求与响应均为 JSON。详细协议见 Agent 仓库的 `docs/stage_api.md`。
 
 | 路由 | 游戏行为 |
 | --- | --- |
