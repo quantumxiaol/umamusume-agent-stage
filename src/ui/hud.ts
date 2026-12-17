@@ -11,6 +11,7 @@ import { free, route } from "../game/navigation";
 import { PeoplePanel } from "./people";
 import { homeOf } from "../game/residents";
 import { TalkPanel } from "./conversation";
+import { bindClock, clockPanel, speedLabel } from "./clock";
 import {
   activities,
   bookingToday,
@@ -38,6 +39,7 @@ const titles: Record<Page, string> = {
   wardrobe: "扮演与个人存档",
   people: "学园动态",
   options: "操作与设置",
+  clock: "学园时钟",
 };
 const dayName = (n: number) => "春 " + n + " 日　周" + "一二三四五六日"[(n - 1) % 7];
 
@@ -58,7 +60,8 @@ export class Hud {
   private who = get("#where");
   private date = get("#day");
   private coins = get("#coins");
-  private time = get("time");
+  private time = get("#clock time");
+  private rate = get("#clock-speed");
   private meter = get("#stamina");
   private bar = get(".bar div");
   private sun = get("#weather");
@@ -88,12 +91,17 @@ export class Hud {
     const [cmd, value] = op.split("/");
     if (
       g.observing &&
-      !["people", "close", "person", "panel", "observe", "unwatch", "speed", "later", "forget"].includes(cmd!)
+      !["people", "close", "person", "panel", "observe", "unwatch", "speed", "later", "forget", "clock", "rate"]
+        .includes(cmd!)
     )
       return;
     if (this.people.command(cmd!, value)) return;
     switch (cmd) {
       case "close":
+        g.open(null);
+        break;
+      case "rate":
+        g.speed = Number(value);
         g.open(null);
         break;
       case "wait":
@@ -269,13 +277,15 @@ export class Hud {
       a = g.a;
     this.people.update();
     this.ui.classList.toggle("observing", !!g.observing);
-    const stamp = [a.day, Math.floor(a.minute), g.zone.id, a.coins, Math.ceil(a.stamina)].join(".");
+    const stamp = [a.day, Math.floor(a.minute), g.speed, g.zone.id, a.coins, Math.ceil(a.stamina)].join(".");
     if (this.oldStatus !== stamp) {
       this.who.textContent = names[g.zone.id];
       this.date.textContent = dayName(a.day);
       this.coins.textContent = String(a.coins);
       this.sun.className = "icon " + (a.minute < 1110 ? "sun" : "moon");
       this.time.textContent = clock(a.minute);
+      this.rate.textContent = speedLabel(g.speed);
+      this.rate.classList.toggle("paused", g.speed === 0);
       this.bar.style.width = a.stamina + "%";
       this.meter.title = "体力 " + Math.ceil(a.stamina) + " / 100";
       this.oldStatus = stamp;
@@ -362,6 +372,7 @@ export class Hud {
       (typeof pg === "string" ? this.render(pg) : this.dialogue(pg)) +
       "</div></section>";
     if (pg === "map") this.drawMap();
+    if (pg === "clock") bindClock(this.overlay, g);
     if (pg === "people")
       this.overlay
         .querySelector(".people-list .chosen")
@@ -554,6 +565,8 @@ export class Hud {
     const g = this.g,
       a = g.a;
     switch (page) {
+      case "clock":
+        return clockPanel(g, dayName(a.day));
       case "people":
         return this.people.render();
       case "map": {
@@ -727,7 +740,7 @@ export class Hud {
         );
       case "options":
         return (
-          "<p>点击地面走动，点击同学或设施会自动走近互动。学园地图可跨区步行。</p>" +
+          "<p>点击地面走动，点击同学或设施会自动走近互动。点击右上角时钟可暂停计时、调速或快进。</p>" +
           "<dl><dt>W A S D / 方向键</dt><dd>移动　Shift 奔跑</dd><dt>E / 空格</dt><dd>互动或确认</dd><dt>M / J</dt><dd>地图 / 手帐</dd><dt>B / C</dt><dd>背包 / 扮演与换装</dd><dt>V</dt><dd>日程、回忆、跟随视角</dd><dt>Esc</dt><dd>返回或停止寻路</dd></dl>" +
           '<div class="switch zoom-controls"><output class="zoom" aria-label="镜头缩放">' +
           this.view.zoom * 100 +

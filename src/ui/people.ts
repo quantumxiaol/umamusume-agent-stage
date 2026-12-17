@@ -5,6 +5,7 @@ import { homeOf, residents } from "../game/residents";
 import type { Campus } from "../game/simulation";
 import { isExit } from "../game/navigation";
 import { names, round, world } from "../game/world";
+import { speedLabel } from "./clock";
 
 const button = (cmd: string, label: string, style = "") =>
   '<button class="' + style + '" data-do="' + cmd + '">' + label + "</button>";
@@ -105,7 +106,7 @@ export class PeoplePanel {
       label +
       '</small></div><div class="watch-actions">' +
       button("people", "换人") +
-      button("speed", "×" + g.speed) +
+      button("speed", speedLabel(g.speed)) +
       button("later", "下一站") +
       button("unwatch", "退出跟随", "leave-watch") +
       "</div>";

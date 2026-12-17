@@ -13,13 +13,23 @@
         <span class="icon map"></span><span id="where"></span><kbd>M</kbd>
       </button>
       <section id="status">
-        <div class="plate date">
-          <span id="weather" class="icon sun"></span>
-          <div>
-            <div id="day"></div>
+        <button
+          id="clock"
+          class="plate date"
+          type="button"
+          data-do="clock"
+          aria-haspopup="dialog"
+          title="学园时钟 · 暂停、调速和快进"
+        >
+          <span class="sky">
+            <span id="weather" class="icon sun"></span>
+            <span id="clock-speed"></span>
+          </span>
+          <span>
+            <span id="day"></span>
             <time></time>
-          </div>
-        </div>
+          </span>
+        </button>
         <div class="plate coins"><span class="icon coin"></span><span id="coins"></span></div>
       </section>
       <div id="stamina" class="plate">

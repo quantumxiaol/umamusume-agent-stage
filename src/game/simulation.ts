@@ -55,7 +55,8 @@ import {
   type Site,
 } from "./world";
 
-export type Page = "people" | "map" | "bag" | "journal" | "wardrobe" | "options";
+export type Page = "people" | "map" | "bag" | "journal" | "wardrobe" | "options" | "clock";
+export const clockSpeeds: readonly number[] = [0, 1, 2, 5, 10, 20];
 export type PopUp = {
   title: string;
   body: string;
@@ -154,7 +155,17 @@ export class Campus {
   onSound: (cue: "click" | "travel" | "reward") => void = () => {};
   onSave: (a: Progress) => void = () => {};
   observing: string | null = null;
-  speed = 1;
+  private playSpeed = 1;
+  private watchSpeed = 1;
+  get speed() {
+    if (this.lap) return 1;
+    return this.observing ? this.watchSpeed : this.playSpeed;
+  }
+  set speed(value: number) {
+    if (this.lap || !clockSpeeds.includes(value)) return;
+    if (this.observing) this.watchSpeed = value;
+    else this.playSpeed = value;
+  }
   private lastSync = -1;
   private lastSave = 0;
   constructor(raw: string | null = null) {
@@ -182,15 +193,18 @@ export class Campus {
   watch(id: string | null) {
     if (id && (!residents.includes(id) || this.lap || this.stageFocus)) return;
     this.observing = id;
-    this.speed = 1;
+    this.watchSpeed = 1;
     this.open(null);
     this.populate();
   }
   watchNext() {
     if (!this.observing) return;
-    const next = this.today(this.observing).find((s) => s.at > this.a.minute);
+    const next = this.nextStop;
     if (next) this.waitUntil(next.at);
     else this.nextDay();
+  }
+  get nextStop() {
+    return this.observing ? this.today(this.observing).find((s) => s.at > this.a.minute) : undefined;
   }
   // Both the directory and "next stop" use the schedule after player invitations.
   today(id: string) {
@@ -276,6 +290,7 @@ export class Campus {
       const peer = a.town.walks.find((pair) => pair.includes(id))?.find((w) => w !== id);
       if (peer && (peer !== a.player || this.observing)) state.label = "和" + roster[peer] + "散步";
     }
+    if (this.speed === 0) state.moving = false;
     return state;
   }
   populate() {
@@ -379,7 +394,9 @@ export class Campus {
     this.moving = false;
   }
   open(page: Page | PopUp | null) {
-    this.cancel();
+    // Checking the clock or changing its rate must not interrupt a planned walk.
+    if (page === "clock") this.moving = false;
+    else if (this.page !== "clock" || page !== null) this.cancel();
     this.page = page;
     this.revision++;
     this.onSound("click");
@@ -421,7 +438,10 @@ export class Campus {
     }
   }
   waitUntil(minute: number) {
-    if (this.lap || minute <= this.a.minute || minute >= 1440) return;
+    if (this.lap || !Number.isInteger(minute) || minute <= this.a.minute || minute >= 1440) return;
+    // A jump replaces all walkers, so a path targeting an old walker cannot resume.
+    this.cancel();
+    if ((!this.observing || this.page === "clock") && this.speed > 1) this.speed = 1;
     this.a.minute = minute;
     this.populate();
     this.finish("时间到了 · 打开手帐查看安排");
@@ -507,7 +527,7 @@ export class Campus {
     const a = this.a;
     this.noticeTime = Math.max(0, this.noticeTime - dt);
     const previousMinute = a.minute;
-    a.minute += dt * 1.5 * (this.observing ? this.speed : 1);
+    a.minute += dt * 1.5 * this.speed;
     advanceCommunity(a, a.minute, !!this.observing);
     if (activePlan(a) && previousMinute < meetStart && a.minute >= meetStart)
       this.toast("合练时间到了 · 同学正在训练场看台等你");
@@ -643,12 +663,14 @@ export class Campus {
     missedPractices(this.a);
     sleep(this.a, !!this.observing);
     this.lap = null;
+    this.playSpeed = this.watchSpeed = 1;
     this.populate();
     this.finish("第 " + this.a.day + " 天 · 一觉醒来，体力充沛！");
     this.onSound("reward");
   }
   reset() {
     this.observing = null;
+    this.playSpeed = this.watchSpeed = 1;
     this.a = fresh();
     this.music = false;
     this.lap = null;

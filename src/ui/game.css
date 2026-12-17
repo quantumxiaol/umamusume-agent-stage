@@ -54,6 +54,12 @@ body {
 #hud {
   pointer-events: none;
 }
+#status,
+#stamina,
+#belt,
+#watch {
+  pointer-events: auto;
+}
 button {
   font: inherit;
   color: inherit;
@@ -227,10 +233,36 @@ kbd {
   text-align: center;
   color: #68341c;
 }
+.sky {
+  display: grid;
+  justify-items: center;
+  width: 50px;
+}
 #weather {
-  width: 54px;
+  width: 43px;
+}
+#weather.moon {
+  width: 36px;
+  margin-block: 3px 4px;
+}
+#clock-speed {
+  margin-top: -4px;
+  position: relative;
+  min-width: 37px;
+  padding: 0 5px;
+  font-size: 12px;
+  background: #658937;
+  color: #fffbd7;
+  border: 1px solid #37572e;
+  border-radius: 5px;
+  line-height: 16px;
+}
+#clock-speed.paused {
+  border-color: #7e351d;
+  background: #ae4420;
 }
 #day {
+  display: block;
   font-size: 15px;
   white-space: nowrap;
   border-bottom: 2px solid #edb56b;
@@ -465,6 +497,83 @@ dd {
   min-width: 4em;
   text-align: center;
 }
+.window.clock {
+  width: min(100%, 480px);
+  font-variant-numeric: tabular-nums;
+}
+.clock-face {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 6px 8px;
+  background: #ffdf90;
+  border: 2px solid #db9b50;
+  border-radius: 6px;
+}
+.clock-face time {
+  margin-left: auto;
+  font-size: 28px;
+  padding: 0;
+}
+.clock p {
+  margin: 10px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #815031;
+}
+.clock p.clock-date {
+  color: #99451f;
+  margin: 0 0 10px;
+}
+.clock-rates,
+.clock-presets,
+.clock-target {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 7px;
+}
+.clock-presets {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.clock-presets small {
+  display: block;
+}
+.clock-rates button,
+.clock-presets button {
+  padding: 8px 0;
+  font-size: 15px;
+}
+.clock button[aria-pressed="true"] {
+  color: #fff9db;
+  background: #925023;
+  box-shadow:
+    inset 0 2px #6c321e,
+    0 2px #fff5c4;
+  text-shadow: 0 1px #65311e;
+}
+.clock button:disabled {
+  opacity: 0.52;
+  cursor: default;
+  filter: none;
+  translate: none;
+}
+.clock-target {
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin-top: 14px;
+}
+.clock-target input {
+  min-width: 0;
+  width: 100%;
+  padding: 5px 8px;
+  color: var(--ink);
+  background: #fffae2;
+  border: 2px solid #bc793f;
+  border-radius: 6px;
+  font: 700 18px ui-monospace, monospace;
+}
+.clock-target input:invalid {
+  border-color: #bc4325;
+}
 .talk {
   display: flex;
   align-items: center;
@@ -642,6 +751,15 @@ dd {
   }
 }
 @media (max-width: 520px) {
+  .clock-rates {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .clock-presets button {
+    padding: 7px 0;
+  }
+  .clock-face time {
+    font-size: 22px;
+  }
   #gear {
     bottom: 88px;
   }
