@@ -1,5 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { createServer } from "vite";
+import { motionAssets } from "../server/motion-assets";
 import { MotionBank, animated, clipFrame, clipURL, motions, specification } from "../src/art/animation";
 import { bundles } from "../src/game/life";
 
@@ -8,22 +10,50 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("packages both outfits of the pilot cast and shares the sprite grid with ChibiWeaver", () => {
-  for (const slug of ["special-week", "silence-suzuka", "tokai-teio"])
-    for (const outfit of ["uniform", "race-outfit"]) {
-      const bundle = slug + "-" + outfit;
-      expect(animated.has(bundle)).toBe(true);
-      for (const name of motions) expect(clipURL(bundle, name)).toBeTruthy();
-    }
-  for (const bundle of animated) {
-    expect(bundles).toContain(bundle);
+it("indexes every installed sheet, including both full outfits for the 29 students", () => {
+  const root = "src/art/motions/";
+  const full = new Set<string>();
+  const installed = new Set(readdirSync(root));
+  for (const bundle of bundles) {
+    const files = installed.has(bundle)
+      ? readdirSync(root + bundle).filter((name) => name.endsWith(".png"))
+      : [];
+    expect(animated.has(bundle)).toBe(files.length > 0);
+    if (files.length === motions.length) full.add(bundle);
     for (const name of motions) {
-      if (!clipURL(bundle, name)) continue;
+      const url = clipURL(bundle, name);
+      if (!files.includes(name + ".png")) {
+        expect(url).toBeUndefined();
+        continue;
+      }
+      expect(url).toBe("./src/art/motions/" + bundle + "/" + name + ".png");
       const bytes = readFileSync("src/art/motions/" + bundle + "/" + name + ".png");
       const spec = specification(name);
       expect(bytes.readUInt32BE(16)).toBe(spec.directions.length * 64);
       expect(bytes.readUInt32BE(20)).toBe(spec.frame_count * 64);
     }
+  }
+  const pairs = [...full].filter(
+    (key) => key.endsWith("-uniform") && full.has(key.replace(/-uniform$/, "-race-outfit")),
+  );
+  expect(pairs.length).toBeGreaterThanOrEqual(29);
+  for (const key of animated) expect(bundles).toContain(key);
+});
+
+it("serves a single development index without importing any PNG or outfit folder", async () => {
+  const server = await createServer({
+    configFile: false,
+    plugins: [motionAssets()],
+    optimizeDeps: { noDiscovery: true },
+    server: { middlewareMode: true, hmr: false, watch: null },
+  });
+  try {
+    const result = await server.transformRequest("virtual:tracen-motions");
+    expect(result?.code).toContain("./src/art/motions/rice-shower-race-outfit/");
+    expect(result?.code).not.toContain("import ");
+    expect(result?.code).not.toContain("data:image");
+  } finally {
+    await server.close();
   }
 });
 

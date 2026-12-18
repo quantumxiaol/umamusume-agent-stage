@@ -1,4 +1,4 @@
-/// <reference types="vite/client" />
+import catalog from "virtual:tracen-motions";
 import specs from "./motions.json";
 import type { Facing } from "../game/world";
 
@@ -6,17 +6,12 @@ export type Motion = keyof typeof specs;
 export const motions = Object.keys(specs) as Motion[];
 export const specification = (name: Motion) => specs[name];
 
-// Vite emits URLs only. Don't inline the tiny PNGs in the startup JS or add them
-// to Phaser's mandatory preload queue. A missing optional file is normal.
-const urls = import.meta.glob<string>("./motions/*/*.png", {
-  import: "default",
-  query: "?url&no-inline",
-  eager: true,
-});
+// A missing optional clip must fall back to the base atlas without a network request.
 export function clipURL(bundle: string, motion: Motion) {
-  return urls["./motions/" + bundle + "/" + motion + ".png"];
+  const look = catalog[bundle];
+  return look?.clips.includes(motion) ? look.dir + motion + ".png" : undefined;
 }
-export const animated = new Set(Object.keys(urls).map((path) => path.split("/")[2]!));
+export const animated = new Set(Object.keys(catalog));
 
 export function clipFrame(motion: Motion, face: Facing, seconds: number) {
   const spec = specs[motion];

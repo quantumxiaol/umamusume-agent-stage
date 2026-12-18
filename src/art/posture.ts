@@ -1,9 +1,17 @@
 import { freeTime } from "../game/autonomy";
 import { liveMeeting } from "../game/community";
 import { isRoom, occupants } from "../game/dorms";
+import { residents } from "../game/residents";
 import type { Campus } from "../game/simulation";
 import { bedside, dist, world, type Facing, type Place, type Point } from "../game/world";
 import type { Motion } from "./animation";
+
+// Offset the 12-second idle cycle so classmates with equally long names don't
+// all blink, turn a page or twitch their ears at exactly the same instant.
+const offsets = new Map(residents.map((id, i) => [id, (12 * i) / residents.length]));
+export function motionTime(id: string, seconds: number) {
+  return seconds + (offsets.get(id) ?? 0);
+}
 
 export function bedPosition(room: Place, id: string, pos: Point) {
   if (!isRoom(room)) return;
@@ -23,14 +31,13 @@ export function posture(
   face: Facing,
   moving: boolean,
   player: boolean,
-  seconds: number,
+  t: number,
 ): Motion | undefined {
   const a = game.a;
   if (moving) {
     const running = player ? game.sprint : game.coaching?.id === id || game.lap?.partner === id;
     return running ? "run" : undefined;
   }
-  const t = seconds + id.length * 0.37;
   const latest = a.town.books[id]?.events.at(-1);
   if (
     latest &&

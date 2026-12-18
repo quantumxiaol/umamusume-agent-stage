@@ -1,4 +1,5 @@
 import { defineConfig, loadEnv } from "vite";
+import { motionAssets } from "./server/motion-assets";
 import { stageGateway } from "./server/stage-gateway";
 
 export default defineConfig(({ mode }) => {
@@ -7,15 +8,18 @@ export default defineConfig(({ mode }) => {
     base: "./",
     publicDir: "content",
     envPrefix: [],
-    plugins: [{
-      name: "tracen-local-stage",
-      configureServer(server) {
-        server.middlewares.use(gateway());
+    plugins: [
+      motionAssets(),
+      {
+        name: "tracen-local-stage",
+        configureServer(server) {
+          server.middlewares.use(gateway());
+        },
+        configurePreviewServer(server) {
+          server.middlewares.use(gateway());
+        },
       },
-      configurePreviewServer(server) {
-        server.middlewares.use(gateway());
-      },
-    }],
+    ],
     server: { host: "127.0.0.1", port: 4173, cors: false },
     preview: { host: "127.0.0.1", port: 4174, cors: false },
     build: {

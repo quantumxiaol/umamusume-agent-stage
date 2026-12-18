@@ -1,5 +1,7 @@
 import { expect, it } from "vitest";
-import { bedPosition, posture } from "../src/art/posture";
+import { bedPosition, motionTime, posture } from "../src/art/posture";
+import { addressOf } from "../src/game/dorms";
+import students from "../src/game/students.json";
 import { Coaching } from "../src/game/coaching";
 import { rememberMoment } from "../src/game/community";
 import { Campus } from "../src/game/simulation";
@@ -34,6 +36,19 @@ it("renders actual morning study, lunch, bedtime conversations and each roommate
   expect(bedPosition(g.zone.id, teio, bedside(0))).toBeUndefined();
   expect(JSON.stringify(g.a)).toBe(snapshot);
   expect(posture(g, "ritto_101", suzuka, bedside(1), "up", false, true, 1)).toBeUndefined();
+});
+
+it("puts every resident in her own bed when the trainer follows her after lights out", () => {
+  const g = new Campus();
+  g.waitUntil(1365);
+  for (const id of Object.keys(students)) {
+    g.watch(id);
+    const { place, side } = addressOf(id);
+    expect(g.zone.id, id).toBe(place);
+    expect(npc(g, id), id).toBe("sleep");
+    const actor = g.walkers.find((walker) => walker.id === id)!;
+    expect(bedPosition(place, id, actor)?.x, id).toBe(side === 0 ? 11 : 25);
+  }
 });
 
 it("only runs during sprints, training and laps, leaving the coach and normal walkers alone", () => {
@@ -94,10 +109,16 @@ it("lets a player and guest settle into the same activity, then releases the pos
   expect(pose(teio)).toBe("eat");
 });
 
+it("staggers the idle cycle across the whole class without touching the world clock", () => {
+  const phases = Object.keys(students).map((id) => motionTime(id, 0));
+  expect(new Set(phases).size).toBe(phases.length);
+  expect(phases.every((t) => t >= 0 && t < 12)).toBe(true);
+  expect(motionTime(teio, 20) - motionTime(teio, 10)).toBeCloseTo(10);
+});
+
 it("keeps small idle gestures front-facing and reacts to local mood", () => {
   const g = new Campus();
-  const act = (phase: number) =>
-    posture(g, "goddess_plaza", teio, g.a.pos, "down", false, true, 12 + phase - teio.length * 0.37);
+  const act = (phase: number) => posture(g, "goddess_plaza", teio, g.a.pos, "down", false, true, phase);
   const needs = g.a.town.life.needs[teio]!;
   needs.mood = 70;
   expect(act(0.2)).toBe("blink");
@@ -109,7 +130,5 @@ it("keeps small idle gestures front-facing and reacts to local mood", () => {
   expect(act(0.2)).toBe("sad");
   needs.mood = 95;
   expect(act(0.2)).toBe("happy");
-  expect(
-    posture(g, "goddess_plaza", teio, g.a.pos, "left", false, true, 12.2 - teio.length * 0.37),
-  ).toBeUndefined();
+  expect(posture(g, "goddess_plaza", teio, g.a.pos, "left", false, true, 0.2)).toBeUndefined();
 });

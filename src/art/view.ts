@@ -26,7 +26,7 @@ import { box, floor, oval, tau, X, Y, type Brush } from "./ground";
 import { campusGuide, localGuide } from "./guide";
 import { buildScenery } from "./scenery";
 import { animated, MotionBank } from "./animation";
-import { bedPosition, posture } from "./posture";
+import { bedPosition, motionTime, posture } from "./posture";
 
 const paceLane = lane(29.5);
 const bob = (t: number) => Math.round(Math.sin(t * 3) * 2);
@@ -119,8 +119,9 @@ export class View {
     const place = g.zone.id;
     const key = bundle(id, player ? g.a.race : ["training_ground", "racecourse"].includes(place));
     const t = this.time;
-    const motion = animated.has(key) ? posture(g, place, id, p, face, moving, player, t) : undefined;
-    const clip = motion && this.motions.frame(key, motion, motion === "run" ? face : "down", t + id.length * 0.37);
+    const actorTime = motionTime(id, t);
+    const motion = animated.has(key) ? posture(g, place, id, p, face, moving, player, actorTime) : undefined;
+    const clip = motion && this.motions.frame(key, motion, motion === "run" ? face : "down", actorTime);
     const bed = clip && motion === "sleep" ? bedPosition(place, id, p) : undefined;
     const x = Math.round((bed ?? p).x * X), y = Math.round((bed ?? p).y * Y);
     if (!bed) {
@@ -135,7 +136,7 @@ export class View {
     } else {
       const phase = moving
         ? Math.floor(t * (player && g.sprint ? 9 : 6)) % 2
-        : Number((t + id.length * 0.147) % 3.2 < 0.23);
+        : Number(actorTime % 3.2 < 0.23);
       const frame = this.textures.getFrame(key, (moving ? "walk/" : "idle/") + face + "/00" + phase);
       const lift = moving ? Math.floor(Math.abs(Math.sin(t * 15)) * 2) : 0;
       c.drawImage(frame.source.image as HTMLImageElement, frame.cutX, frame.cutY, 64, 64, x - 32, y - 61 - lift, 64, 64);
@@ -359,6 +360,10 @@ export class View {
     const drawThrough = (depth: number) => {
       while (i < actors.length && actors[i]!.p.y < depth) {
         const { p, id, face, moving } = actors[i++]!;
+        // Leave a margin for speech bubbles, jumping runners and the offset of a sleeping sprite.
+        // Walkers outside the viewport still simulate, but don't fetch action sheets.
+        const x = p.x * X - left, y = p.y * Y - top;
+        if (x < -128 || x > w + 128 || y < -64 || y > h + 192) continue;
         this.actor(c, p, id, face, moving, p === a.pos);
       }
     };
