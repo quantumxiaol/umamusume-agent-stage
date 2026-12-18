@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { freeTime } from "../game/autonomy";
 import { lines, liveMeeting } from "../game/community";
 import { isHall, isRoom, nameplate, roomNumber, occupants, type Room } from "../game/dorms";
 import { roster } from "../game/life";
@@ -364,6 +365,7 @@ export class View {
     if (!g.page && !g.coaching) {
       // Only a nearby pair speaks on screen. Following one takes priority.
       const actors = g.walkers.slice().sort((a, b) => dist(a, focus) - dist(b, focus));
+      let voice: { speaker: (typeof actors)[number]; text: string } | undefined;
       for (const w of actors) {
         if (dist(w, focus) > 9) break;
         if (g.observing && w.id !== g.observing) continue;
@@ -372,18 +374,40 @@ export class View {
           continue;
         const speaker = (a.minute - m.minute) % 8 < 4 ? 0 : 1;
         const friend = actors.find((other) => other.id === m.pair[speaker])!;
-        const text = roster[friend.id] + "  " + lines(m)[speaker + 1];
+        voice = { speaker: friend, text: lines(m)[speaker + 1]! };
+        break;
+      }
+      if (!voice && Math.floor(a.minute) % 24 < 4) {
+        for (const w of actors) {
+          if (dist(w, focus) > 7) break;
+          if (w.moving || (g.observing && w.id !== g.observing)) continue;
+          const plan = freeTime(a, w.id);
+          if (!plan?.active || plan.friend || plan.slot.place !== z.id) continue;
+          voice = { speaker: w, text: plan.activity.thought };
+          break;
+        }
+      }
+      if (voice) {
+        const friend = voice.speaker;
+        const text = roster[friend.id] + "  " + voice.text;
         c.font = 'bold 12px "PingFang SC", sans-serif';
-        const size = Math.ceil(c.measureText(text).width) + 20;
-        const x = clamp(friend.x * X, left + size / 2 + 4, left + this.width - size / 2 - 4),
-          y = friend.y * Y - 100;
+        const size = Math.min(this.width - 12, Math.ceil(c.measureText(text).width) + 20);
+        const x = clamp(friend.x * X, left + size / 2 + 4, left + this.width - size / 2 - 4);
+        // Keep both faces and the camera marker visible in a crowded room.
+        let y = friend.y * Y - 112;
+        for (const actor of [focus, ...actors].sort((a, b) => b.y - a.y)) {
+          if (Math.abs(actor.x * X - x) > size / 2 + 17) continue;
+          const feet = actor.y * Y;
+          if (y < feet + 4 && y + 30 > feet - 78) y = feet - 112;
+        }
+        y = Math.max(top + 5, y);
+        const tail = clamp(friend.x * X, x - size / 2 + 8, x + size / 2 - 8);
         box(c, "#673823", x - size / 2 - 2, y - 2, size + 4, 28);
         box(c, "#fff8d9", x - size / 2, y, size, 24);
-        box(c, "#fff8d9", x - 4, y + 24, 8, 5);
+        box(c, "#fff8d9", tail - 4, y + 24, 8, 5);
         c.fillStyle = "#553322";
         c.textAlign = "center";
-        c.fillText(text, x, y + 16);
-        break;
+        c.fillText(text, x, y + 16, size - 12);
       }
     }
     if (g.observing || g.coaching) {

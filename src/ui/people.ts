@@ -1,3 +1,5 @@
+import { favorite, freeTime, openInvite, why } from "../game/autonomy";
+import { pastimes, periods, visitMinutes } from "../game/pastimes";
 import { describe, lines, liveMeeting, project, removePin } from "../game/community";
 import { bundle, clock, roster } from "../game/life";
 import { roommateOf } from "../game/dorms";
@@ -13,30 +15,126 @@ const avatar = (id: string) =>
   '<span class="portrait" style="background-image:url(./characters/' + bundle(id) + '/atlas.png)"></span>';
 const escapeText = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 const time = (e: { day: number; minute: number }) => "春 " + e.day + " 日 · " + clock(e.minute);
-type Tab = "today" | "memories" | "news";
+type Tab = "today" | "memories" | "news" | "leisure";
+
+function dailySummary(g: Campus, id: string) {
+  const a = g.a,
+    needs = a.town.life.needs[id]!;
+  const plan = freeTime(a, id);
+  const bars = (
+    [
+      ["energy", "精力"],
+      ["fullness", "饱腹"],
+      ["mood", "心情"],
+    ] as const
+  )
+    .map(
+      ([key, label]) =>
+        `<div class="${key}">${label} <b>${needs[key]}</b><span role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${needs[key]}" aria-label="${label}"><i style="width:${needs[key]}%"></i></span></div>`,
+    )
+    .join("");
+  const note =
+    id === a.player && !g.observing
+      ? "由你安排今天的生活"
+      : plan
+        ? (plan.active ? "正在 · " : clock(plan.slot.at) + " · ") +
+          plan.activity.title +
+          " · " +
+          why(plan.choice, plan.friend)
+        : "偏爱" + pastimes[favorite(id)].title + " · 11:00 和 18:00 安排自由时间";
+  return `<div class="life-summary"><div class="life-bars">${bars}</div><small>${note}</small></div>`;
+}
+
+function leisure(g: Campus) {
+  const a = g.a;
+  const offer = !g.observing && !g.lap && !g.coaching ? openInvite(a) : undefined;
+  let detail = "";
+  if (offer) {
+    const { slot, id, activity, active } = offer;
+    const price = activity.price ? " · " + activity.price + " 金" : " · 免费";
+    const visit = button("drop-in", active ? "前往见面" : "快进到 " + clock(slot.at) + " 并前往", "primary");
+    detail = `<article class="life-letter">
+      ${avatar(id)}<div><b>${periods[offer.period].title}邀请 · ${roster[id]}</b>
+      <small>${names[slot.place]} · ${clock(slot.at)} 开始，最晚 ${clock(slot.leave - visitMinutes)} 参加</small></div>
+      <span>「${activity.invite}」</span>
+      <small>见面后确认参加 · ${visitMinutes} 分钟${price}</small>
+      <footer>${visit}${button("pass-invite", "这次先不了")}</footer></article>`;
+  }
+  const key = a.minute >= periods.evening.decide ? "evening" : "noon";
+  const choices = a.town.life[key],
+    grouped = new Set<string>();
+  const rows: string[] = [];
+  const ordered = Object.entries(choices).sort(([, x], [, y]) => Number(!!y.peer) - Number(!!x.peer));
+  for (const [id, c] of ordered) {
+    if (grouped.has(id) || c.result === "missed" || (!g.observing && id === a.player)) continue;
+    const plan = freeTime(a, id);
+    if (!plan && c.result !== "done") continue;
+    const friend =
+      plan?.friend ?? (!plan && c.peer && choices[c.peer]?.result === "done" ? c.peer : undefined);
+    if (friend) grouped.add(friend);
+    const activity = pastimes[c.kind];
+    const status = c.result === "done" ? "已完成" : plan?.active ? "进行中" : clock(plan!.slot.at) + " 起";
+    const who = roster[id] + (friend ? " 和 " + roster[friend] : "");
+    rows.push(`<article class="life-row">
+      <div class="life-faces">${avatar(id)}${friend ? avatar(friend) : ""}</div>
+      <div><b>${who}</b><small>${status} · ${names[activity.place]} · ${activity.title}</small>
+      <span>${why(c, friend)}</span></div>
+      <div>${button("person/" + id, "行程")}${g.lap ? "" : button("observe/" + id, "跟随")}</div></article>`);
+  }
+  const next =
+    a.minute < periods.noon.decide
+      ? clock(periods.noon.decide)
+      : key === "noon"
+        ? clock(periods.evening.decide)
+        : "明天 " + clock(periods.noon.decide);
+  if (!rows.length) detail += "<p>还没有自由活动。大家会根据当时的状态、爱好和朋友的邀请决定去哪儿。</p>";
+  return (
+    detail +
+    `<div class="life-heading"><b>${periods[key].title}</b><small>下次安排 · ${next}</small>${!g.lap ? button("clock", "打开时钟") : ""}</div>` +
+    rows.join("")
+  );
+}
 
 export class PeoplePanel {
   private selected = "silence-suzuka";
   private tab: Tab = "today";
   private watchBar = document.querySelector<HTMLElement>("#watch")!;
   private stamp = "";
+  private badge = document.querySelector<HTMLElement>("#people")!;
+  private badgeStamp = "";
   constructor(private g: Campus) {}
   command(cmd: string, value?: string) {
     const g = this.g;
     switch (cmd) {
       case "people":
         if (g.observing) this.selected = g.observing;
+        else if (!g.lap) {
+          const invite = openInvite(g.a);
+          if (invite) {
+            this.selected = invite.id;
+            this.tab = "leisure";
+          }
+        }
         break;
+      case "drop-in":
+        g.visitInvitation();
+        return true;
+      case "pass-invite": {
+        const offer = openInvite(g.a);
+        if (offer) offer.choice.reply = "declined";
+        break;
+      }
       case "person":
         if (value && Object.hasOwn(roster, value)) this.selected = value;
-        if (this.tab === "news") this.tab = "today";
+        if (this.tab === "news" || this.tab === "leisure") this.tab = "today";
         break;
       case "mine":
         this.selected = g.a.player;
         this.tab = "memories";
         break;
       case "panel":
-        if (value === "today" || value === "memories" || value === "news") this.tab = value;
+        if (value === "today" || value === "memories" || value === "news" || value === "leisure")
+          this.tab = value;
         break;
       case "forget": {
         const e = g.a.town.books[g.a.player]?.events[Number(value)];
@@ -84,15 +182,29 @@ export class PeoplePanel {
     const g = this.g,
       id = g.observing,
       a = g.a;
+    const stamp = [Math.floor(a.minute), g.revision, !!g.lap].join("/");
+    if (stamp !== this.badgeStamp) {
+      this.badgeStamp = stamp;
+      const invited = !id && !g.lap && !!openInvite(a);
+      this.badge.classList.toggle("has-invite", invited);
+      this.badge.title = invited ? "收到了临时邀请 · V 查看" : "学园动态 · V";
+    }
     this.watchBar.hidden = !id;
     if (!id) {
       this.stamp = "";
       return;
     }
     const s = g.where(id),
-      m = liveMeeting(a, id);
+      m = liveMeeting(a, id),
+      plan = freeTime(a, id);
     const label =
-      m && m.place === s.place ? "正和" + roster[m.pair.find((p) => p !== id)!] + "交谈" : s.label;
+      m && m.place === s.place
+        ? "正和" + roster[m.pair.find((p) => p !== id)!] + "交谈"
+        : plan?.active
+          ? s.label + " · " + why(plan.choice, plan.friend)
+          : plan
+            ? clock(plan.slot.at) + " 去" + names[plan.slot.place] + " · " + plan.activity.title
+            : s.label;
     const key = [id, label, s.place, g.speed].join("/");
     if (key === this.stamp) return;
     this.stamp = key;
@@ -135,7 +247,8 @@ export class PeoplePanel {
         : "") +
       (g.observing ? button("unwatch", "结束跟随") : "");
     let detail = "";
-    if (this.tab === "news") {
+    if (this.tab === "leisure") detail = leisure(g);
+    else if (this.tab === "news") {
       detail =
         a.town.news
           .slice(-20)
@@ -200,6 +313,7 @@ export class PeoplePanel {
           : "尚未扮演 · 首次接手时从当前所在地开始") +
         "</div>";
       if (student) {
+        detail += dailySummary(g, id);
         detail +=
           '<div class="sites dorm-links">' +
           (roommate ? button("person/" + roommate, "室友 · " + roster[roommate]) : "") +
@@ -210,6 +324,9 @@ export class PeoplePanel {
         detail += "<small>自主练习 · " + project(id) + "　累计 " + (book?.practiceDays ?? 0) + " 天</small>";
         detail +=
           "<h2>日常作息</h2>" +
+          (a.minute < periods.evening.decide
+            ? "<small>午休和放学后的地点可能调整，已确认的约定优先。</small>"
+            : "") +
           g
             .today(id)
             .map(
@@ -225,7 +342,7 @@ export class PeoplePanel {
                 "</small></div>",
             )
             .join("") +
-          "<small>接受邀约后优先赴约。扮演期间由你决定行程。</small>";
+          "<small>扮演期间由你决定行程。</small>";
       } else
         detail += "<p>训练员可以自由安排时间。在办公室制订计划、查看学员动态，或在值班沙发休息过夜。</p>";
       detail += '<p class="quiet">跟随时校园时间会继续流逝，按 Esc 回到原角色。日常社交在本机运行。</p>';
@@ -264,6 +381,7 @@ export class PeoplePanel {
       (
         [
           ["today", "今日行程"],
+          ["leisure", "自由时光"],
           ["memories", "个人回忆"],
           ["news", "校园见闻"],
         ] as const
