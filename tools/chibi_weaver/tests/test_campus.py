@@ -117,6 +117,11 @@ def test_motion_validation(tmp_path):
     with pytest.raises(ValueError, match="64x64"):
         motions.compose(spec, {**good, spec.keys[0]: stand.crop((0, 0, 63, 64))})
     sheet = motions.compose(spec, good)
+    indexed = tmp_path / "indexed.png"
+    indexed.write_bytes(motions.encode_sheet(sheet))
+    with Image.open(indexed) as result:
+        assert result.mode == "P"
+        assert result.convert("RGBA").tobytes() == sheet.tobytes()
     assert "frozen" in motions.validate_sheet(sheet, spec)[0]
     for shifted in [(0, -1), (4, 0)]:
         bad = sheet.copy()

@@ -1,7 +1,7 @@
 {
   "run": {"frame_count":4,"fps":10,"directions":["down","left","right","up"],"pose_notes":["Alternate opposing stride and airborne recovery, bent elbows and a forward lean. Keep the runner in place."]},
   "sit": {"frame_count":2,"fps":1,"directions":["down"],"pose_notes":["Seated facing down, bent knees, lower seated eye line and gentle breathing."]},
-  "sleep": {"frame_count":2,"fps":0.65,"directions":["down"],"pose_notes":["Face up under a quilt, eyes closed, slow breathing. Fit within the bed at the lower center."]},
+  "sleep": {"frame_count":2,"fps":0.65,"directions":["down"],"pose_notes":["Face up under a quilt, eyes closed, slow breathing. Keep head and shoulders on transparent pixels in rows 0-38. The room supplies the quilt, rows 39-63 are for preview only."]},
   "talk": {"frame_count":2,"fps":5,"directions":["down"],"pose_notes":["Alternate closed and small open mouth. Keep the head still."]},
   "blink": {"frame_count":2,"fps":7,"directions":["down"],"pose_notes":["Hold eyes open then close the eyelids. Keep the rest of the face still."]},
   "eat": {"frame_count":2,"fps":1.5,"directions":["down"],"pose_notes":["Seated, raise a snack to the mouth and lower it between bites."]},
