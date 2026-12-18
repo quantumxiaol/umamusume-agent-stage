@@ -194,6 +194,26 @@ it.each(["trainer", "special-week"])("round-trips a library turn as %s", (player
   if (!legacy) expect(plan[0]).toHaveProperty("action_id");
 });
 
+it("passes the student's current lunch plan to the Agent without exposing the class save", () => {
+  const { g } = pair();
+  g.waitUntil(660);
+  const create = sessionRequest(g, id, caps);
+  const turn = turnRequest(g, session, id, "中午有什么打算？", game);
+  const activity = g.today(id).find((s) => s.period === "noon")!;
+  const context = turn.events[0]!.content;
+  expect(context).toContain("饱腹");
+  expect(context).toContain("12:15");
+  expect(context).toContain(activity.label);
+  expect(JSON.stringify(turn)).not.toMatch(/"needs"|"town"|"books"|"lives"/);
+  const python = process.env.TRACEN_AGENT_PYTHON;
+  if (python) {
+    execFileSync(python, ["-B", "tools/check_stage_contract.py"], {
+      input: JSON.stringify({ create, turn, lunch: activity.label }),
+      encoding: "utf8",
+    });
+  }
+});
+
 it("round-trips an invitation, keeps the original slot and conveys acceptance on the next turn", () => {
   const g = new Campus();
   g.change("special-week");

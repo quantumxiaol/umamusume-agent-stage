@@ -72,6 +72,9 @@ async def check(pair, root):
             replay = (await client.post("/stage/turn", json=request)).raise_for_status().json()
             assert replay == result
         assert generate.await_count == 2
+        if lunch := pair.get("lunch"):
+            prompt = generate.await_args_list[0].kwargs["messages"][-1]["content"]
+            assert lunch in prompt and "饱腹" in prompt and "12:15" in prompt
         if follow_up := pair.get("followUp"):
             follow_up.update(session_id=session["session_id"], user_uuid=session["user_uuid"])
             receipt, = follow_up["action_results"]
