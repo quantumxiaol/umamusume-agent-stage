@@ -10,6 +10,7 @@ import { bundle, clock, items, roster, tasks, type Item } from "../game/life";
 import { Campus, labelOf, type Page, type PopUp } from "../game/simulation";
 import { hallIds, houseOf, isHall, isRoom, nameplate, roomNumber, roomsOn } from "../game/dorms";
 import { names, regions, regionOf, stamps, tour, world, type Place } from "../game/world";
+import { bindGallery, motionGallery } from "./motions";
 import { regionAt } from "../art/guide";
 import type { View } from "../art/view";
 import { free, route } from "../game/navigation";
@@ -43,6 +44,7 @@ const titles: Record<Page, string> = {
   bag: "随身背包",
   journal: "学园手帐",
   wardrobe: "扮演与个人存档",
+  motions: "动作预览",
   people: "学园动态",
   options: "操作与设置",
   clock: "学园时钟",
@@ -466,6 +468,7 @@ export class Hud {
     if (pg === "map") this.drawMap();
     if (pg === "planner") bindPlanner(this.overlay, g);
     if (pg === "clock") bindClock(this.overlay, g);
+    if (pg === "motions") bindGallery(this.overlay);
     if (pg === "people")
       this.overlay
         .querySelector(".people-list .chosen")
@@ -934,6 +937,8 @@ export class Hud {
           ) +
           "</footer>"
         );
+      case "motions":
+        return motionGallery(a.player, a.race);
       case "wardrobe":
         return (
           '<div class="switch"><b>' +
@@ -941,6 +946,7 @@ export class Hud {
           " · " +
           (a.race ? "决胜服" : "日常装") +
           "</b>" +
+          button("motions", "动作预览") +
           (a.player !== "trainer" ? button("change", "换上" + (a.race ? "制服" : "决胜服")) : "") +
           "</div>" +
           '<div class="switch"><p>每个身份独立保存，日期与时间共享。</p>' +

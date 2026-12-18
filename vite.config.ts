@@ -18,6 +18,12 @@ export default defineConfig(({ mode }) => {
     }],
     server: { host: "127.0.0.1", port: 4173, cors: false },
     preview: { host: "127.0.0.1", port: 4174, cors: false },
-    build: { chunkSizeWarningLimit: 1600 },
+    build: {
+      chunkSizeWarningLimit: 1600,
+      // Keep the engine cacheable across changes to the campus and sprite catalog.
+      rolldownOptions: {
+        output: { codeSplitting: { groups: [{ name: "phaser", test: /node_modules[\\/]phaser[\\/]/ }] } },
+      },
+    },
   };
 });

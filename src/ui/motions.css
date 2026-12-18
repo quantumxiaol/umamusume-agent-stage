@@ -1,0 +1,63 @@
+.window.motions {
+  width: min(100%, 572px);
+}
+.motions select {
+  max-width: 68%;
+  padding: 6px;
+  font: inherit;
+  color: var(--ink);
+  background: #fff4d1;
+  border: 2px solid #935329;
+  border-radius: 6px;
+}
+.poses {
+  margin-top: 12px;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.poses figure {
+  margin: 0;
+  text-align: center;
+  background: #fff7da;
+  border: 2px solid #dc9b55;
+  box-shadow: 0 2px #ac632e;
+  border-radius: 7px;
+  font-size: 13px;
+  padding: 2px 0 5px;
+}
+.poses figure div {
+  position: relative;
+  margin: auto;
+  width: min(100%, 96px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: radial-gradient(ellipse 27% 6% at 50% 94%, #deb582 85%, transparent 95%);
+}
+.poses img {
+  position: absolute;
+  top: 0;
+  image-rendering: pixelated;
+  animation: play-pose infinite;
+}
+@keyframes play-pose {
+  to {
+    transform: translateY(-100%);
+  }
+}
+@media (max-width: 490px) {
+  .poses {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .motions .switch {
+    flex-wrap: wrap;
+  }
+  .motions select {
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .poses img {
+    animation: none;
+  }
+}

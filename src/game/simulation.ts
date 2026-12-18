@@ -73,6 +73,7 @@ export type Page =
   | "bag"
   | "journal"
   | "wardrobe"
+  | "motions"
   | "options"
   | "clock"
   | "team"
