@@ -278,7 +278,7 @@ export function canSchedule(a: Progress, b: Invitation) {
 export function canPractice(a: Progress, id: string) {
   return (
     canSchedule(a, { kind: "practice", day: a.day, id }) &&
-    (!scheduled.includes(id) || !studentAt(id, a.minute).moving)
+    (!scheduled.includes(id) || !studentAt(id, a.minute, a.day, a.town.walks, a.town.life).moving)
   );
 }
 export function availableInvitations(a: Progress, id: string): Invitation[] {

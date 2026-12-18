@@ -1,3 +1,5 @@
+import { freeTime, interruptFreeTime, openInvite } from "./autonomy";
+import { adjust, periods, periodsOfDay, visitMinutes } from "./pastimes";
 import { Formation, maxCompany, freeUntil } from "./company";
 import { groupBlock, groupDetails, groupActivity, type GroupActivity } from "./group";
 import { finishDate, scenes } from "./dates";
@@ -20,6 +22,7 @@ import {
   restore,
   roster,
   sleep,
+  studentSlot,
   switchProfile,
   visit,
   type Item,
@@ -191,6 +194,8 @@ export class Campus {
   private lastSave = 0;
   constructor(raw: string | null = null) {
     this.a = restore(raw);
+    // Reload returns to direct control even when the last save was made in spectator mode.
+    interruptFreeTime(this.a, this.a.player);
     this.populate();
   }
   get zone() {
@@ -205,6 +210,60 @@ export class Campus {
   }
   private formation = new Formation();
   private groupGoal: GroupActivity | undefined;
+  private visiting: string | undefined;
+  visitInvitation() {
+    const offer = openInvite(this.a);
+    if (!offer || this.observing || this.lap || this.coaching || this.a.riverStep >= 0) return;
+    if (!offer.active) {
+      this.waitUntil(offer.slot.at);
+      if (!openInvite(this.a)?.active) return;
+    }
+    if (offer.slot.place === this.a.place) {
+      const w = this.walkers.find((w) => w.id === offer.id);
+      if (w) {
+        this.open(null);
+        this.moveTo(w, w);
+      }
+      return;
+    }
+    this.travel(offer.slot.place, offer.slot.pos);
+    if (this.steps.length) this.visiting = offer.id;
+  }
+  private shareFreeTime(id: string) {
+    const a = this.a,
+      offer = openInvite(a),
+      w = this.walkers.find((w) => w.id === id);
+    if (
+      this.lap ||
+      this.observing ||
+      this.coaching ||
+      !w ||
+      !offer?.active ||
+      offer.id !== id ||
+      dist(a.pos, w) > 2.5 ||
+      a.place !== offer.slot.place
+    )
+      return this.finish("这次没赶上，下次再一起吧。");
+    const { choice, activity } = offer;
+    if (a.coins < activity.price) return this.finish("金币不足，稍后还可以来找她。");
+    choice.reply = "joined";
+    a.coins -= activity.price;
+    a.minute += visitMinutes;
+    advanceCommunity(a, a.minute, false, { visiting: id });
+    const guest = studentSlot(a, id);
+    a.hearts[id] = Math.min(100, (a.hearts[id] ?? 0) + 4);
+    guest.hearts[a.player] = Math.min(100, (guest.hearts[a.player] ?? 0) + 4);
+    if (choice.kind === "study" || choice.kind === "tactics") a.knowledge++;
+    else a.stamina = Math.min(100, a.stamina + (activity.price ? 20 : 10));
+    const needs = a.town.life.needs[a.player];
+    if (needs) adjust(needs, ...activity.effect);
+    // The host receives the activity's effects once at the usual checkpoint.
+    adjust(a.town.life.needs[id]!, 0, 0, 6);
+    rememberMoment(a, "activity", id, "应邀一起" + activity.title);
+    this.populate();
+    this.finish("和" + roster[id] + "一起" + activity.title + " · 好感 +4");
+    this.onSound("reward");
+  }
   companion(id: string) {
     return this.a.companions.find((c) => c.id === id);
   }
@@ -230,6 +289,8 @@ export class Campus {
     if (this.joinBlock(id) || !Number.isInteger(distance) || distance < 1 || distance > 4) return false;
     const w = this.walkers.find((w) => w.id === id)!;
     delete w.returning;
+    const until = freeUntil(this.a, id);
+    interruptFreeTime(this.a, id, this.a.minute, until);
     this.a.companions.push({
       id,
       x: w.x,
@@ -238,7 +299,7 @@ export class Campus {
       facing: w.facing,
       distance,
       joined: this.a.minute,
-      until: freeUntil(this.a, id),
+      until,
     });
     this.formation.clear();
     this.save();
@@ -345,6 +406,7 @@ export class Campus {
     if (this.coaching) return;
     if (id && (!residents.includes(id) || this.lap || this.stageFocus)) return;
     if (id) this.leave();
+    else if (this.observing) interruptFreeTime(this.a, this.a.player);
     this.observing = id;
     this.watchSpeed = 1;
     this.open(null);
@@ -357,13 +419,22 @@ export class Campus {
     else this.nextDay();
   }
   get nextStop() {
-    return this.observing ? this.today(this.observing).find((s) => s.at > this.a.minute) : undefined;
+    if (!this.observing) return;
+    const next = this.today(this.observing).find((s) => s.at > this.a.minute);
+    // A long morning stop may turn into a lunch trip. Let N pause at the decision
+    // instead of silently jumping across a destination that didn't exist yet.
+    for (const key of periodsOfDay) {
+      const period = periods[key];
+      if (this.a.minute < period.decide && (!next || period.decide < next.at))
+        return { at: period.decide, label: "安排" + period.title + "的自由时间" };
+    }
+    return next;
   }
   // Both the directory and "next stop" use the schedule after player invitations.
   today(id: string) {
     const a = this.a;
     const peer = a.town.walks.find((pair) => pair.includes(id))?.find((p) => p !== id);
-    let slots = agenda(id, a.day, a.town.walks).map((s) =>
+    let slots = agenda(id, a.day, a.town.walks, a.town.life).map((s) =>
       peer && s.at > 1080 && s.at < 1200 ? { ...s, label: "约" + roster[peer] + "散步" } : s,
     );
     for (const p of [a, ...Object.values(a.lives)]) {
@@ -401,7 +472,7 @@ export class Campus {
         moving: member.moving,
         label: "和" + roster[a.player] + "同行至 " + clock(member.until),
       };
-    const state = studentAt(id, a.minute, a.day, a.town.walks);
+    const state = studentAt(id, a.minute, a.day, a.town.walks, a.town.life);
     for (const p of profiles) {
       const practice = activePlan(p);
       if (
@@ -565,6 +636,7 @@ export class Campus {
   }
   cancel() {
     this.groupGoal = undefined;
+    this.visiting = undefined;
     this.steps = [];
     this.approach = undefined;
     this.trip = undefined;
@@ -654,7 +726,8 @@ export class Campus {
     this.onSound("reward");
   }
   private enter(e: Exit) {
-    const group = this.groupGoal;
+    const group = this.groupGoal,
+      visiting = this.visiting;
     const dest = this.trip;
     const goal = this.destination;
     const previous = this.a.place;
@@ -687,7 +760,13 @@ export class Campus {
     this.onSound("travel");
     if (dest) {
       const next = route(this.a.place, dest)[0];
+      if (visiting && !next) {
+        const w = this.walkers.find((w) => w.id === visiting);
+        if (!w || openInvite(this.a)?.id !== visiting) return this.toast("她已经有别的安排了。");
+        return this.moveTo(w, w);
+      }
       this.moveTo(next ?? goal ?? this.zone.start, next);
+      this.visiting = visiting;
       if (this.a.companions.length) this.groupGoal = group;
       if (this.steps.length) {
         this.trip = dest;
@@ -718,7 +797,18 @@ export class Campus {
     this.noticeTime = Math.max(0, this.noticeTime - dt);
     const previousMinute = a.minute;
     a.minute += dt * 1.5 * this.speed;
-    advanceCommunity(a, a.minute, !!this.observing);
+    const training = this.coaching?.id ?? this.lap?.partner;
+    advanceCommunity(a, a.minute, !!this.observing, training ? { training } : undefined);
+    if (
+      !this.observing &&
+      !this.lap &&
+      !this.coaching &&
+      periodsOfDay.some((k) => previousMinute < periods[k].decide && a.minute >= periods[k].decide)
+    ) {
+      const invitation = openInvite(a);
+      if (invitation)
+        this.toast(roster[invitation.id] + "想约你一起" + invitation.activity.title + " · V 查看");
+    }
     const meetStart = practiceTime(a.plan).start;
     if (activePlan(a) && previousMinute < meetStart && a.minute >= meetStart)
       this.toast("合练时间到了 · 同学正在训练场看台等你");
@@ -922,8 +1012,9 @@ export class Campus {
     }
     const first = id !== this.a.player && !this.a.lives[id] && id !== "trainer";
     this.a = switchProfile(this.a, id);
+    interruptFreeTime(this.a, id);
     if (first) {
-      const s = studentAt(id, this.a.minute, this.a.day, this.a.town.walks),
+      const s = studentAt(id, this.a.minute, this.a.day, this.a.town.walks, this.a.town.life),
         area = world[s.place];
       this.a.place = s.place;
       this.a.pos = { ...(area.exits.find((e) => isExit(e, s.pos))?.spawn ?? s.pos) };
@@ -1124,6 +1215,21 @@ export class Campus {
           a.minute < practiceTime(a.plan).end
             ? clock(practiceTime(a.plan).start) + "，训练场看台见。"
             : "天色晚了，下次早点来吧。";
+      }
+      const moment = freeTime(a, id);
+      if (moment?.active && !this.lap && moment.slot.place === a.place) {
+        const visit = openInvite(a);
+        if (visit?.id === id) {
+          const { activity } = visit;
+          const cost = activity.price ? " · " + activity.price + " 金" : "";
+          line = activity.invite;
+          actions.unshift({
+            label: "应邀 · " + activity.title + "（" + visitMinutes + " 分钟" + cost + "）",
+            run: () => this.shareFreeTime(id),
+          });
+        } else if (moment.choice.reply === "joined" && moment.choice.invited === a.player)
+          line = "今天能一起" + moment.activity.title + "，真好。";
+        else if (!date && !today && !activePlan(a)) line = moment.activity.thought + "　" + line;
       }
       this.open({
         title: roster[id]!,

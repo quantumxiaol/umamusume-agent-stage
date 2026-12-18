@@ -1,7 +1,8 @@
+import { pastimes, periods, periodsOfDay, type Choices, type DailyLife, type Period } from "./pastimes";
 import { free, isExit, path, route } from "./navigation";
 import { homeOf, interests, residents } from "./residents";
 import { weekend } from "./calendar";
-import { dist, point, world, type Place, type Point, type Facing } from "./world";
+import { dist, point, world, type EventId, type Place, type Point, type Facing } from "./world";
 
 export const meetStart = 15 * 60;
 export const meetEnd = 18 * 60;
@@ -37,7 +38,7 @@ function walk(start: number, end: number, from: Stop, to: Stop): Leg {
 // Keep a shortlist for the journal's direct practice invitations.
 export const scheduled = ["silence-suzuka", "tokai-teio", "mejiro-mcqueen"];
 export type Stroll = [host: string, guest: string];
-type Slot = Stop & { at: number; leave: number; label: string; fixed?: boolean };
+type Slot = Stop & { at: number; leave: number; label: string; fixed?: boolean; period?: Period };
 type Plan = { slots: Slot[]; legs: (Leg | undefined)[] };
 export type Posture = Stop & { moving: boolean; facing: Facing; label: string };
 const cache = new Map<number, Map<string, Plan>>();
@@ -168,7 +169,7 @@ function visits(base: Map<string, Plan>, pairs: Stroll[]) {
   }
   return changed;
 }
-function planFor(id: string, day: number, pairs?: Stroll[]) {
+function basePlan(id: string, day: number, pairs?: Stroll[]) {
   const pattern = (day % 3) + (weekend(day) ? 3 : 0);
   if (!cache.has(pattern)) cache.set(pattern, makePlans(day));
   const base = cache.get(pattern)!;
@@ -179,11 +180,124 @@ function planFor(id: string, day: number, pairs?: Stroll[]) {
   }
   return base.get(id)!;
 }
-export function agenda(id: string, day: number, pairs?: Stroll[]) {
-  return planFor(id, day, pairs).slots;
+
+// A decision changes one free period only. Never mutate the six shared weekday
+// templates or another save's route cache. Rebuild only when a batch changes.
+const revised = new WeakMap<
+  DailyLife,
+  { noon: Choices; evening: Choices; pairs: Stroll[] | undefined; plans: Map<string, Plan> }
+>();
+function dayPlans(day: number, pairs: Stroll[] | undefined, life: DailyLife) {
+  const cached = revised.get(life);
+  if (cached && cached.noon === life.noon && cached.evening === life.evening && cached.pairs === pairs)
+    return cached.plans;
+  const plans = new Map<string, Plan>();
+  for (const id of residents) plans.set(id, basePlan(id, day, pairs));
+  for (const period of periodsOfDay) {
+    const choices = life[period];
+    if (!Object.keys(choices).length) continue;
+    const at = periods[period].arrive;
+    const taken = new Map<Place, Point[]>();
+    function reserve(place: Place, pos: Point) {
+      const used = taken.get(place) ?? [];
+      used.push(pos);
+      taken.set(place, used);
+    }
+    for (const [id, plan] of plans) {
+      if (choices[id]) continue;
+      const stop = plan.slots.find((s) => s.at <= at && s.leave >= at);
+      if (stop) reserve(stop.place, stop.pos);
+    }
+    const placed = new Set<string>();
+    function assign(id: string, near?: Point) {
+      const c = choices[id]!,
+        activity = pastimes[c.kind],
+        place = activity.place;
+      const available = (gap: number) =>
+        spots(place).filter((p) => (taken.get(place) ?? []).every((q) => dist(p, q) >= gap));
+      const open = available(2.6);
+      const pos = (near && open.find((p) => dist(p, near) <= 6)) || open[0] || available(1)[0];
+      if (!pos) throw Error("No space for leisure in " + place);
+      reserve(place, pos);
+      placed.add(id);
+      const slots = plans.get(id)!.slots.slice();
+      const index =
+        period === "evening"
+          ? slots.length - 2
+          : id === "silence-suzuka"
+            ? 2
+            : slots.findIndex((s) => s.at <= at && s.leave >= at);
+      if (period === "noon" && id === "silence-suzuka") {
+        const morning = slots[1]!;
+        slots[1] = { ...morning, leave: 690 };
+        slots.splice(
+          index,
+          0,
+          { ...morning, at, leave: 825 },
+          { ...morning, at: 860, label: "回大厅整理笔记" },
+        );
+      }
+      slots[index] = { at, leave: slots[index]!.leave, place, pos, label: activity.title, period };
+      plans.set(id, { slots, legs: [] });
+      if (c.peer && !placed.has(c.peer) && choices[c.peer]?.peer === id) assign(c.peer, pos);
+    }
+    // Seat pairs first, while adjacent places are still available.
+    for (const id of residents) if (choices[id]?.peer && !placed.has(id)) assign(id);
+    for (const id of residents) if (choices[id] && !placed.has(id)) assign(id);
+  }
+  revised.set(life, { noon: life.noon, evening: life.evening, pairs, plans });
+  return plans;
 }
-export function studentAt(id: string, minute: number, day = 1, pairs?: Stroll[]): Posture {
-  const { slots, legs } = planFor(id, day, pairs);
+
+const landmarks: Partial<Record<Place, EventId>> = {
+  library: "research",
+  clubroom: "review",
+  bakery_shop: "bread",
+  infirmary: "care",
+  shrine: "prayer",
+  shopping_street: "flowers",
+  riverbank: "rest",
+  goddess_plaza: "rest",
+  cafeteria: "rest",
+  park: "picnic",
+};
+const openSpots = new Map<Place, Point[]>();
+function spots(place: Place) {
+  const cached = openSpots.get(place);
+  if (cached) return cached;
+  const zone = world[place],
+    center = zone.start;
+  const options: Point[] = [];
+  for (let dy = -16; dy <= 16; dy += 4)
+    for (let dx = -18; dx <= 18; dx += 3) {
+      const p = point(center.x + dx, center.y + dy);
+      if (
+        dist(p, center) < 2 ||
+        !free(zone, p.x, p.y) ||
+        zone.exits.some((e) => isExit(e, p)) ||
+        !path(zone, center, p)
+      )
+        continue;
+      options.push(p);
+    }
+  const targets = zone.sites.filter((s) => s.event === landmarks[place]);
+  const score = (p: Point) =>
+    (targets.length
+      ? Math.min(...targets.map((s) => dist(s, p))) + dist(center, p) * 0.22
+      : dist(center, p)) +
+    (zone.props.some((o) => o.y > p.y && o.y - p.y <= 4 && Math.abs(o.x - p.x) < o.width / 2 + 1) ? 9 : 0);
+  options.sort((a, b) => score(a) - score(b));
+  openSpots.set(place, options);
+  return options;
+}
+function planFor(id: string, day: number, pairs?: Stroll[], life?: DailyLife) {
+  return life?.day === day ? dayPlans(day, pairs, life).get(id)! : basePlan(id, day, pairs);
+}
+export function agenda(id: string, day: number, pairs?: Stroll[], life?: DailyLife) {
+  return planFor(id, day, pairs, life).slots;
+}
+export function studentAt(id: string, minute: number, day = 1, pairs?: Stroll[], life?: DailyLife): Posture {
+  const { slots, legs } = planFor(id, day, pairs, life);
   const index = slots.findIndex((s) => minute <= s.leave);
   const to = slots[index] ?? slots.at(-1)!;
   if (minute >= to.at || index < 1)

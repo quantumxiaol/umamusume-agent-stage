@@ -1,3 +1,4 @@
+import { adjust } from "./pastimes";
 import { readCompany, type Companion } from "./company";
 import { readTeam, type Team } from "./coaching";
 import { newWeek, validWeek, type Week } from "./calendar";
@@ -298,6 +299,8 @@ export function eat(a: Progress, item: Item) {
   const before = a.stamina;
   a.bag[item]--;
   a.stamina = Math.min(100, a.stamina + items[item].energy);
+  const needs = a.town.life.needs[a.player];
+  if (needs) adjust(needs, Math.ceil(items[item].energy / 3), items[item].energy, 2);
   return "体力 +" + (a.stamina - before);
 }
 export function garden(a: Progress, p: Point) {

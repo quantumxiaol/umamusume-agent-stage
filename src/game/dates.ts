@@ -1,3 +1,5 @@
+import { attend } from "./pastimes";
+import { interruptFreeTime } from "./autonomy";
 import { advanceCommunity, rememberMoment } from "./community";
 import { meetingNow, slotFor, type Activity, type Booking } from "./invitations";
 import { roster, studentSlot, type Progress } from "./life";
@@ -83,9 +85,12 @@ export function finishDate(a: Progress, b: Booking) {
     else a.fitness += 2;
   }
   if (b.kind === "interview") a.team.lead ??= b.id;
+  interruptFreeTime(a, b.id, a.minute, a.minute + minutes);
   a.minute += minutes;
   // Account for time spent together before releasing both schedules.
   advanceCommunity(a);
+  attend(a.town.life, a.player, b.kind);
+  attend(a.town.life, b.id, b.kind);
   a.done.push("date:" + b.kind);
   a.hearts[b.id] = Math.min(100, (a.hearts[b.id] ?? 0) + 6);
   guest.hearts[a.player] = Math.min(100, (guest.hearts[a.player] ?? 0) + 6);

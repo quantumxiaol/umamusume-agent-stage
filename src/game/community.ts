@@ -1,3 +1,15 @@
+import { decideFreeTime, finishFreeTime, interruptFreeTime, updateNeeds, lifeContext } from "./autonomy";
+import {
+  makeLife,
+  readLife,
+  periods,
+  periodsOfDay,
+  adjust,
+  isPastime,
+  pastimes,
+  type DailyLife,
+  type Pastime,
+} from "./pastimes";
 import type { Progress } from "./life";
 import { isRoom, roommateOf } from "./dorms";
 import { homeOf, interests, residents } from "./residents";
@@ -65,6 +77,7 @@ export const moments = {
   prayer: "在神社祈愿",
   lot: "抽了一张签",
   routine: "完成个人练习",
+  leisure: "自由活动",
   tokyo: "完成东京草地挑战",
   lesson: "上了战术课",
   pin: "留下对话摘录",
@@ -79,12 +92,32 @@ export type Entry = {
   other?: string;
   variant?: number;
   note?: string;
+  pastime?: Pastime;
 };
 type Tie = { count: number; last: number; affinity: number; kind: Moment };
 type Book = { ties: Record<string, Tie>; events: Entry[]; practiceDays: number };
-export type Meeting = { day: number; minute: number; place: Place; pair: [string, string]; variant: number };
-export type Town = { walks: Stroll[]; through: number; books: Record<string, Book>; news: Meeting[] };
-export const emptyTown = (): Town => ({ walks: [], through: -1, books: {}, news: [] });
+export type Meeting = {
+  day: number;
+  minute: number;
+  place: Place;
+  pair: [string, string];
+  variant: number;
+  pastime?: Pastime;
+};
+export type Town = {
+  life: DailyLife;
+  walks: Stroll[];
+  through: number;
+  books: Record<string, Book>;
+  news: Meeting[];
+};
+export const emptyTown = (day = 1): Town => ({
+  life: makeLife(day),
+  walks: [],
+  through: -1,
+  books: {},
+  news: [],
+});
 const known = (id: unknown) => typeof id === "string" && Object.hasOwn(people, id);
 function validTime(e: Entry | Meeting) {
   if (!e || typeof e !== "object") return false;
@@ -108,7 +141,7 @@ function validBook(b: Book) {
   if (!Number.isSafeInteger(b.practiceDays) || b.practiceDays < 0) return false;
   if (
     !Array.isArray(b.events) ||
-    b.events.length > 64 ||
+    b.events.length > 70 ||
     !b.events.every(
       (e) =>
         e &&
@@ -116,6 +149,7 @@ function validBook(b: Book) {
         Object.hasOwn(moments, e.kind) &&
         (e.other === undefined || known(e.other)) &&
         (e.variant === undefined || variantOK(e.variant)) &&
+        (e.pastime === undefined || isPastime(e.pastime)) &&
         (e.note === undefined || (typeof e.note === "string" && e.note.length <= 260)),
     )
   )
@@ -129,8 +163,9 @@ function validBook(b: Book) {
   );
 }
 export function readTown(raw: Town | undefined, day: number) {
-  const town = emptyTown();
+  const town = emptyTown(day);
   if (!raw || typeof raw !== "object") return town;
+  town.life = readLife(raw.life, day);
   if (Number.isSafeInteger(raw.through) && raw.through < (day + 1) * 1440) town.through = raw.through;
   if (Array.isArray(raw.news))
     town.news = raw.news
@@ -142,6 +177,7 @@ export function readTown(raw: Town | undefined, day: number) {
           Array.isArray(e.pair) &&
           e.pair.length === 2 &&
           e.pair.every(known) &&
+          (e.pastime === undefined || isPastime(e.pastime)) &&
           variantOK(e.variant),
       );
   if (
@@ -159,12 +195,17 @@ export function readTown(raw: Town | undefined, day: number) {
   return town;
 }
 
-export function lines(e: Pick<Meeting, "place" | "variant">) {
+export function lines(e: Pick<Meeting, "place" | "variant" | "pastime">) {
+  if (e.pastime) {
+    const activity = pastimes[e.pastime];
+    return ["相约" + activity.title, ...activity.exchange] as const;
+  }
   if (isRoom(e.place)) return bedtime[e.variant] ?? bedtime[0];
   if (e.variant === common.length + 1) return stroll;
   return common[e.variant] ?? scenes[e.place] ?? common[0];
 }
 export function describe(e: Entry) {
+  if (e.kind === "leisure" && e.pastime) return "自由活动 · " + pastimes[e.pastime].title;
   if (e.kind === "routine") return "自主练习 · " + (projects[e.place] ?? names[e.place]);
   if (e.kind === "pin") return e.note ?? "";
   if (e.kind === "activity") return "和" + people[e.other!] + " · " + (e.note ?? "一起活动");
@@ -173,16 +214,24 @@ export function describe(e: Entry) {
       (e.other === "trainer" ? "接受训练员指导" : "指导" + people[e.other!]) + " · " + (e.note ?? "训练完成")
     );
   const who = e.other ? "和" + people[e.other] : "";
-  return (
-    who + (e.kind === "social" ? lines({ place: e.place, variant: e.variant ?? 0 })[0] : moments[e.kind])
-  );
+  return who + (e.kind === "social" ? lines({ ...e, variant: e.variant ?? 0 })[0] : moments[e.kind]);
 }
-const retention = { pin: 8, social: 20, routine: 4, personal: 32 };
+const retention = { pin: 8, social: 20, routine: 4, personal: 32, leisure: 6 };
 const category = (kind: Moment) =>
-  kind === "pin" || kind === "social" || kind === "routine" ? kind : "personal";
+  kind === "pin" || kind === "social" || kind === "routine" || kind === "leisure" ? kind : "personal";
 function write(a: Progress, id: string, e: Entry) {
   const b = (a.town.books[id] ??= { ties: {}, events: [], practiceDays: 0 });
   if (e.kind === "routine") b.practiceDays++;
+  const needs = a.town.life.needs[id];
+  if (needs) {
+    if (e.kind === "social") adjust(needs, 0, 0, 3);
+    if (e.kind === "gift") adjust(needs, 0, 0, 12);
+    if (e.kind === "coaching" || e.kind === "practice" || e.kind === "swim" || e.kind === "strength")
+      adjust(needs, -15, -8, 5);
+    if (e.kind === "picnic" || e.kind === "meal") adjust(needs, 10, 40, 6);
+    if (e.kind === "care") adjust(needs, ...pastimes.rest.effect);
+    if (e.kind === "missed") adjust(needs, 0, 0, -7);
+  }
   if (e.other && e.kind !== "pin") {
     const t = (b.ties[e.other] ??= { count: 0, last: 0, affinity: 0, kind: e.kind });
     t.count++;
@@ -335,6 +384,7 @@ export function personalHistory(a: Progress, id: string) {
     "，累计练习" +
     (b?.practiceDays ?? 0) +
     "天。" +
+    lifeContext(a, id) +
     (recent ? "春" + recent.day + "日在" + names[recent.place] + describe(recent) + "。" : "")
   );
 }
@@ -342,18 +392,57 @@ export function personalHistory(a: Progress, id: string) {
 // Discrete meetings avoid pairwise checks every frame. Fast forward, sleep and normal time
 // all consume the same boundary once, including when neither student is on screen.
 export const gatherings = [480, 610, 755, 940, 1030, 1180, 1340];
-export function advanceCommunity(a: Progress, until = a.minute, watching = false) {
-  for (const minute of gatherings) {
+const milestones = [
+  ...gatherings,
+  ...periodsOfDay.flatMap((k) => [periods[k].decide, periods[k].finish]),
+].sort((a, b) => a - b);
+export function advanceCommunity(
+  a: Progress,
+  until = a.minute,
+  watching = false,
+  active?: { training?: string; visiting?: string },
+) {
+  if (a.town.life.day !== a.day) a.town.life = makeLife(a.day, a.town.life);
+  for (const minute of milestones) {
     if (minute > until) break;
     const stamp = a.day * 1440 + minute;
     if (stamp <= a.town.through) continue;
     a.town.through = stamp;
     const seen = new Set<string>();
     const busy = busyStudents(a, minute);
+    if (!watching) busy.add(a.player);
+    if (active?.training) busy.add(active.training);
+    const deciding = periodsOfDay.find((k) => periods[k].decide === minute);
+    if (deciding) {
+      decideFreeTime(a, deciding, watching, busy);
+      continue;
+    }
+    const ending = periodsOfDay.find((k) => periods[k].finish === minute);
+    if (ending) {
+      for (const id of residents) {
+        const c = finishFreeTime(a, ending, id, busy);
+        if (c)
+          write(a, id, {
+            day: a.day,
+            minute,
+            place: pastimes[c.kind].place,
+            kind: "leisure",
+            pastime: c.kind,
+          });
+      }
+      continue;
+    }
+    const meeting = periodsOfDay.find((k) => periods[k].meet === minute);
+    const choices = meeting ? a.town.life[meeting] : undefined;
+    if (meeting) {
+      for (const id of busy) interruptFreeTime(a, id, minute, minute + 1);
+      if (active?.visiting) busy.add(active.visiting);
+    }
     const free = residents
-      .filter((id) => (watching || a.player !== id) && !busy.has(id))
-      .map((id, i) => ({ id, i, ...studentAt(id, minute, a.day, a.town.walks) }))
+      .filter((id) => !busy.has(id))
+      .map((id, i) => ({ id, i, ...studentAt(id, minute, a.day, a.town.walks, a.town.life) }))
       .filter((s) => !s.moving && (minute !== 1340 || isRoom(s.place)));
+    for (const s of free) updateNeeds(a, s.id, minute);
     if (minute === 1030) {
       for (const s of free) write(a, s.id, { kind: "routine", day: a.day, place: s.place, minute });
     }
@@ -361,6 +450,13 @@ export function advanceCommunity(a: Progress, until = a.minute, watching = false
     for (const x of free)
       for (const y of free) {
         if (x.i >= y.i || x.place !== y.place || dist(x.pos, y.pos) > 8) continue;
+        const leisure =
+          choices?.[x.id]?.peer === y.id &&
+          choices[x.id]!.result !== "missed" &&
+          choices[y.id]?.result !== "missed"
+            ? choices[x.id]!.kind
+            : undefined;
+        if (choices?.[x.id]?.kind === "rest" || choices?.[y.id]?.kind === "rest") continue;
         const together = a.town.walks.some((pair) => pair.includes(x.id) && pair.includes(y.id));
         if (together && minute !== 1180) continue;
         const tie = a.town.books[x.id]?.ties[y.id];
@@ -369,9 +465,9 @@ export function advanceCommunity(a: Progress, until = a.minute, watching = false
           ((x.i * 17 + y.i * 31 + a.day * (x.i + 5) * 7 + minute) % 23) +
           Math.min(7, tie?.affinity ?? 0) -
           dist(x.pos, y.pos);
-        pairs.push({ x, y, score: together ? 1000 : score, together });
+        pairs.push({ x, y, score: together || leisure ? 1000 : score, together, leisure });
       }
-    for (const { x, y, together } of pairs.sort((a, b) => b.score - a.score)) {
+    for (const { x, y, together, leisure } of pairs.sort((a, b) => b.score - a.score)) {
       if (seen.has(x.id) || seen.has(y.id)) continue;
       seen.add(x.id);
       seen.add(y.id);
@@ -382,7 +478,7 @@ export function advanceCommunity(a: Progress, until = a.minute, watching = false
           : scenes[x.place] && (a.day + minute + x.i) % 3 !== 0
             ? common.length
             : (a.day + x.i + y.i + minute) % common.length;
-      const entry = { day: a.day, minute, place: x.place, variant };
+      const entry = { day: a.day, minute, place: x.place, variant, ...(leisure ? { pastime: leisure } : {}) };
       write(a, x.id, { ...entry, kind: "social", other: y.id });
       write(a, y.id, { ...entry, kind: "social", other: x.id });
       a.town.news.push({ ...entry, pair: [x.id, y.id] });

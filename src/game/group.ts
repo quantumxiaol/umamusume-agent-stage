@@ -1,4 +1,5 @@
 import { freeUntil } from "./company";
+import { attend } from "./pastimes";
 import { advanceCommunity, rememberMoment } from "./community";
 import { scenes } from "./dates";
 import { activities } from "./invitations";
@@ -65,6 +66,7 @@ export function groupActivity(a: Progress, kind: GroupActivity) {
   a.done.push("group:" + kind);
   const ids = a.companions.map((m) => m.id);
   for (const id of [a.player, ...ids]) {
+    attend(a.town.life, id, kind);
     const p = id === a.player ? a : studentSlot(a, id);
     const energy = scene.energy ?? 0;
     if (energy < 0 && id === "trainer") p.knowledge++;

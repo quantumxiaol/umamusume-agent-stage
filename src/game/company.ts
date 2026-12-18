@@ -42,7 +42,7 @@ export function freeUntil(a: Progress, id: string) {
       reserve(start, end);
     }
   }
-  const slots = agenda(id, a.day, a.town.walks);
+  const slots = agenda(id, a.day, a.town.walks, a.town.life);
   const stroll = a.town.walks.some((pair) => pair.includes(id)) ? slots.at(-2) : undefined;
   for (const s of slots) {
     if (s.fixed || s === stroll) reserve(s.at, s.leave + 1);

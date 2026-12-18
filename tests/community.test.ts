@@ -155,8 +155,10 @@ it("samples only available neighbours and saves both sides exactly once across t
     expect(pairs.has(x + y)).toBe(false);
     pairs.add(x + y);
     if (e.minute >= 900 && e.minute < 1080) expect(e.pair).not.toContain(suzuka);
-    const a = studentAt(x, e.minute, e.day),
-      b = studentAt(y, e.minute, e.day);
+    // Compare against the saved destinations, including choices made at lunch and after practice.
+    const { walks, life } = one.a.town;
+    const a = studentAt(x, e.minute, e.day, walks, life),
+      b = studentAt(y, e.minute, e.day, walks, life);
     expect(a.place).toBe(e.place);
     expect(b.place).toBe(e.place);
     expect(dist(a.pos, b.pos)).toBeLessThanOrEqual(8);
