@@ -1,8 +1,41 @@
 .window.motions {
   width: min(100%, 572px);
 }
+.gallery-tools,
+.gallery-student,
+.gallery-looks {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+.gallery-tools {
+  gap: 14px;
+  font-size: 15px;
+}
+.gallery-student {
+  flex: 1;
+  min-width: 0;
+}
+.motions .gallery-tools button {
+  padding: 7px 10px;
+  white-space: nowrap;
+}
+.motions .gallery-student button {
+  padding: 0;
+  width: 34px;
+  font: 900 24px/1 system-ui;
+}
+.motions .gallery-looks .primary:hover {
+  background-color: #789f45;
+  color: white;
+}
+.motions .gallery-looks button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
 .motions select {
-  max-width: 68%;
+  flex: 1;
+  min-width: 0;
   padding: 6px;
   font: inherit;
   color: var(--ink);
@@ -45,15 +78,27 @@
     transform: translateY(-100%);
   }
 }
-@media (max-width: 490px) {
-  .poses {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .motions .switch {
+@media (max-width: 565px) {
+  .gallery-tools {
     flex-wrap: wrap;
-  }
-  .motions select {
+    justify-content: space-between;
+    gap: 10px;
     font-size: 14px;
+  }
+  .gallery-student {
+    flex-basis: 100%;
+  }
+  .gallery-looks {
+    flex: 1;
+  }
+  .gallery-looks button {
+    flex: 1;
+  }
+  .poses {
+    gap: 5px;
+  }
+  .poses figure {
+    font-size: clamp(10px, 3.1vw, 13px);
   }
 }
 @media (prefers-reduced-motion: reduce) {

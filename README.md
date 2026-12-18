@@ -2,7 +2,7 @@
 
 一款可以在浏览器里自由漫步的单人像素校园 RPG。新学期从三女神广场开始，默认扮演训练员。按 **C** 可以换成任意一位学生，按 **V** 可以跟着她从早晨起床走到晚上回寮。
 
-**V2.3 · 会读书、吃饭和入睡的同学**　按 **C → 动作预览**，可以看无声铃鹿、特别周和东海帝皇的制服与决胜服动画。按 **V** 跟随东海帝皇，上午能看到她在教室读书。想看室友入睡，可以跟随无声铃鹿，把时间快进到 **22:45**，去栗东寮 101 室看看。
+**V2.3 · 全员动作**　按 [**C → 动作预览**](docs/motions.png)，可以看 29 位学生穿制服和决胜服时的 13 种动作。用名字两侧的箭头换人，点服装按钮对比同一个动作。按 **V** 跟随东海帝皇，上午能看到她在教室读书。想看室友入睡，可以跟随无声铃鹿，把时间快进到 **22:45**，去栗东寮 101 室看看。
 
 **马娘自主生活**　每天 11:00 和 18:00，同学们会根据精力、饱腹、心情和朋友关系安排空闲时间。有人去食堂，有人想去河堤吹风，还可能主动约你见面。点击右上角的时钟快进到 11:00，按 **V → 自由时光** 就能看到今天的选择。
 
@@ -105,7 +105,7 @@ pnpm dev
 - [场边指导](src/game/coaching.ts)管理学员成绩和训练档案。[邀约解析](src/game/planner.ts)和[赴约结算](src/game/dates.ts)处理日程变更。[同行](src/game/company.ts)与[队伍活动](src/game/group.ts)管理跨区跟随和共同回忆。
 - [作息](src/game/schedule.ts)、[邀约](src/game/invitations.ts)、[合练](src/game/friendship.ts)、[校历](src/game/calendar.ts)和[出游](src/game/outings.ts)管理跨区域、跨日与跨周活动。
 - [地面](src/art/ground.ts)、[场景物件](src/art/scenery.ts)、[镜头与绘制](src/art/view.ts)、[全景导览](src/art/guide.ts) 共同构成地图。场景美术及原始提示词见 [制作记录](docs/scenery.md)。
-- [ChibiWeaver 2.1](tools/chibi_weaver/README.md) 提供[制作技能](tools/chibi_weaver/skills/chibi-sprite/SKILL.md)、30 份身份档案、动图预览和安装工具。基础包放在 [content/characters](content/characters)，[扩展动作](src/art/motions)按需加载。
+- [ChibiWeaver 2.1](tools/chibi_weaver/README.md) 提供[制作技能](tools/chibi_weaver/skills/chibi-sprite/SKILL.md)、30 份身份档案、动图预览和安装工具。基础包放在 [content/characters](content/characters)，[扩展动作](src/art/motions)按需加载。游戏启动时读取动作清单，角色接近镜头并触发动作，或打开相应预览时，才请求动作图。
 
 ## 声明
 
