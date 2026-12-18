@@ -1,0 +1,106 @@
+slug: tokai-teio
+name: 东海帝皇
+outfits:
+  uniform:
+    outfit:
+      outfit_id: academy_uniform_v1
+      top: white_lavender_sailor_top_with_large_navy_bow_and_gold_ring
+      bottom: white_lavender_pleated_skirt_with_ruffled_hem
+      tights: white_thigh_high_socks
+      shoes: brown_mary_jane_loafers
+      palette:
+        white: '#F5F2F2'
+        lavender: '#7862B5'
+        navy: '#382C5B'
+        brown: '#604741'
+        gold: '#D7A72E'
+      silhouette_notes:
+      - high swinging ponytail
+      - broad pleated skirt
+      signature_details:
+      - large navy bow
+      - gold center ring
+    signature_features:
+    - high ponytail
+    - broad white forelock
+    - sky blue eyes
+    - right pink blue bow
+    - upturned chestnut tail
+    identity_invariants:
+    - bow stays anatomical character_right
+    - white forelock remains broad
+    - true tail is separate from high ponytail
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/tokai-teio-uniform/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+  race-outfit:
+    outfit:
+      outfit_id: tokai_teio_race_outfit_v1
+      top: royal_blue_white_military_racing_jacket_with_gold_buttons_white_gloves_pink_cravat_and_magenta_cape
+      bottom: short_white_blue_pleated_skirt_with_sharp_zigzag_panels
+      tights: bare_legs
+      shoes: white_knee_high_boots_with_dark_purple_side_bows
+      palette:
+        royal_blue: '#2457B0'
+        white: '#F0F1EE'
+        gold: '#D2A33D'
+        pink: '#DC78B5'
+        magenta: '#94305F'
+        purple: '#4C365E'
+      silhouette_notes:
+      - fitted military jacket
+      - sweeping magenta cape
+      - sharp pleated skirt
+      signature_details:
+      - pink cravat
+      - gold double buttons
+      - blue gold zigzag chest motif
+    signature_features:
+    - white forelock
+    - high ponytail
+    - sky blue eyes
+    - blue military suit
+    - magenta cape
+    - chestnut tail
+    identity_invariants:
+    - bow stays character_right
+    - true tail separate from cape and ponytail
+    - boot side bows remain symmetric
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/tokai-teio-race-outfit/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+identity:
+  body: chibi_f_01
+  skin:
+    palette: fair_warm
+    color: '#F2C5B3'
+  ears:
+    shape: tall_dark_chestnut_horse_ears
+    palette: chestnut
+    outer_color: '#53323B'
+    inner_color: '#865364'
+    accessory:
+      type: layered_pink_blue_bow_with_gold_triangle
+      side: character_right
+      color: '#D955A4'
+  hair:
+    style: chestnut_high_ponytail_with_long_curling_end_short_side_locks_and_swept_bangs
+    palette: chestnut
+    base: '#7E3F3D'
+    highlight: '#B76457'
+    front_streak: broad_white_swept_forelock
+  eyes:
+    style: energetic_round
+    palette: sky_blue
+    iris: '#35BCEB'
+  tail:
+    style: long_chestnut_tail_with_upturned_tapered_tip
+    palette: chestnut
+    color: '#70404A'
+    tip_color: '#A66570'

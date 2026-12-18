@@ -1,0 +1,107 @@
+slug: nice-nature
+name: 优秀素质
+outfits:
+  uniform:
+    outfit:
+      outfit_id: academy_uniform_v1
+      top: white_lavender_sailor_top_with_large_navy_bow_and_gold_ring
+      bottom: white_lavender_pleated_skirt_with_ruffled_hem
+      tights: white_thigh_high_socks
+      shoes: brown_mary_jane_loafers
+      palette:
+        white: '#F5F2F2'
+        lavender: '#7560B2'
+        navy: '#352A59'
+        brown: '#64463F'
+        gold: '#D6AA30'
+      silhouette_notes:
+      - puffed sleeves
+      - broad pleated skirt
+      signature_details:
+      - large navy bow
+      - gold center ring
+    signature_features:
+    - wavy auburn twin side tails
+    - dark center forelock
+    - taupe eyes
+    - leafy ear inlays
+    - character_left green ribbon
+    - cream tipped tail
+    identity_invariants:
+    - green ribbon stays anatomical character_left
+    - leaf motifs remain inside both ears
+    - pale tail tip remains distinct
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/nice-nature-uniform/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+  race-outfit:
+    outfit:
+      outfit_id: nice_nature_race_outfit_v1
+      top: fitted_charcoal_double_breasted_dress_bodice_with_beige_long_sleeves_and_green_red_cuffs
+      bottom: short_flared_charcoal_skirt_with_layered_deep_red_ruffle
+      tights: bare_legs_with_red_black_character_left_thigh_garter
+      shoes: tall_brown_laceup_boots_with_red_socks
+      palette:
+        charcoal: '#302D2F'
+        beige: '#D7C8B7'
+        deep_red: '#9E2433'
+        green: '#167545'
+        brown: '#795B46'
+        gold: '#C5963A'
+      silhouette_notes:
+      - fitted double_breasted bodice
+      - flared red ruffle hem
+      - tall laceup boots
+      signature_details:
+      - green_red_striped_neck_bow
+      - gold buttons
+      - asymmetric thigh garter
+    signature_features:
+    - auburn side tails
+    - green leafy ears
+    - green red bow
+    - charcoal red dress
+    - tall brown boots
+    - cream tipped tail
+    identity_invariants:
+    - green ribbon stays character_left
+    - thigh garter stays anatomical character_left
+    - cream tail tip remains visible
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/nice-nature-race-outfit/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+identity:
+  body: chibi_f_01
+  skin:
+    palette: fair_warm
+    color: '#F1C4B3'
+  ears:
+    shape: tall_red_brown_horse_ears_with_green_leaf_inlays
+    palette: red_brown_green
+    outer_color: '#87352F'
+    inner_color: '#C94E55'
+    accessory:
+      type: green_ribbon
+      side: character_left
+      color: '#147A45'
+  hair:
+    style: shoulder_length_wavy_auburn_hair_with_low_twin_side_tails_and_dark_center_forelock
+    palette: auburn
+    base: '#8E382E'
+    highlight: '#C3614C'
+    front_streak: dark_auburn_center_lock
+  eyes:
+    style: soft_drooping
+    palette: taupe
+    iris: '#8B7867'
+  tail:
+    style: long_full_auburn_tail_with_pale_cream_tip
+    palette: auburn_cream
+    color: '#80352F'
+    tip_color: '#E7C9B5'

@@ -1,0 +1,108 @@
+slug: vivlos
+name: 强击
+outfits:
+  uniform:
+    outfit:
+      outfit_id: academy_uniform_v1
+      top: white_lavender_sailor_top_with_large_navy_bow_and_gold_ring
+      bottom: white_lavender_pleated_skirt_with_ruffled_hem
+      tights: white_thigh_high_socks
+      shoes: brown_mary_jane_loafers
+      palette:
+        white: '#F5F2F2'
+        lavender: '#7862B5'
+        navy: '#382C5C'
+        brown: '#604742'
+        gold: '#D7A72D'
+      silhouette_notes:
+      - extremely long twin tails
+      - broad pleated skirt
+      signature_details:
+      - large navy bow
+      - gold center ring
+    signature_features:
+    - long twin tails
+    - blue cyan ribbons
+    - small crown
+    - white forelock
+    - violet eyes
+    - full dark tail
+    identity_invariants:
+    - both twin tails remain
+    - ribbon colors remain blue and cyan
+    - true tail is distinct from twin tails
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/vivlos-uniform/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+  race-outfit:
+    outfit:
+      outfit_id: vivlos_race_outfit_v1
+      top: sleeveless_white_navy_sailor_racing_bodice_with_large_navy_bow_gold_harness_and_long_royal_blue_character_right_cape
+      bottom: short_white_pleated_skirt_with_navy_cyan_stripes_black_lace_underlayer_and_tan_belt_harness
+      tights: white_scrunched_leg_warmers_with_blue_cyan_bands
+      shoes: white_gold_platform_shoes
+      palette:
+        white: '#F1F2F1'
+        navy: '#222A63'
+        royal_blue: '#2463BE'
+        cyan: '#63C8D6'
+        gold: '#C9A044'
+        tan: '#8A684E'
+        black: '#272631'
+      silhouette_notes:
+      - long character_right cape
+      - wide short pleated skirt
+      - oversized scrunched leg warmers
+      signature_details:
+      - gold diagonal harness
+      - blue cyan striped hem
+      - long ribboned twin tails
+    signature_features:
+    - violet twin tails
+    - white streak
+    - crown ribbons
+    - navy white travel outfit
+    - right cape
+    - full tail
+    identity_invariants:
+    - cape stays anatomical character_right
+    - true tail remains distinct from twin tails and cape
+    - belt direction remains fixed
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/vivlos-race-outfit/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+identity:
+  body: chibi_f_01
+  skin:
+    palette: fair_cool
+    color: '#EFC4BD'
+  ears:
+    shape: tall_dark_violet_horse_ears
+    palette: dark_violet
+    outer_color: '#352941'
+    inner_color: '#624668'
+    accessory:
+      type: blue_cyan_layered_ribbons_and_small_gold_crown
+      side: both
+      color: '#315EC2'
+  hair:
+    style: extremely_long_dark_violet_twin_tails_with_thin_curling_tips_and_long_side_swept_bangs
+    palette: dark_violet
+    base: '#382B43'
+    highlight: '#5C4665'
+    front_streak: narrow_white_center_streak
+  eyes:
+    style: playful_round
+    palette: violet
+    iris: '#8351CF'
+  tail:
+    style: very_long_full_dark_violet_tail_with_swept_split_tip
+    palette: dark_violet
+    color: '#382A43'
+    tip_color: '#5A4363'

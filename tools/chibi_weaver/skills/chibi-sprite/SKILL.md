@@ -1,97 +1,27 @@
 ---
 name: chibi-sprite
-description: Create identity-consistent Q-version and pixel-art characters from design references, then normalize, validate, animate, pack, or export them for Phaser and Minecraft. Use when Codex needs to inspect character art, author a VisualSpec, generate four-direction chibi anchors or sprite strips, preserve asymmetric ears/accessories/hair/tails/outfits, build 48x64 or 64x64 sprites, make GIF/atlas outputs, or turn pixel art into a Minecraft Java structure.
+description: 制作、换装、修复、预览和验收 Q 版角色与像素行走图。用户提到 ChibiWeaver、四方向角色、sprite sheet、角色辨识度、耳饰左右、缺帧抖动、动作包、Phaser 图集或向 Tracen Stage 加入学生时使用。也支持通用 ActorBundle 和 Minecraft 像素画导出。
 ---
 
 # Chibi Sprite
 
-## Tracen Campus workspace
+在仓库的 `tools/chibi_weaver` 目录运行命令。首次使用执行 `uv sync --locked`。中间产物保存到 `output/<任务>/`。先查 `identities/`、`../../content/characters/` 和 `../../src/art/motions/`。分清需保留的原始图集、用户给的参考图、待编辑的工作副本。
 
-Run the Python commands below from `tools/chibi_weaver` after `uv sync --locked`.
-Use `output/` for work in progress. The game already contains complete, reusable
-character bundles in `../../content/characters`. Check that directory before making art.
-For existing characters preserve the source pixels, anatomical sides and frame names.
-For a new student, register the slug and the Chinese display name in
-`../../src/game/students.json`. Supply `<slug>-uniform` and `<slug>-race-outfit` bundles.
-Each directory contains `actor.json`, `atlas.json` and `atlas.png`. The campus uses
-64×64 frames anchored at (32,61), in a five-column atlas. Supply four stand frames
-and two frames per direction for both walk and idle. Keep `idle/down/000` in cell (0,0)
-for the portrait. Validate both outfits with `uv run pytest`, then run `pnpm check`
-at the workspace root and preview the result with the in-game C menu.
+## 选择任务
 
-Separate visual inference from deterministic production. Use image generation to redraw the
-character; use `uv run chibiweaver` for every measurable property of the deliverable.
+| 模式 | 操作 |
+| --- | --- |
+| new-character | 读[身份档案](references/visual-spec.md)，建立人物档案。依次完成四向站姿、待机和行走。加入学园时分别做制服与决胜服。 |
+| new-outfit | 用 `look --replacement` 保留身体特征，重建服饰轮廓和遮挡。与原装并排复核。第三套服装可独立导出，游戏目前只有两个学生服装槽。 |
+| new-motion | 用 `motion-spec` 取得动作规格。按[制图流程](references/generation.md)制作完整循环。动作独立交付，保留原基础包。 |
+| repair | 按[验收流程](references/quality-gates.md)定位错误的包、方向及帧。用 `unpack` 解到空目录，仅修问题帧或受影响的整条动作。复查相邻帧和未改动帧。 |
+| audit | 直接运行 `uv run chibiweaver audit-stage`，按需追加 `--slug special-week`。出具报告和动画预览，保留原资源。 |
+| install-stage | 读[安装流程](references/stage.md)。先预检改动清单，确认任务包含落库时才应用，最后复查游戏。 |
 
-## Workflow
+## 制作和交付
 
-1. Inspect every reference image. Classify its role as identity, outfit, pose, or style. Treat
-   `character_left` and `character_right` as anatomical sides, never image sides.
-2. Create or update a VisualSpec. Preserve at least hair silhouette, ears and ear accessories,
-   tail, outfit silhouette, main palette, eye color, and one or two signature details. Read
-   [references/visual-spec.md](references/visual-spec.md) when authoring a spec.
-3. Validate the VisualSpec, MotionSpec, and RenderProfile before generation:
-
-   ```bash
-   uv run chibiweaver validate-spec <visual.yaml> --motion <motion.yaml> --profile <profile.yaml>
-   ```
-
-4. Build a labeled reference canvas if several images must travel together, then create the
-   deterministic prompt:
-
-   ```bash
-   uv run chibiweaver reference-canvas <images...> -o <reference-canvas.png>
-   uv run chibiweaver make-prompt --visual <visual.yaml> --motion <motion.yaml> \
-     --profile <profile.yaml> -o <prompt.txt>
-   ```
-
-5. Read [references/generation.md](references/generation.md), then use the built-in image
-   generation tool with the original references and prompt. Generate the four-direction neutral
-   anchor first. Check the anchor against the supplied references before animating.
-6. Ingest the flat chroma-key source sheet. Explicitly state its grid and direction order:
-
-   ```bash
-   uv run chibiweaver ingest-sheet <sheet.png> --profile <profile.yaml> \
-     --columns 4 --rows 1 --directions down,left,right,up --motion stand -o <frames-dir>
-   ```
-
-7. Inspect the normalized frames at nearest-neighbor integer zoom. Correct design mistakes in the
-   generated source, not in palette or alignment code. Read
-   [references/quality-gates.md](references/quality-gates.md) before accepting an anchor.
-8. After checking the anchor, generate one complete strip per body-changing motion. Derive blink,
-   talk, ear-twitch, tail-sway, and emote overlays from approved frames where practical.
-9. Pack runtime assets only after QA passes:
-
-   ```bash
-   uv run chibiweaver qa <frames-dir> --profile <profile.yaml> -o <qa-report.json>
-   uv run chibiweaver pack <frames-dir> -o <build-dir> --fps 8
-   ```
-
-   For the smallest playable actor contract, export an ActorBundle:
-
-   ```bash
-   uv run chibiweaver bundle <frames-dir> --actor-id <actor-id> -o <actor-dir>
-   ```
-
-   The general exporter can record a fallback for missing animations. Only install complete
-   20-frame bundles in the campus game.
-
-10. For a Minecraft mural/structure, read
-    [references/minecraft.md](references/minecraft.md), then run:
-
-    ```bash
-    uv run chibiweaver minecraft <approved-frame.png> -o <minecraft-dir>
-    ```
-
-## Guardrails
-
-- Keep Q-version proportion and pixel rendering as separate decisions. Never call a shrunken HD
-  illustration finished pixel art.
-- Never generate animation frames independently. Lock an approved anchor and generate a complete
-  strip so proportions and palette share one context.
-- Never mirror an asymmetric character to manufacture the opposite direction.
-- Keep animation in-place with a bottom-center foot anchor. Let the engine move world position.
-- Call the one-frame four-direction neutral anchor `stand`; reserve `idle` for an actual loop.
-- Default to 64x64 for identity-rich characters. Use 48x64 only after confirming signature
-  accessories, eyes, skirt/legwear, and shoes remain legible.
-- Do not start with run, dance, combat, sitting, and sleep. Prove `idle`, `walk`, `blink`, `talk`,
-  `ear_twitch`, and `tail_sway` first.
+1. 逐张查看参考，记录身份、服装、姿势或画风用途。标明推断的背面细节。左右均以角色自身为准，有非对称细节时为两侧分别制图。
+2. 让提示词、切图和验收读取同一份 MotionSpec。每列一个朝向，每行一个时间点。先认可站姿再制作其他动作。运行时负责坐标位移。
+3. 按[制图流程](references/generation.md)处理图像，按[验收流程](references/quality-gates.md)检查最终导出。检查放大与游戏尺寸下的动图、人物特征和道具层次。数值通过后仍需目检。
+4. 说明使用的参考、手工推断、通过与待复核项目、输出路径和是否写入 Stage。未经要求不发布、不提交工作目录内的中间文件。
+5. 学园外的通用导出可用 `pack`、`bundle` 和其他渲染规格，参阅[通用运行时](../../docs/runtime.md)。仅在用户要 Minecraft 资源时读 [Minecraft](references/minecraft.md)。

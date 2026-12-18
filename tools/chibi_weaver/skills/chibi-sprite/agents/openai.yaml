@@ -1,4 +1,4 @@
 interface:
   display_name: "Chibi Sprite"
-  short_description: "Build identity-consistent chibi sprites and game assets"
-  default_prompt: "Use $chibi-sprite to turn my character references into a validated pixel sprite and exportable game assets."
+  short_description: "制作四向像素角色、换装和生活动作，检查动图并接入特雷森学园"
+  default_prompt: "请用 $chibi-sprite 检查我的角色参考和现有图集，按目标动作制作或修复像素帧，并提供预览和验收结果。"

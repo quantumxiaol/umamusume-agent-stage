@@ -1,0 +1,48 @@
+# 接入 Stage
+
+所有命令从 `tools/chibi_weaver` 执行。安装命令默认仅列出变更。审核输出后，在需要写入时追加 `--apply`。目标已存在还需明确 `--replace`。所有候选先留在 `output/`。
+
+## 新学生和基础包替换
+
+为每套分别打包。示例中的 `new-student` 改成目标 slug，服装槽为 `uniform` 和 `race-outfit`。
+
+```sh
+for look in uniform race-outfit; do
+  uv run chibiweaver qa "output/$look/frames" --campus --profile profiles/pixel_64.yaml || break
+  uv run chibiweaver bundle "output/$look/frames" --actor-id "new-student-$look" --outfit-id "$look" -o "output/enroll/$look" || break
+done
+uv run chibiweaver preview output/enroll/uniform output/enroll/race-outfit -o output/enroll.gif
+```
+
+检查两套包的 actor.json、atlas.json 和 atlas.png。actor_id 为包名，可加版本后缀。每套基础图集 320×256，锚点 (32,61)，`idle/down/000` 位于 (0,0)。禁止用缺省站姿替代基础帧。
+
+新学生登记文件 `output/student.yaml` 示例。先核对 `../../src/game/campus-life.json`。选择符合角色设定、已有一名住户的空床位，日程与爱好分别从对应列选择。没有合适房间时先处理房间设计。
+
+```yaml
+slug: new-student
+name: 新同学
+room: ritto_107
+morning: classroom
+training: gym
+evening: library
+pastime: study
+```
+
+```sh
+uv run chibiweaver install-stage output/enroll --student output/student.yaml
+```
+
+应用时同时写入两个角色包、students.json 和 campus-life.json。新增学生也要保留 `identities/<slug>.yaml` 便于复用。给现有学生换基础图时登记内容必须与现有记录一致，预检使用 `--replace`。只换一套时把另一套原样放到工作目录。复核原先的扩展动作是否仍与新衣服匹配。训练员只有 `trainer` 一个基础包，不使用学生登记命令。
+
+## 只增加一个动作
+
+```sh
+uv run chibiweaver motion-spec run -o output/work/run.yaml
+uv run chibiweaver install-motion output/work/run-frames --bundle special-week-uniform --motion run
+```
+
+动作输入可以是含 `run/down/000.png` 等帧的目录或已排好的透明 PNG。运行时按包名和动作加载 `../../src/art/motions/<bundle>/<motion>.png`。扩展动作不写进基础图集。缺失时继续播放原有动作。
+
+## 应用后
+
+运行 `uv run chibiweaver audit-stage` 和 `uv run pytest`。回项目根执行 `pnpm check`。在游戏中按 C 看头像与换装，按 V 跟随角色，确认日程、床位、四向走动、交谈与动作切换。交付清单应标明仍需目检的内容。

@@ -1,0 +1,107 @@
+slug: chrono-genesis
+name: 创世驹
+outfits:
+  uniform:
+    outfit:
+      outfit_id: academy_uniform_v1
+      top: white_lavender_sailor_top_with_large_navy_bow
+      bottom: white_lavender_pleated_skirt_with_ruffled_hem
+      tights: mismatched_pale_lavender_and_white_thigh_high_socks
+      shoes: brown_mary_jane_loafers_with_gold_buckles
+      palette:
+        white: '#F4F2F4'
+        lavender: '#7863B5'
+        navy: '#3B2F5D'
+        brown: '#5C433F'
+        gold: '#D4A637'
+      silhouette_notes:
+      - puffed sleeves
+      - wide pleated skirt
+      signature_details:
+      - large navy chest bow
+    signature_features:
+    - very long charcoal gray hair and blunt bangs
+    - large white forelock on anatomical character_right
+    - gold orbiting clockwork ornament around anatomical character_left ear
+    - white braided side section and red ribbon on character_left
+    - vivid cyan teal eyes
+    - long dark tail with silver tip
+    identity_invariants:
+    - clockwork ornament stays on anatomical character_left
+    - white forelock stays on anatomical character_right
+    - red ribbon and braided section remain visible on character_left rear hair
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/chrono-genesis-uniform/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+  race-outfit:
+    outfit:
+      outfit_id: chrono_genesis_race_outfit_v1
+      top: asymmetric_white_black_bodice_with_red_cravat_gold_clockwork_trim_and_one_white_ruffled_sleeve
+      bottom: short_red_black_skirt_with_long_asymmetric_white_gold_red_and_plum_coattails
+      tights: black_thigh_highs_with_red_cross_straps
+      shoes: white_gold_ankle_boots_with_red_straps
+      palette:
+        white: '#F3F1EE'
+        charcoal: '#29283A'
+        red: '#C83F4D'
+        plum: '#5C174D'
+        gold: '#E2B653'
+        cyan: '#44BFD0'
+      silhouette_notes:
+      - strongly asymmetric sleeves
+      - short front skirt
+      - long layered clockwork coattails
+      signature_details:
+      - purple gem cravat
+      - gold sun and clock emblems
+      - red diagonal panels
+    signature_features:
+    - very long charcoal gray hair and blunt bangs
+    - large white forelock on anatomical character_right
+    - gold orbiting clockwork ornament around anatomical character_left ear
+    - white braided side section and red ribbon on character_left
+    - vivid cyan teal eyes
+    - long dark tail with silver tip
+    - asymmetric red white black gold clockwork outfit
+    identity_invariants:
+    - clockwork ornament stays on anatomical character_left
+    - white forelock stays on anatomical character_right
+    - white ruffled sleeve and dark sleeve do not swap anatomical sides
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/chrono-genesis-race-outfit/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+identity:
+  body: chibi_f_01
+  skin:
+    palette: light_cool
+    color: '#F2C9BF'
+  ears:
+    shape: tall_narrow_gray_horse_ears
+    palette: slate_gray
+    outer_color: '#596071'
+    inner_color: '#8C8BA3'
+    accessory:
+      type: gold_clockwork_orbit_ornament_with_purple_dial
+      side: character_left
+      color: '#D5A63E'
+  hair:
+    style: very_long_straight_charcoal_gray_with_blunt_bangs_and_braided_side_section
+    palette: charcoal_silver
+    base: '#444B5B'
+    highlight: '#858997'
+    front_streak: large_white_character_right_forelock
+  eyes:
+    style: round_clear
+    palette: cyan_teal
+    iris: '#52C9D8'
+  tail:
+    style: long_thick_layered_tail_with_silver_tip
+    palette: charcoal_silver
+    color: '#444B55'
+    tip_color: '#A7A9B3'

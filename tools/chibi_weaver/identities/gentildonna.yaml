@@ -1,0 +1,106 @@
+slug: gentildonna
+name: 贵妇人
+outfits:
+  uniform:
+    outfit:
+      outfit_id: academy_uniform_v1
+      top: white_lavender_sailor_top_with_large_navy_bow_and_gold_ring
+      bottom: white_lavender_pleated_skirt_with_ruffled_hem
+      tights: white_thigh_high_socks
+      shoes: brown_mary_jane_loafers_with_gold_buckles
+      palette:
+        white: '#F5F2F3'
+        lavender: '#7862B4'
+        navy: '#392D5B'
+        brown: '#5D4240'
+        gold: '#D5A62E'
+      silhouette_notes:
+      - puffed sleeves
+      - broad pleated skirt
+      signature_details:
+      - large navy chest bow
+      - gold oval ring
+    signature_features:
+    - long voluminous burgundy brown waves and cheek drill curls
+    - small braid descending behind anatomical character_left ear
+    - wine ruby eyes and subtle fang-like smile
+    - huge red heart rosette with white ruffle gold spike and black ribbons on character_left ear
+    - long thick burgundy tail
+    identity_invariants:
+    - heart rosette remains on anatomical character_left ear
+    - black ribbon fan and gold diamond ornaments remain behind the rosette
+    - hair braid remains distinct from the lower-back tail
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/gentildonna-uniform/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+  race-outfit:
+    outfit:
+      outfit_id: gentildonna_race_outfit_v1
+      top: red_black_gold_offshoulder_corset_with_white_side_panel_and_puffed_black_sleeves
+      bottom: short_black_gold_striped_skirt_with_white_ruffle_and_long_asymmetric_red_black_coattails
+      tights: white_thigh_highs_with_gold_heart_filagree
+      shoes: mismatched_white_and_black_gold_heels_with_red_gems
+      palette:
+        red: '#C83C48'
+        black: '#242125'
+        white: '#F1EBE6'
+        gold: '#D3A64F'
+        rust: '#B96D3F'
+      silhouette_notes:
+      - offshoulder corset
+      - fur-like rust upper-arm cuffs
+      - short front skirt
+      - enormous asymmetric coattails
+      signature_details:
+      - black choker gem
+      - gold corset lattice
+      - large pale flower at waist
+      - mismatched shoes
+    signature_features:
+    - long voluminous burgundy brown waves and cheek drill curls
+    - wine ruby eyes
+    - huge red heart rosette on character_left ear
+    - long thick burgundy tail
+    - red black white gold aristocratic race outfit
+    identity_invariants:
+    - heart rosette remains on anatomical character_left ear
+    - asymmetric red and black coattails do not swap sides
+    - mismatched white and black shoes remain deliberately different
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/gentildonna-race-outfit/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+identity:
+  body: chibi_f_01
+  skin:
+    palette: light_warm
+    color: '#F2C5B8'
+  ears:
+    shape: tall_black_horse_ears
+    palette: black
+    outer_color: '#282327'
+    inner_color: '#756068'
+    accessory:
+      type: red_heart_rosette_with_white_ruffle_gold_spike_and_black_ribbons
+      side: character_left
+      color: '#D83D48'
+  hair:
+    style: long_voluminous_wavy_burgundy_brown_with_drill_curls_and_left_rear_braid
+    palette: burgundy_brown
+    base: '#5E303A'
+    highlight: '#9A5660'
+    front_streak: none
+  eyes:
+    style: narrow_confident
+    palette: wine_ruby
+    iris: '#B6385B'
+  tail:
+    style: long_thick_burgundy_tail_with_layered_pointed_tip
+    palette: burgundy_brown
+    color: '#62313A'
+    tip_color: '#8D4E57'

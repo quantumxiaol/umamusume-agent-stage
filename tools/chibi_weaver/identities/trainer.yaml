@@ -1,0 +1,65 @@
+slug: trainer
+name: 训练员
+outfits:
+  trainer:
+    outfit:
+      outfit_id: trainer_white_black_gold_v1
+      top: long_white_trainer_coat_over_black_zip_shirt
+      bottom: slim_black_trousers
+      tights: none
+      shoes: black_sneakers_with_gold_accents
+      palette:
+        white: '#E9EAEB'
+        black: '#17191D'
+        charcoal: '#34383D'
+        gold: '#D9A62E'
+        yellow: '#F2C342'
+      silhouette_notes:
+      - oversized smooth white hood fully covers the head and face
+      - knee-length white coat with raised dark collar and split coat tails
+      - compact neutral chibi body suitable for player-controlled movement
+      signature_details:
+      - single large yellow uppercase T centered on the front of the hood
+      - yellow trainer armband on character_left upper arm
+      - gold whistle and compact trainer ID on a dark lanyard
+    signature_features:
+    - blank white faceless hood with one yellow uppercase T on the front only
+    - white black and gold knee-length trainer coat
+    - yellow armband on character_left upper arm
+    - black gloves and black gold sneakers
+    - small gold whistle and trainer ID lanyard
+    identity_invariants:
+    - no facial features skin hair eyes mouth or ears are ever visible
+    - the yellow T is upright and centered on the front face plane of the hood
+    - the back of the hood is plain white without a second T
+    - the yellow armband remains on character_left and never swaps sides
+    - the character has no animal ears and no tail
+    - all four directions use the same compact head body ratio and shared foot baseline
+    notes:
+    - The supplied front three-quarter illustration is the identity and outfit reference.
+    - Side and back views are inferred from the front reference.
+    - Handheld clipboard is omitted from the movement-ready stand sprite.
+    - Small armband and ID text may be represented as pixel marks; only the hood letter T must read clearly.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/trainer/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+identity:
+  body: chibi_neutral_trainer_01
+  skin:
+    palette: fully_concealed
+  ears:
+    shape: human_ears_hidden_under_hood
+    palette: white_hood
+    accessory: none
+  hair:
+    style: fully_concealed_by_smooth_white_hood
+    palette: white_gray
+    base: '#E8E9EA'
+    highlight: '#FFFFFF'
+  eyes:
+    style: none_faceless_avatar
+    palette: concealed
+  tail:
+    style: none_human
+    palette: none

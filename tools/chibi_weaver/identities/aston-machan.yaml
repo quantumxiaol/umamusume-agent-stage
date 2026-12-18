@@ -1,0 +1,105 @@
+slug: aston-machan
+name: 真弓快车
+outfits:
+  uniform:
+    outfit:
+      outfit_id: academy_uniform_v1
+      top: white_lavender_sailor_top_with_large_navy_bow_and_gold_ring
+      bottom: white_lavender_pleated_skirt_with_ruffled_hem
+      tights: white_thigh_high_socks
+      shoes: brown_mary_jane_loafers_with_gold_buckles
+      palette:
+        white: '#F4F2F4'
+        lavender: '#7B64B7'
+        navy: '#3D315F'
+        brown: '#60453F'
+        gold: '#D6A82F'
+      silhouette_notes:
+      - puffed short sleeves
+      - wide pleated skirt
+      signature_details:
+      - large navy chest bow
+      - gold oval ring
+    signature_features:
+    - wavy chestnut bob and high character_left side ponytail
+    - lime green eyes
+    - striped round fascinator with tiny gold leaf on character_right
+    - tiny red and cyan ponytail ornaments on character_left
+    - very long curled chestnut tail with dark tip
+    identity_invariants:
+    - side ponytail and tiny colored ornaments remain on anatomical character_left
+    - striped fascinator remains behind the anatomical character_right ear
+    - tail remains longer than the skirt and forms a readable S curve
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/aston-machan-uniform/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+  race-outfit:
+    outfit:
+      outfit_id: aston_machan_race_outfit_v1
+      top: red_tailored_jacket_with_cream_front_panel_dark_teal_bow_and_cuffs
+      bottom: layered_cream_flared_skirt_with_red_stripes_and_large_red_side_ribbons
+      tights: charcoal_thigh_high_stockings
+      shoes: ivory_low_heels_with_dark_teal_bows
+      palette:
+        red: '#C74435'
+        cream: '#F4EBD8'
+        teal: '#173F43'
+        charcoal: '#3A3031'
+        gold: '#D4AA39'
+      silhouette_notes:
+      - fitted long-sleeve jacket
+      - tiered bell skirt
+      - large waist ribbon tails
+      signature_details:
+      - dark teal neck bow
+      - gold chest ornament
+      - red striped skirt tiers
+    signature_features:
+    - wavy chestnut bob and high character_left side ponytail
+    - lime green eyes
+    - striped round fascinator with tiny gold leaf on character_right
+    - tiny red and cyan ponytail ornaments on character_left
+    - very long curled chestnut tail with dark tip
+    - red cream and dark teal tailored race outfit
+    identity_invariants:
+    - side ponytail and tiny colored ornaments remain on anatomical character_left
+    - striped fascinator remains behind the anatomical character_right ear
+    - tail remains longer than the skirt and forms a readable S curve
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/aston-machan-race-outfit/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+identity:
+  body: chibi_f_01
+  skin:
+    palette: light_warm
+    color: '#F3C7B3'
+  ears:
+    shape: upright_tapered_horse_ears
+    palette: chestnut
+    outer_color: '#774233'
+    inner_color: '#C17E70'
+    accessory:
+      type: striped_round_fascinator_with_gold_leaf
+      side: character_right
+      color: '#D9B64E'
+  hair:
+    style: shoulder_length_wavy_bob_with_high_left_side_ponytail
+    palette: chestnut
+    base: '#9A543D'
+    highlight: '#C47B58'
+    front_streak: none
+  eyes:
+    style: round_soft
+    palette: lime_green
+    iris: '#9BC63B'
+  tail:
+    style: very_long_thick_s_curve_tail
+    palette: chestnut_dark
+    color: '#8F513D'
+    tip_color: '#5A3330'

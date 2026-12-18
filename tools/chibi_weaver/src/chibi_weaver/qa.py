@@ -7,11 +7,14 @@ from statistics import mean
 import numpy as np
 
 from chibi_weaver.images import alpha_bbox, dominant_colors, open_rgba
-from chibi_weaver.schemas import RenderProfile
+from chibi_weaver.schemas import Direction, MotionSpec, RenderProfile
 
 
 def inspect_frame(path: str | Path, profile: RenderProfile) -> dict[str, object]:
-    image = open_rgba(path)
+    return inspect_image(open_rgba(path), str(path), profile)
+
+
+def inspect_image(image, path: str, profile: RenderProfile) -> dict:
     rgba = np.asarray(image)
     alpha = rgba[:, :, 3]
     bbox = alpha_bbox(image)
@@ -52,9 +55,15 @@ def inspect_frame(path: str | Path, profile: RenderProfile) -> dict[str, object]
 
 def inspect_frames(paths: Iterable[str | Path], profile: RenderProfile) -> dict[str, object]:
     frames = [inspect_frame(path, profile) for path in paths]
+    return summarize(frames)
+
+
+def summarize(frames: list[dict]) -> dict:
     bottoms = [frame["bottom"] for frame in frames if frame["bottom"] is not None]
     centers = [frame["center_x"] for frame in frames if frame["center_x"] is not None]
     errors: list[str] = []
+    if not frames:
+        errors.append("empty_frame_set")
     if bottoms and max(bottoms) - min(bottoms) > 1:
         errors.append("anchor_bottom_drift_gt_1px")
     if centers and max(centers) - min(centers) > 2:
@@ -72,3 +81,37 @@ def inspect_frames(paths: Iterable[str | Path], profile: RenderProfile) -> dict[
         "errors": errors,
         "frames": frames,
     }
+
+
+CAMPUS = {"stand": 1, "idle": 2, "walk": 2}
+BASE_KEYS = {
+    f"{motion}/{direction.value}/{index:03d}"
+    for motion, count in CAMPUS.items()
+    for direction in Direction
+    for index in range(count)
+}
+
+
+def check_keys(report: dict, actual: set[str], expected: set[str]) -> None:
+    for name, keys in (("missing", expected - actual), ("unexpected", actual - expected)):
+        if keys:
+            report[name] = sorted(keys)
+            report["errors"].append(name + "_frames")
+    report["passed"] = not report["errors"]
+
+
+def inspect_directory(
+    root: Path, profile: RenderProfile, specs: list[MotionSpec], campus: bool
+) -> dict:
+    from .exporters import discover_frames, frame_key
+
+    paths = discover_frames(root)
+    report = inspect_frames(paths, profile)
+    if specs or campus:
+        expected = BASE_KEYS if campus else {key for spec in specs for key in spec.keys}
+        if campus and (profile.frame_width, profile.frame_height) != (64, 64):
+            report["errors"].append("campus_requires_64x64")
+        if campus and any(f["bottom"] != 61 for f in report["frames"]):
+            report["errors"].append("wrong_foot_anchor")
+        check_keys(report, {frame_key(p, root) for p in paths}, expected)
+    return report

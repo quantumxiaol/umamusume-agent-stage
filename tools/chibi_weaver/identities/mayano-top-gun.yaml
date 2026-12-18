@@ -1,0 +1,106 @@
+slug: mayano-top-gun
+name: 摩耶重炮
+outfits:
+  uniform:
+    outfit:
+      outfit_id: academy_uniform_v1
+      top: white_lavender_sailor_top_with_large_navy_bow_and_gold_ring
+      bottom: white_lavender_pleated_skirt_with_ruffled_hem
+      tights: white_thigh_high_socks
+      shoes: brown_mary_jane_loafers
+      palette:
+        white: '#F5F2F3'
+        lavender: '#7862B5'
+        navy: '#392D5B'
+        brown: '#604542'
+        gold: '#D5A62E'
+      silhouette_notes:
+      - puffed sleeves
+      - broad pleated skirt
+      signature_details:
+      - large navy bow
+      - gold ring
+    signature_features:
+    - very long orange and mauve hair
+    - two small high side ponytails
+    - black rear bow
+    - amber eyes
+    - long orange mauve tail
+    identity_invariants:
+    - two side ponytails remain part of hair
+    - true tail emerges from lower back
+    - mauve underlayers remain visible
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/mayano-top-gun-uniform/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+  race-outfit:
+    outfit:
+      outfit_id: mayano_top_gun_race_outfit_v1
+      top: cropped_olive_bomber_jacket_with_patches_over_yellow_green_striped_crop_top
+      bottom: very_short_white_olive_aviator_shorts_with_belt_and_hazard_ribbon_tabs
+      tights: asymmetric_dark_brown_thigh_high_and_striped_knee_sock
+      shoes: dark_aviator_sneakers_with_yellow_trim
+      palette:
+        olive: '#4E5130'
+        yellow: '#E0B52D'
+        white: '#EDE8DB'
+        brown: '#382D2C'
+        teal: '#348D88'
+        orange: '#D76A2E'
+      silhouette_notes:
+      - cropped bomber
+      - exposed midriff
+      - tiny belted shorts
+      - asymmetric legwear
+      signature_details:
+      - aviation patches
+      - dog tags
+      - hazard stripe tabs
+    signature_features:
+    - orange mauve long hair
+    - twin side ponytails
+    - amber eyes
+    - orange mauve tail
+    - olive yellow aviator outfit
+    identity_invariants:
+    - asymmetric socks do not swap anatomical sides
+    - true tail remains separate from long hair
+    - black rear bow remains visible
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/mayano-top-gun-race-outfit/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+identity:
+  body: chibi_f_01
+  skin:
+    palette: light_warm
+    color: '#F5C9B7'
+  ears:
+    shape: upright_orange_horse_ears
+    palette: orange_mauve
+    outer_color: '#D96A2D'
+    inner_color: '#F0A269'
+    accessory:
+      type: large_black_rear_bow
+      side: both
+      color: '#29262B'
+  hair:
+    style: very_long_wavy_orange_hair_with_two_small_side_ponytails
+    palette: orange_mauve
+    base: '#E46D28'
+    highlight: '#FF9B3E'
+    front_streak: mauve_underlayers
+  eyes:
+    style: round_energetic
+    palette: amber_gold
+    iris: '#D99025'
+  tail:
+    style: long_wavy_orange_tail_with_mauve_lower_layer
+    palette: orange_mauve
+    color: '#DC672D'
+    tip_color: '#A95770'

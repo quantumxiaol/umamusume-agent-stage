@@ -1,34 +1,24 @@
-# Quality gates
+# 验收和局部返修
 
-Accept a frame set only when all automatic and visual checks pass.
+## 校验顺序
 
-## Automatic
+```sh
+profile=profiles/pixel_64.yaml
+uv run chibiweaver qa output/work/frames --profile "$profile" --campus -o output/work/base-report.json
+uv run chibiweaver qa output/work/run-frames --profile "$profile" --spec output/work/run.yaml -o output/work/run-report.json
+uv run chibiweaver audit-stage -o output/stage-audit.json
+uv run chibiweaver preview ../../content/characters/special-week-uniform ../../content/characters/special-week-race-outfit -o output/special-week.gif
+```
 
-- exact logical dimensions from RenderProfile;
-- transparent background;
-- only alpha 0 or 255 for pixel profiles;
-- palette does not exceed the profile limit;
-- no nontransparent pixel touches a canvas edge;
-- bottom anchor drift is at most one logical pixel;
-- horizontal center drift is at most two logical pixels;
-- every expected frame exists and is non-empty.
+- 对完整基础帧执行 `--campus`，对单个动作或通用组合使用一次或多次 `--spec`。检查空帧、缺帧、多余帧、越界、抖动和锚点。每帧 64×64、至多 32 个可见色、透明度 0 或 255。可见像素最后一行为 y=60，裁剪下界为 61。重心比较使用外接框中心，动作中横向跨度至多 2 px。
+- 打包后检查 `actor.json` 中全部方向与顺序、实际裁切、5 列 4 行布局、左上角头像。`audit-stage` 还会逐个检查已安装的可选动作。检查报告中的 `errors`、`warnings`、`unexpected` 和 `review_outfits`。
+- `head_palette_distance` 比较两套站姿四个方向的头部配色，超过 0.55 提示复核。帽饰、发带和调色均可能引发提示。跨服装识别、左右方向、脚步相位、动作自然度由人判断。静止重复帧与头高偏移也需目检。
+- 用 `preview` 同步播放多套基础动作。重点看侧面是否被镜像、背面马尾和耳饰是否接对、脚底是否滑动、首尾是否连贯、缩小时是否仍像同一个人。道具要随手移动，坐下要弯膝，入睡要闭眼。
 
-Run `uv run chibiweaver qa <frames> --profile <profile> -o <report>`.
+## 返修
 
-## Visual identity
+```sh
+uv run chibiweaver unpack ../../content/characters/special-week-uniform -o output/repair/frames
+```
 
-- all directions read as one character rather than palette-swapped template bodies;
-- hair length, front locks, ears, ear accessories, tail, and outfit silhouettes persist;
-- character-side asymmetric details do not swap;
-- tail is distinct from hair and connects from the lower back;
-- eye, hair, skin, outfit, legwear, and shoe colors remain recognizable;
-- at least one or two signature details survive at 1x logical size;
-- side/back elements marked as inferred are internally plausible and consistent.
-
-## Animation
-
-- motion is in-place and feet do not skate;
-- volume and height do not pulse between frames;
-- ears, hair, tail, and accessories follow motion without changing design;
-- the last-to-first transition has no visible jump;
-- the engine preview uses nearest-neighbor integer scaling for pixel profiles.
+先保存失败报告。`unpack` 需要结构完整的原图集和空目标目录。损坏图集从原始帧工作副本恢复。仅替换问题方向或动作的对应键，保留未改动帧。错误左右或造型回到参考稿，切错格回到原图和规格，色键残边回到抠图。每次修改后重查整个包并生成预览。

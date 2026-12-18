@@ -1,0 +1,107 @@
+slug: special-week
+name: 特别周
+outfits:
+  uniform:
+    outfit:
+      outfit_id: academy_uniform_v1
+      top: white_lavender_sailor_top_with_large_navy_bow_and_gold_ring
+      bottom: white_lavender_pleated_skirt_with_ruffled_hem
+      tights: mismatched_white_and_pale_lavender_thigh_highs
+      shoes: brown_mary_jane_loafers
+      palette:
+        white: '#F6F2F2'
+        lavender: '#7862B6'
+        navy: '#382C5C'
+        brown: '#614841'
+        gold: '#D6A72D'
+      silhouette_notes:
+      - short puff sleeves
+      - broad pleated skirt
+      signature_details:
+      - large navy bow
+      - gold center ring
+    signature_features:
+    - large white center forelock
+    - purple eyes
+    - right purple ribbon
+    - left pale flower
+    - compact bob
+    - full split tail
+    identity_invariants:
+    - white forelock remains centered and broad
+    - purple ribbon stays anatomical character_right
+    - pale flower stays anatomical character_left
+    - tail has one base
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/special-week-uniform/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+  race-outfit:
+    outfit:
+      outfit_id: special_week_race_outfit_v1
+      top: white_short_puff_sleeve_racing_blouse_with_pink_lavender_shoulder_panels_blue_collar_and_small_blue_bow
+      bottom: white_flared_skirt_with_bold_purple_zigzag_hem_pink_ruffles_and_wide_double_buckled_purple_waist_harness
+      tights: white_thigh_highs_with_purple_side_bows
+      shoes: mismatched_white_and_dark_purple_strap_shoes_with_pink_ankle_cuffs
+      palette:
+        white: '#F1F4F3'
+        purple: '#613E91'
+        pink: '#D95AC1'
+        lavender: '#8B6BB8'
+        blue: '#4D79A8'
+        gold: '#D3A74B'
+      silhouette_notes:
+      - wide double buckle waist harness
+      - energetic flared zigzag skirt
+      - thick ankle cuffs
+      signature_details:
+      - two gold heart shaped buckles
+      - purple zigzag hem
+      - mismatched shoe colors
+    signature_features:
+    - white forelock
+    - violet eyes
+    - asymmetric hair ornaments
+    - purple pink racing dress
+    - split dark tail
+    identity_invariants:
+    - hair ornaments keep anatomical sides
+    - shoe colors stay asymmetric
+    - true tail remains separate from rear waist bow
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/special-week-race-outfit/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+identity:
+  body: chibi_f_01
+  skin:
+    palette: fair_warm
+    color: '#F1C5B5'
+  ears:
+    shape: tall_dark_brown_horse_ears
+    palette: dark_brown
+    outer_color: '#49303E'
+    inner_color: '#7A4B5C'
+    accessory:
+      type: asymmetric_character_right_purple_ribbon_and_character_left_pale_pink_flower
+      side: both
+      color: '#7044B5'
+  hair:
+    style: short_rounded_dark_brown_bob_with_large_white_center_forelock_and_tucked_side_locks
+    palette: dark_brown_white
+    base: '#49303D'
+    highlight: '#72505E'
+    front_streak: large_white_center_forelock
+  eyes:
+    style: energetic_round
+    palette: violet
+    iris: '#A24BC7'
+  tail:
+    style: long_full_dark_brown_tail_with_two_swept_tapered_tips
+    palette: dark_brown
+    color: '#4D3040'
+    tip_color: '#795269'

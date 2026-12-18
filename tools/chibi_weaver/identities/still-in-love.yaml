@@ -1,0 +1,104 @@
+slug: still-in-love
+name: 爱如往昔
+outfits:
+  uniform:
+    outfit:
+      outfit_id: academy_uniform_v1
+      top: white_lavender_sailor_top_with_large_navy_bow_and_gold_ring
+      bottom: white_lavender_pleated_skirt_with_ruffled_hem
+      tights: white_thigh_high_socks
+      shoes: brown_mary_jane_loafers
+      palette:
+        white: '#F6F1F2'
+        lavender: '#7862B5'
+        navy: '#382C5B'
+        brown: '#624840'
+        gold: '#D7A72E'
+      silhouette_notes:
+      - short puff sleeves
+      - broad pleated skirt
+      signature_details:
+      - large navy bow
+      - gold center ring
+    signature_features:
+    - cream center forelock
+    - crimson eyes
+    - scalloped white red headcloth
+    - character_left bow
+    - long looped chestnut tail
+    identity_invariants:
+    - cream forelock stays centered
+    - bow stays anatomical character_left
+    - one true tail forms a broad loop
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/still-in-love-uniform/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+  race-outfit:
+    outfit:
+      outfit_id: still_in_love_race_outfit_v1
+      top: red_off_shoulder_heart_bodice_with_white_flared_sleeves_blue_waist_bow_and_gold_heart_embroidery
+      bottom: layered_red_and_pale_blue_high_low_ball_skirt_with_large_split_red_back_tails_and_white_bows
+      tights: dark_brown_thigh_highs_with_red_crisscross_ribbons
+      shoes: red_cross_strap_heels_with_gold_stars
+      palette:
+        red: '#C52329'
+        pale_blue: '#BEE3EF'
+        white: '#F0ECED'
+        brown: '#52383B'
+        gold: '#D0A248'
+      silhouette_notes:
+      - wide layered heart themed skirt
+      - long split rear tails
+      - off shoulder sleeves
+      signature_details:
+      - gold heart embroidery
+      - pale blue waist bow
+      - red crisscross leg ribbons
+    signature_features:
+    - cream forelock
+    - red eyes
+    - white red headcloth
+    - heart dress
+    - looped chestnut tail
+    identity_invariants:
+    - head bow stays character_left
+    - true tail remains separate from red skirt tails
+    - cream forelock centered
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/still-in-love-race-outfit/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+identity:
+  body: chibi_f_01
+  skin:
+    palette: fair_warm
+    color: '#F2C5B7'
+  ears:
+    shape: tall_chestnut_horse_ears_under_scalloped_headcloth
+    palette: chestnut_blue
+    outer_color: '#9B4F38'
+    inner_color: '#BCE7F2'
+    accessory:
+      type: white_scalloped_headcloth_with_red_trim_and_character_left_red_white_bow
+      side: character_left
+      color: '#F1EFF0'
+  hair:
+    style: long_wavy_chestnut_hair_with_soft_bangs_and_low_side_braid
+    palette: chestnut
+    base: '#A34E36'
+    highlight: '#D47755'
+    front_streak: cream_center_streak
+  eyes:
+    style: soft_sharp
+    palette: crimson
+    iris: '#D92B36'
+  tail:
+    style: very_long_full_chestnut_tail_with_deep_loop_and_curled_tip
+    palette: chestnut
+    color: '#984934'
+    tip_color: '#C96B4C'

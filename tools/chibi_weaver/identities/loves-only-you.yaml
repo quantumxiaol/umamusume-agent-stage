@@ -1,0 +1,107 @@
+slug: loves-only-you
+name: 唯独爱你
+outfits:
+  uniform:
+    outfit:
+      outfit_id: academy_uniform_v1
+      top: white_lavender_sailor_top_with_large_navy_bow_and_gold_ring
+      bottom: white_lavender_pleated_skirt_with_ruffled_hem
+      tights: mismatched_pale_lavender_and_white_thigh_highs
+      shoes: brown_mary_jane_loafers_with_gold_buckles
+      palette:
+        white: '#F5F2F3'
+        lavender: '#7862B5'
+        navy: '#392D5B'
+        brown: '#604542'
+        gold: '#D5A62E'
+      silhouette_notes:
+      - puffed sleeves
+      - broad pleated skirt
+      signature_details:
+      - large navy bow
+      - gold oval ring
+    signature_features:
+    - huge crimson wavy hair with braided top bun
+    - pale pink character_right face lock
+    - gold heart ear jewelry
+    - golden starry eyes and cheek heart mark
+    - long crimson tail
+    identity_invariants:
+    - pale face lock remains anatomical character_right
+    - blue-gem heart ornament remains character_left
+    - true tail stays distinct from long hair
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/loves-only-you-uniform/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+  race-outfit:
+    outfit:
+      outfit_id: loves_only_you_race_outfit_v1
+      top: black_white_burgundy_victorian_corset_with_ruffled_bib_puffed_sleeves_and_gold_lacing
+      bottom: white_short_center_skirt_with_long_black_split_coattails_purple_hip_bows_and_green_ribbons
+      tights: asymmetric_black_and_white_knee_boots_with_ruffled_tops
+      shoes: integrated_mismatched_black_white_gold_boots
+      palette:
+        black: '#242326'
+        white: '#F1F0EC'
+        burgundy: '#81283A'
+        purple: '#5B3CAA'
+        green: '#238044'
+        gold: '#B79B60'
+      silhouette_notes:
+      - tiny black top hat
+      - fitted Victorian corset
+      - huge split black coat tails
+      signature_details:
+      - gold corset loops
+      - purple hip bows
+      - green hanging ribbons
+      - mismatched boots
+    signature_features:
+    - crimson wavy hair and bun
+    - pale right face lock
+    - gold heart ear jewelry
+    - amber eyes and cheek heart
+    - crimson tail
+    - black white burgundy Victorian outfit
+    identity_invariants:
+    - pale lock and heart ear jewelry do not swap sides
+    - true tail stays crimson and separate from black coattails
+    - mismatched black and white boots remain deliberate
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/loves-only-you-race-outfit/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+identity:
+  body: chibi_f_01
+  skin:
+    palette: light_warm
+    color: '#F5CABC'
+  ears:
+    shape: tall_crimson_horse_ears_with_pale_inner
+    palette: crimson_pink
+    outer_color: '#B71943'
+    inner_color: '#F2BFC6'
+    accessory:
+      type: gold_heart_ear_jewels_with_blue_gem
+      side: character_left
+      color: '#CDA54A'
+  hair:
+    style: very_long_voluminous_crimson_waves_with_high_braided_bun_and_sweeping_bang
+    palette: crimson_pink
+    base: '#B71943'
+    highlight: '#E14568'
+    front_streak: large_pale_pink_character_right_face_lock
+  eyes:
+    style: round_starry
+    palette: golden_amber
+    iris: '#D9A624'
+  tail:
+    style: long_thick_crimson_tail_with_layered_wave_tip
+    palette: crimson_pink
+    color: '#A8143D'
+    tip_color: '#D63B61'

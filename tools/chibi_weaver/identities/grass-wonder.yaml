@@ -1,0 +1,106 @@
+slug: grass-wonder
+name: 草上飞
+outfits:
+  uniform:
+    outfit:
+      outfit_id: academy_uniform_v1
+      top: white_lavender_sailor_top_with_large_navy_bow_and_gold_ring
+      bottom: white_lavender_pleated_skirt_with_ruffled_hem
+      tights: white_thigh_high_socks
+      shoes: brown_mary_jane_loafers_with_gold_buckles
+      palette:
+        white: '#F5F3F2'
+        lavender: '#7862B5'
+        navy: '#392E5B'
+        brown: '#604542'
+        gold: '#D5A72F'
+      silhouette_notes:
+      - puffed sleeves
+      - broad pleated skirt
+      signature_details:
+      - large navy bow
+      - gold oval ring
+    signature_features:
+    - very long straight honey brown hair
+    - small white forehead cowlick
+    - sky blue eyes
+    - character_right blue red ribbon rosette
+    - very long pale-tipped tail
+    identity_invariants:
+    - ribbon rosette stays on anatomical character_right
+    - tail remains distinct from long hair
+    - white cowlick remains centered
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/grass-wonder-uniform/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+  race-outfit:
+    outfit:
+      outfit_id: grass_wonder_race_outfit_v1
+      top: royal_blue_tailored_sailor_jacket_with_large_white_collar_white_bow_gold_buttons_and_red_armbands
+      bottom: layered_white_blue_asymmetric_coat_skirt_with_pale_blue_linework_and_red_belt_straps
+      tights: dark_brown_thigh_highs
+      shoes: mismatched_white_and_dark_brown_ankle_boots
+      palette:
+        royal_blue: '#3158A8'
+        white: '#F3F2ED'
+        pale_blue: '#9DB9D5'
+        red: '#B8463C'
+        gold: '#D2A34C'
+        brown: '#352E2C'
+      silhouette_notes:
+      - large sailor collar
+      - fitted jacket
+      - wide layered asymmetric coat skirt
+      signature_details:
+      - white waist bow
+      - red arm bands
+      - diagonal red belt straps
+      - mismatched boots
+    signature_features:
+    - very long honey brown hair
+    - sky blue eyes
+    - character_right blue red rosette
+    - long pale-tipped tail
+    - blue white military sailor race outfit
+    identity_invariants:
+    - rosette stays on anatomical character_right
+    - asymmetric coat panels and mismatched boots do not swap sides
+    - tail remains visible behind coat
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/grass-wonder-race-outfit/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+identity:
+  body: chibi_f_01
+  skin:
+    palette: light_warm
+    color: '#F3C8B7'
+  ears:
+    shape: tall_slender_light_brown_horse_ears
+    palette: honey_brown
+    outer_color: '#9A6848'
+    inner_color: '#D39A76'
+    accessory:
+      type: blue_red_ribbon_rosette
+      side: character_right
+      color: '#245AA8'
+  hair:
+    style: very_long_straight_honey_brown_with_soft_face_framing_layers
+    palette: honey_brown
+    base: '#9A684B'
+    highlight: '#D0A06D'
+    front_streak: small_white_center_cowlick
+  eyes:
+    style: calm_round
+    palette: sky_blue
+    iris: '#4BAED8'
+  tail:
+    style: very_long_smooth_honey_brown_tail_with_pale_tip
+    palette: honey_brown
+    color: '#926248'
+    tip_color: '#CF9A6A'

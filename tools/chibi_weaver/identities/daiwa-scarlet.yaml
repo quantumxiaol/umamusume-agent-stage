@@ -1,0 +1,106 @@
+slug: daiwa-scarlet
+name: 大和赤骥
+outfits:
+  uniform:
+    outfit:
+      outfit_id: academy_uniform_v1
+      top: white_lavender_sailor_top_with_large_navy_bow_and_gold_ring
+      bottom: white_lavender_pleated_skirt_with_ruffled_hem
+      tights: white_thigh_high_socks
+      shoes: brown_mary_jane_loafers_with_gold_buckles
+      palette:
+        white: '#F5F2F2'
+        lavender: '#7862B5'
+        navy: '#392D5B'
+        brown: '#604441'
+        gold: '#D5A62E'
+      silhouette_notes:
+      - puffed sleeves
+      - broad pleated skirt
+      signature_details:
+      - large navy chest bow
+      - gold oval ring
+    signature_features:
+    - extremely long copper auburn high twin tails
+    - large blue feather ornaments at both twin-tail bases
+    - silver tiara with blue heart gem between ears
+    - ruby red eyes
+    - long curled copper tail distinct from twin tails
+    identity_invariants:
+    - both twin tails remain separate from the single lower-back tail
+    - blue feather ornaments remain at both twin-tail bases
+    - tiara remains centered between the horse ears
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/daiwa-scarlet-uniform/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+  race-outfit:
+    outfit:
+      outfit_id: daiwa_scarlet_race_outfit_v1
+      top: royal_blue_fitted_military_bodice_with_white_ruffled_bib_gold_piping_and_epaulettes
+      bottom: short_royal_blue_flared_skirt_with_asymmetric_white_front_panel_and_ruffled_hem
+      tights: asymmetric_white_thigh_highs_with_blue_chevrons_and_dark_garter_panels
+      shoes: white_ankle_boots_with_blue_bows_and_gold_trim
+      palette:
+        royal_blue: '#254DB0'
+        white: '#F4F2EB'
+        navy: '#24243C'
+        gold: '#DCA33F'
+        copper: '#A94C3E'
+      silhouette_notes:
+      - fitted military waist
+      - short flared skirt
+      - asymmetrical legwear
+      signature_details:
+      - navy neck bow
+      - gold shoulder fringe
+      - double-row gold buttons
+      - blue chevron socks
+    signature_features:
+    - extremely long copper auburn high twin tails
+    - large blue feather ornaments at both twin-tail bases
+    - silver tiara with blue heart gem between ears
+    - ruby red eyes
+    - long curled copper tail distinct from twin tails
+    - royal blue white and gold military race outfit
+    identity_invariants:
+    - both twin tails remain separate from the single lower-back tail
+    - asymmetric white skirt panel and legwear do not swap anatomical sides
+    - tiara and blue feather ornaments remain unchanged from the uniform
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/daiwa-scarlet-race-outfit/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+identity:
+  body: chibi_f_01
+  skin:
+    palette: light_warm
+    color: '#F4C7B5'
+  ears:
+    shape: tall_tapered_chestnut_horse_ears
+    palette: chestnut
+    outer_color: '#843F35'
+    inner_color: '#D48774'
+    accessory:
+      type: silver_tiara_with_blue_heart_gem
+      side: both
+      color: '#B9C8DA'
+  hair:
+    style: very_long_high_twin_tails_with_short_layered_bob_and_heavy_side_bang
+    palette: copper_auburn
+    base: '#9F463A'
+    highlight: '#DC7658'
+    front_streak: none
+  eyes:
+    style: sharp_confident
+    palette: ruby_red
+    iris: '#D42E52'
+  tail:
+    style: long_thick_copper_tail_with_curled_split_tip
+    palette: copper_auburn
+    color: '#91423A'
+    tip_color: '#C96A55'

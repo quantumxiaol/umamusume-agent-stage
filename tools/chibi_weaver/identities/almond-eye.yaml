@@ -1,0 +1,111 @@
+slug: almond-eye
+name: 杏目
+outfits:
+  uniform:
+    outfit:
+      outfit_id: academy_uniform_v1
+      top: white_lavender_sailor_top_with_large_deep_purple_bow
+      bottom: white_pleated_skirt_with_purple_double_border_and_ruffle
+      tights: white_thigh_high_socks
+      shoes: brown_low_heel_loafers_with_gold_buckles
+      palette:
+        white: '#F0EFF7'
+        lavender: '#9D90D0'
+        purple: '#453866'
+        gold: '#D5A62D'
+        brown: '#65463E'
+      silhouette_notes:
+      - large sailor bow
+      - flared pleated skirt
+      - symmetric white thigh highs
+      signature_details:
+      - gold crescent ring at bow center
+    signature_features:
+    - oversized white bow above head with black outer tips
+    - pale blue inner hair streaks
+    - star-highlight blue violet eyes
+    - small blue triangular clips and black star clip on character_right bangs
+    - narrow side braid and black ribbon tuft on character_left
+    - long warm tan tail
+    identity_invariants:
+    - hair accessories remain on their anatomical character sides under rotation
+    - top bow remains centered behind and between the horse ears
+    - blue underlights remain visible beneath the tan outer hair
+    - tail remains distinct from hair and emerges from lower back
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/almond-eye-uniform/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+  race-outfit:
+    outfit:
+      outfit_id: almond_eye_race_outfit_v1
+      top: asymmetric_pale_blue_white_bodice_with_one_offshoulder_puff_sleeve
+      bottom: layered_pale_blue_white_black_ruffle_skirt_with_long_blue_side_panels
+      tights: white_knee_high_socks_with_pale_blue_bands
+      shoes: blue_white_high_top_sneakers_with_red_bows_and_pastel_ankle_rings
+      palette:
+        white: '#F5F3F2'
+        pale_blue: '#A9D5ED'
+        blue: '#5576CF'
+        red: '#C73B25'
+        black: '#24232D'
+        yellow: '#E7D15E'
+      silhouette_notes:
+      - asymmetric white puff sleeve and exposed opposite shoulder
+      - large red waist bow
+      - layered bell skirt with black inner ruffle
+      - long translucent-looking pale blue side panels rendered opaque
+      signature_details:
+      - red round bodice fasteners
+      - yellow leaf decoration
+      - pastel ankle rings
+    signature_features:
+    - oversized white bow above head with black outer tips
+    - pale blue inner hair streaks
+    - star-highlight blue violet eyes
+    - small blue triangular clips and black star clip on character_right bangs
+    - narrow side braid and black ribbon tuft on character_left
+    - large red waist bow
+    - long warm tan tail
+    identity_invariants:
+    - hair accessories and outfit asymmetry remain on anatomical character sides
+    - top bow remains centered behind and between the horse ears
+    - blue underlights remain visible beneath the tan outer hair
+    - tail remains distinct from hair and emerges from lower back
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/almond-eye-race-outfit/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+identity:
+  body: chibi_f_01
+  skin:
+    palette: light_warm
+    color: '#F4C9B8'
+  ears:
+    shape: upright_tapered_horse_ears
+    palette: warm_tan
+    outer_color: '#9C765E'
+    inner_color: '#D4AA93'
+    accessory:
+      type: oversized_white_top_bow_with_black_tips
+      side: both
+      color: '#F2F1FA'
+  hair:
+    style: long_layered_warm_tan_with_side_braid_and_blue_underlights
+    palette: warm_tan_blue
+    base: '#A98267'
+    highlight: '#D1AD8B'
+    front_streak: pale_blue_underlights
+  eyes:
+    style: round_star_highlight
+    palette: blue_violet
+    iris: '#6D75D9'
+  tail:
+    style: long_layered_tapered_tail
+    palette: warm_tan
+    color: '#A98267'
+    tip_color: '#D1AD8B'

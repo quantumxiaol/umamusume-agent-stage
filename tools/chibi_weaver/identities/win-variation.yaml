@@ -1,0 +1,107 @@
+slug: win-variation
+name: 凯旋芭蕾
+outfits:
+  uniform:
+    outfit:
+      outfit_id: academy_uniform_v1
+      top: white_lavender_sailor_top_with_large_navy_bow_and_gold_ring
+      bottom: white_lavender_pleated_skirt_with_ruffled_hem
+      tights: mismatched_white_and_pale_lavender_thigh_highs
+      shoes: brown_mary_jane_loafers
+      palette:
+        white: '#F5F2F2'
+        lavender: '#7862B5'
+        navy: '#382C5C'
+        brown: '#604742'
+        gold: '#D7A72D'
+      silhouette_notes:
+      - two extremely long thin side tails
+      - broad pleated skirt
+      signature_details:
+      - large navy bow
+      - gold center ring
+    signature_features:
+    - red bob and long side tails
+    - white forelock
+    - green eyes
+    - white red banded ears
+    - right feather gem clip
+    - red violet tail
+    identity_invariants:
+    - feather and gem stay anatomical character_right
+    - two hair side tails remain separate
+    - true tail remains one thicker rear form
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/win-variation-uniform/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+  race-outfit:
+    outfit:
+      outfit_id: win_variation_race_outfit_v1
+      top: crimson_black_fitted_gothic_bodice_with_silver_scroll_embroidery_white_ruffled_cap_sleeves_black_gloves_and_green_gem_bow
+      bottom: short_white_pleated_bell_skirt_with_black_ruffled_hem_and_long_crimson_black_split_waist_ribbons
+      tights: sheer_brown_tights
+      shoes: mismatched_white_and_black_cross_strap_shoes_with_green_gems
+      palette:
+        crimson: '#B31F28'
+        black: '#242127'
+        white: '#ECEEED'
+        silver: '#BCC5C9'
+        green: '#35B96A'
+        brown: '#654B50'
+      silhouette_notes:
+      - sharp red petal bodice
+      - wide white bell skirt
+      - extremely long split waist ribbons
+      signature_details:
+      - silver scroll embroidery
+      - green square gems
+      - mismatched shoe colors
+    signature_features:
+    - red long side tails
+    - white forelock
+    - green eyes
+    - red black gothic dress
+    - silver scrolls
+    - crimson violet tail
+    identity_invariants:
+    - head ornament stays character_right
+    - true tail remains distinct from two hair tails and fabric ribbons
+    - shoes remain asymmetric
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/win-variation-race-outfit/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+identity:
+  body: chibi_f_01
+  skin:
+    palette: fair_warm
+    color: '#F1C5B5'
+  ears:
+    shape: tall_red_horse_ears_with_white_tips_and_red_bands
+    palette: red_white
+    outer_color: '#B3262E'
+    inner_color: '#F4F1EC'
+    accessory:
+      type: white_blue_feather_fan_and_square_red_gem_clip
+      side: character_right
+      color: '#DDE9F1'
+  hair:
+    style: layered_crimson_bob_with_two_extremely_long_thin_side_tails_and_face_framing_locks
+    palette: crimson
+    base: '#A6222A'
+    highlight: '#D7474C'
+    front_streak: narrow_white_swept_forelock
+  eyes:
+    style: soft_narrow
+    palette: emerald_green
+    iris: '#4BCB63'
+  tail:
+    style: very_long_crimson_tail_with_dark_violet_inner_curve_and_split_tip
+    palette: crimson_violet
+    color: '#8F2734'
+    tip_color: '#583052'

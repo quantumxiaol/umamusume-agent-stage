@@ -1,0 +1,102 @@
+slug: mejiro-mcqueen
+name: 目白麦昆
+outfits:
+  uniform:
+    outfit:
+      outfit_id: academy_uniform_v1
+      top: white_lavender_sailor_top_with_large_navy_bow_and_gold_ring
+      bottom: white_lavender_pleated_skirt_with_ruffled_hem
+      tights: mismatched_pale_lavender_and_white_thigh_highs
+      shoes: brown_mary_jane_loafers
+      palette:
+        white: '#F5F2F3'
+        lavender: '#7862B5'
+        navy: '#392D5B'
+        brown: '#604542'
+        gold: '#D5A62E'
+      silhouette_notes:
+      - puffed sleeves
+      - broad pleated skirt
+      signature_details:
+      - large navy bow
+      - gold ring
+    signature_features:
+    - long elegant lilac hair
+    - violet eyes
+    - character_right teal ribbon
+    - long pale lilac tail
+    identity_invariants:
+    - teal ribbon stays anatomical character_right
+    - true tail remains separate from long hair
+    - side-swept bang direction remains consistent
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/mejiro-mcqueen-uniform/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+  race-outfit:
+    outfit:
+      outfit_id: mejiro_mcqueen_race_outfit_v1
+      top: black_gold_tailored_long_jacket_with_white_ruffled_bib_and_large_teal_bow
+      bottom: short_black_pleated_skirt_with_lilac_ruffled_coat_tails
+      tights: teal_knee_socks
+      shoes: black_laceup_mid_boots_with_gold_trim
+      palette:
+        black: '#252329'
+        gold: '#D6BB5A'
+        white: '#F1EFF0'
+        teal: '#4FB9B9'
+        lilac: '#A89BD4'
+      silhouette_notes:
+      - fitted aristocratic long jacket
+      - flared lilac ruffled back tails
+      signature_details:
+      - large teal neck bow
+      - gold buttons/chains
+      - black pleated mini skirt
+    signature_features:
+    - long lilac hair
+    - violet eyes
+    - teal ear ribbon
+    - lilac tail
+    - black gold teal aristocratic outfit
+    identity_invariants:
+    - teal ear ribbon stays character_right
+    - lilac true tail remains distinct from jacket ruffles
+    - gold-trimmed coat silhouette consistent
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/mejiro-mcqueen-race-outfit/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+identity:
+  body: chibi_f_01
+  skin:
+    palette: pale_cool
+    color: '#F1C8BD'
+  ears:
+    shape: tall_slender_lilac_horse_ears
+    palette: lilac
+    outer_color: '#9B8CC7'
+    inner_color: '#E0B7D0'
+    accessory:
+      type: small_teal_ribbon
+      side: character_right
+      color: '#41BDB7'
+  hair:
+    style: long_straight_lilac_hair_with_side_swept_bang_and_tapered_ends
+    palette: lilac_silver
+    base: '#A99DD6'
+    highlight: '#DDD6F0'
+    front_streak: none
+  eyes:
+    style: narrow_elegant
+    palette: violet
+    iris: '#884DB2'
+  tail:
+    style: long_layered_lilac_tail_with_split_tip
+    palette: lilac_silver
+    color: '#9D91CE'
+    tip_color: '#D4CDED'

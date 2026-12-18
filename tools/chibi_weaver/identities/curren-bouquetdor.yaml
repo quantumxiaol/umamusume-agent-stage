@@ -1,0 +1,109 @@
+slug: curren-bouquetdor
+name: 机伶金花
+outfits:
+  uniform:
+    outfit:
+      outfit_id: academy_uniform_v1
+      top: white_lavender_sailor_top_with_large_navy_bow_and_gold_ring
+      bottom: white_lavender_pleated_skirt_with_ruffled_hem
+      tights: white_thigh_high_socks
+      shoes: brown_mary_jane_loafers_with_gold_buckles
+      palette:
+        white: '#F5F3F3'
+        lavender: '#7862B6'
+        navy: '#3A2F5C'
+        brown: '#5D4343'
+        gold: '#D4A631'
+      silhouette_notes:
+      - puffed sleeves
+      - broad pleated skirt
+      signature_details:
+      - large navy bow
+      - gold oval ring
+    signature_features:
+    - long wavy cocoa hair with two low front braids
+    - white forelock near anatomical character_right
+    - black anatomical character_right ear
+    - floral anatomical character_left ear with large white bow and black label
+    - smoky violet eyes
+    - extremely long cocoa tail with pale curled tip
+    identity_invariants:
+    - floral ear bow and black label remain on anatomical character_left
+    - plain black ear remains anatomical character_right
+    - white forelock does not swap sides
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/curren-bouquetdor-uniform/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+  race-outfit:
+    outfit:
+      outfit_id: curren_bouquetdor_race_outfit_v1
+      top: black_high_neck_dress_with_white_short_cape_gold_embroidery_and_mismatched_gloves
+      bottom: asymmetric_black_white_flared_skirt_with_bright_multicolor_floral_underside
+      tights: bare_legs
+      shoes: mismatched_black_and_white_mary_janes_with_red_ankle_straps
+      palette:
+        black: '#202124'
+        white: '#F1F1EF'
+        gold: '#C9A66A'
+        red: '#B94646'
+        floral_pink: '#E991A6'
+        floral_blue: '#70AFC8'
+        floral_yellow: '#E4B84D'
+      silhouette_notes:
+      - white cape over black dress
+      - wide asymmetric skirt
+      - large black waist bow with striped ribbons
+      signature_details:
+      - gold botanical embroidery
+      - vivid flower-print skirt underside
+      - mismatched gloves and shoes
+    signature_features:
+    - long wavy cocoa hair with two low front braids
+    - white forelock near anatomical character_right
+    - black anatomical character_right ear
+    - floral anatomical character_left ear with large white bow and black label
+    - smoky violet eyes
+    - extremely long cocoa tail with pale curled tip
+    - black white gold dress with floral underside
+    identity_invariants:
+    - floral ear bow and black label remain on anatomical character_left
+    - vivid floral pattern stays on inner skirt panels and ear
+    - black waist bow remains on anatomical character_left
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/curren-bouquetdor-race-outfit/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+identity:
+  body: chibi_f_01
+  skin:
+    palette: light_warm
+    color: '#F2C8BD'
+  ears:
+    shape: asymmetric_upright_horse_ears
+    palette: cocoa_and_floral
+    outer_color: '#2B292A'
+    inner_color: '#E9D8D5'
+    accessory:
+      type: white_lace_headband_bow_and_black_label_on_floral_left_ear
+      side: character_left
+      color: '#F0ECE8'
+  hair:
+    style: long_wavy_cocoa_hair_with_two_low_front_braids
+    palette: cocoa
+    base: '#584346'
+    highlight: '#8B696A'
+    front_streak: white_center_right_forelock
+  eyes:
+    style: soft_drooping
+    palette: smoky_violet
+    iris: '#77738F'
+  tail:
+    style: extremely_long_sweeping_tail_with_pale_tip
+    palette: cocoa
+    color: '#594247'
+    tip_color: '#9A7D7B'

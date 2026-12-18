@@ -1,0 +1,110 @@
+slug: mihono-bourbon
+name: 美浦波旁
+outfits:
+  uniform:
+    outfit:
+      outfit_id: academy_uniform_v1
+      top: white_lavender_sailor_top_with_large_navy_bow_and_gold_ring
+      bottom: white_lavender_pleated_skirt_with_ruffled_hem
+      tights: white_thigh_high_socks
+      shoes: dark_brown_mary_jane_loafers
+      palette:
+        white: '#F5F2F4'
+        lavender: '#7561B4'
+        navy: '#342A5D'
+        brown: '#4B414E'
+        gold: '#D6A92E'
+      silhouette_notes:
+      - short sailor sleeves
+      - broad pleated skirt
+      signature_details:
+      - large navy bow
+      - gold center ring
+    signature_features:
+    - angular chestnut bangs
+    - cyan blue eyes
+    - silver cyan tech headband
+    - character_left silver fin
+    - very long curled chestnut tail
+    identity_invariants:
+    - silver fin stays anatomical character_left
+    - cyan forehead accent remains visible
+    - true tail remains distinct from long hair
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/mihono-bourbon-uniform/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+  race-outfit:
+    outfit:
+      outfit_id: mihono_bourbon_race_outfit_v1
+      top: white_silver_futuristic_sleeveless_bodysuit_with_gray_armored_collar_and_detached_gauntlets
+      bottom: pale_blue_micro_skirt_with_dark_angular_hip_armor_and_large_magenta_ring_modules
+      tights: white_thigh_highs_with_gray_bands
+      shoes: angular_dark_gray_mecha_boots_with_magenta_and_cyan_lights
+      palette:
+        white: '#EDEFF1'
+        silver: '#A9B4BD'
+        charcoal: '#424854'
+        magenta: '#F02DCE'
+        cyan: '#24D9E4'
+        pale_blue: '#C7E7ED'
+      silhouette_notes:
+      - fitted sci_fi torso
+      - wide mechanical hip rings
+      - angular armored boots
+      signature_details:
+      - hot_pink_necktie
+      - magenta hip rings
+      - cyan and magenta light bands
+    tail:
+      style: very_long_tapered_chestnut_tail
+      palette: chestnut_rose
+      color: '#914654'
+      tip_color: '#C8757E'
+    signature_features:
+    - chestnut angular hair
+    - cyan eyes
+    - silver head fin
+    - magenta cyan cyber armor
+    - very long chestnut tail
+    identity_invariants:
+    - head fin stays anatomical character_left
+    - two hip ring modules remain symmetric
+    - true tail exits behind the hip armor
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/mihono-bourbon-race-outfit/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+identity:
+  body: chibi_f_01
+  skin:
+    palette: pale_cool
+    color: '#F2C7BE'
+  ears:
+    shape: tall_sharp_chestnut_horse_ears
+    palette: chestnut
+    outer_color: '#8E4651'
+    inner_color: '#D88A92'
+    accessory:
+      type: silver_cyan_tech_headband_and_character_left_fin
+      side: character_left
+      color: '#BFE4EA'
+  hair:
+    style: long_chestnut_hair_with_angular_bangs_and_high_side_swept_lock
+    palette: chestnut_rose
+    base: '#994D5B'
+    highlight: '#C77B85'
+    front_streak: none
+  eyes:
+    style: focused_angular
+    palette: cyan_blue
+    iris: '#35BFEA'
+  tail:
+    style: very_long_tapered_chestnut_tail_with_curled_tip
+    palette: chestnut_rose
+    color: '#914654'
+    tip_color: '#C8757E'

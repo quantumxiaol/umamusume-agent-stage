@@ -1,0 +1,107 @@
+slug: cheval-grand
+name: 高尚骏逸
+outfits:
+  uniform:
+    outfit:
+      outfit_id: academy_uniform_v1
+      top: white_lavender_sailor_top_with_large_navy_bow_and_gold_ring
+      bottom: white_lavender_pleated_skirt_with_ruffled_hem
+      tights: white_knee_high_socks
+      shoes: brown_mary_jane_loafers_with_gold_buckles
+      palette:
+        white: '#F5F4F2'
+        lavender: '#7861B4'
+        navy: '#392C5B'
+        brown: '#604640'
+        gold: '#D2A431'
+      silhouette_notes:
+      - puffed short sleeves
+      - wide pleated skirt
+      - oversized flat sailor cap
+      signature_details:
+      - large navy bow
+      - gold oval ring
+    signature_features:
+    - oversized white sailor cap with aqua band and gold V and buckle badges
+    - short olive brown layered hair with two long cheek strands
+    - ice blue eyes
+    - dark narrow horse ears protruding above the cap
+    - long layered dark olive brown tail
+    identity_invariants:
+    - cap badge layout remains asymmetric and readable
+    - ears remain visible above the cap
+    - tail remains separate from the dark hair
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/cheval-grand-uniform/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+  race-outfit:
+    outfit:
+      outfit_id: cheval_grand_race_outfit_v1
+      top: fitted_white_naval_jacket_with_aqua_cuffs_gold_toggles_and_navy_collar
+      bottom: dark_navy_tailored_shorts_with_gold_belt
+      tights: black_knee_socks_with_white_double_stripes
+      shoes: white_navy_laceup_mid_boots
+      palette:
+        white: '#F4F5F3'
+        aqua: '#9EDFE8'
+        navy: '#14243E'
+        royal_blue: '#2352A1'
+        gold: '#C6A55B'
+        black: '#242832'
+      silhouette_notes:
+      - fitted naval jacket
+      - short tailored shorts
+      - large layered starry blue cape petals
+      signature_details:
+      - yellow neck bow
+      - gold toggle closures
+      - aqua hanging belt tab
+    signature_features:
+    - oversized white sailor cap with aqua band and gold V and buckle badges
+    - short olive brown layered hair with two long cheek strands
+    - ice blue eyes
+    - dark narrow horse ears protruding above the cap
+    - long layered dark olive brown tail
+    - large opaque layered navy to aqua star-speckled cape petals
+    identity_invariants:
+    - cap badge layout remains asymmetric and readable
+    - ears remain visible above the cap
+    - starry cape panels remain behind the body and do not replace the tail
+    notes:
+    - Side and back views are inferred from front references; translucent-looking cape is rendered opaque.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/cheval-grand-race-outfit/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+identity:
+  body: chibi_f_01
+  skin:
+    palette: light_warm
+    color: '#F2C6B5'
+  ears:
+    shape: upright_narrow_dark_horse_ears
+    palette: charcoal_brown
+    outer_color: '#34363B'
+    inner_color: '#746354'
+    accessory:
+      type: white_sailor_cap_with_aqua_band_and_gold_badges
+      side: both
+      color: '#F4F5F3'
+  hair:
+    style: short_layered_olive_brown_bob_with_long_face_framing_strands
+    palette: olive_brown
+    base: '#615643'
+    highlight: '#8B795D'
+    front_streak: none
+  eyes:
+    style: narrow_soft
+    palette: ice_blue
+    iris: '#69BDE8'
+  tail:
+    style: long_layered_tapered_tail
+    palette: olive_brown
+    color: '#61513E'
+    tip_color: '#302D31'

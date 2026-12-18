@@ -1,0 +1,108 @@
+slug: manhattan-cafe
+name: 曼城茶座
+outfits:
+  uniform:
+    outfit:
+      outfit_id: academy_uniform_v1
+      top: white_lavender_sailor_top_with_large_navy_bow
+      bottom: white_lavender_pleated_skirt_with_ruffled_hem
+      tights: white_thigh_high_socks
+      shoes: brown_mary_jane_loafers_with_gold_buckles
+      palette:
+        white: '#F4F2F3'
+        lavender: '#7862B5'
+        navy: '#392D5B'
+        brown: '#5D4340'
+        gold: '#D4A62E'
+      silhouette_notes:
+      - puffed sleeves
+      - broad pleated skirt
+      signature_details:
+      - large navy bow
+    signature_features:
+    - floor-length blue-black hair
+    - heavy bang covering anatomical character_left eye
+    - white crescent cowlick
+    - pale yellow eyes
+    - right turquoise tassel
+    - long hooked dark tail
+    identity_invariants:
+    - heavy bang continues to obscure anatomical character_left eye
+    - turquoise tassel stays character_right
+    - white cowlick remains above ears
+    - true tail distinct from hair
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/manhattan-cafe-uniform/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+  race-outfit:
+    outfit:
+      outfit_id: manhattan_cafe_race_outfit_v1
+      top: dark_slate_tailored_high_collar_jacket_with_yellow_tie_and_gold_trim
+      bottom: short_black_pleated_skirt_under_extremely_long_split_dark_coat
+      tights: opaque_black_thigh_highs_with_small_gold_shin_marks
+      shoes: black_white_mary_jane_shoes
+      palette:
+        slate: '#293542'
+        black: '#23242C'
+        yellow: '#E4C73D'
+        gold: '#C5A149'
+        white: '#ECECEF'
+        teal: '#3BA89F'
+      silhouette_notes:
+      - fitted high collar jacket
+      - floor-length split coat with broad pointed tails
+      signature_details:
+      - yellow star tie
+      - gold cuff stripes
+      - gold filigree at coat tips
+      - belt chains
+    signature_features:
+    - floor-length dark hair
+    - eye-covering bang
+    - white cowlick
+    - pale eyes
+    - turquoise tassel
+    - long dark tail
+    - dark gold longcoat
+    identity_invariants:
+    - eye-covering bang and tassel do not swap sides
+    - true tail remains separate from coat tails
+    - coat gold tip motifs visible in side/back views
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/manhattan-cafe-race-outfit/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+identity:
+  body: chibi_f_01
+  skin:
+    palette: pale_cool
+    color: '#EFC4BC'
+  ears:
+    shape: tall_narrow_black_horse_ears
+    palette: blue_black
+    outer_color: '#242734'
+    inner_color: '#61616E'
+    accessory:
+      type: turquoise_tassel_with_gold_chain
+      side: character_right
+      color: '#36B7AE'
+  hair:
+    style: extremely_long_straight_blue_black_hair_with_heavy_eye_covering_side_bang
+    palette: blue_black
+    base: '#242735'
+    highlight: '#555B6C'
+    front_streak: white_sickle_cowlick
+  eyes:
+    style: narrow_haunted
+    palette: pale_yellow_green
+    iris: '#D5D988'
+  tail:
+    style: long_thick_blue_black_tail_with_hooked_tip
+    palette: blue_black
+    color: '#242735'
+    tip_color: '#505668'

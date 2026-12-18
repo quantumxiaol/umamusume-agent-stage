@@ -1,0 +1,106 @@
+slug: verxina
+name: 极峰
+outfits:
+  uniform:
+    outfit:
+      outfit_id: academy_uniform_v1
+      top: white_lavender_sailor_top_with_large_navy_bow_and_gold_ring
+      bottom: white_lavender_pleated_skirt_with_ruffled_hem
+      tights: white_thigh_high_socks
+      shoes: brown_mary_jane_loafers
+      palette:
+        white: '#F5F2F2'
+        lavender: '#7862B5'
+        navy: '#372C5D'
+        brown: '#604742'
+        gold: '#D7A82E'
+      silhouette_notes:
+      - extremely long layered hair
+      - broad pleated skirt
+      signature_details:
+      - large navy bow
+      - gold center ring
+    signature_features:
+    - white forehead diamond
+    - long navy hair
+    - violet eyes
+    - left blue gold crown ornament
+    - right ear three cyan dots
+    - long navy tail
+    identity_invariants:
+    - crown ornament stays anatomical character_left
+    - three cyan ear dots stay anatomical character_right
+    - true tail remains distinct from hair
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/verxina-uniform/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+  race-outfit:
+    outfit:
+      outfit_id: verxina_race_outfit_v1
+      top: royal_blue_asymmetric_off_shoulder_bodice_with_gold_piping_one_long_blue_sleeve_white_sash_and_black_choker
+      bottom: short_black_gray_chevron_skirt_under_aqua_asymmetric_overskirt_and_very_long_mint_back_drape
+      tights: sheer_dark_brown_tights
+      shoes: mismatched_blue_white_gold_heels
+      palette:
+        royal_blue: '#222B92'
+        aqua: '#62C8C7'
+        mint: '#9DE6D6'
+        black: '#282A31'
+        white: '#F0EFEB'
+        gold: '#C8A14B'
+      silhouette_notes:
+      - asymmetric bare shoulder
+      - wide aqua side peplum
+      - very long mint back drape
+      signature_details:
+      - black four_button corset belt
+      - gold shell motifs
+      - mismatched shoes
+    signature_features:
+    - white diamond
+    - navy hair
+    - left crown ornament
+    - blue aqua asymmetric dress
+    - navy tail
+    identity_invariants:
+    - ornament stays character_left
+    - white sash and sleeve asymmetry stays fixed
+    - true tail remains separate from long mint fabric
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/verxina-race-outfit/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+identity:
+  body: chibi_f_01
+  skin:
+    palette: pale_cool
+    color: '#EFC3BB'
+  ears:
+    shape: tall_navy_horse_ears
+    palette: navy
+    outer_color: '#25264D'
+    inner_color: '#4E3A70'
+    accessory:
+      type: blue_gold_crown_ribbon_and_long_gold_teal_earring
+      side: character_left
+      color: '#3155B6'
+  hair:
+    style: extremely_long_layered_navy_hair_with_center_part_and_sharp_face_locks
+    palette: navy
+    base: '#20234F'
+    highlight: '#3B3B75'
+    front_streak: white_diamond_forehead_mark
+  eyes:
+    style: confident_narrow
+    palette: violet
+    iris: '#8A5BD4'
+  tail:
+    style: very_long_full_navy_tail_with_two_tapered_tips
+    palette: navy
+    color: '#252750'
+    tip_color: '#50517F'

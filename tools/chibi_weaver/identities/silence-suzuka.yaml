@@ -1,0 +1,106 @@
+slug: silence-suzuka
+name: 无声铃鹿
+outfits:
+  uniform:
+    outfit:
+      outfit_id: academy_uniform_v1
+      top: white_lavender_sailor_top_with_large_navy_bow_and_gold_ring
+      bottom: white_lavender_pleated_skirt_with_ruffled_hem
+      tights: mismatched_white_and_pale_lavender_thigh_highs
+      shoes: brown_mary_jane_loafers
+      palette:
+        white: '#F5F2F2'
+        lavender: '#7862B7'
+        navy: '#382C5D'
+        brown: '#614942'
+        gold: '#D7AA30'
+      silhouette_notes:
+      - short puff sleeves
+      - broad pleated skirt
+      signature_details:
+      - large navy bow
+      - gold center ring
+    signature_features:
+    - blunt copper bangs
+    - extremely long straight hair
+    - turquoise eyes
+    - green ear covers
+    - character_left green yellow round ribbon
+    - long sleek tail
+    identity_invariants:
+    - round ribbon stays anatomical character_left
+    - straight face locks remain longer than chin
+    - true tail stays one narrow tapered form
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/silence-suzuka-uniform/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+  race-outfit:
+    outfit:
+      outfit_id: silence_suzuka_race_outfit_v1
+      top: fitted_white_green_high_collar_racing_jacket_with_short_white_shoulders_green_detached_arm_sleeves_and_large_black_bow
+      bottom: white_pleated_skirt_with_green_yellow_stripes_and_dark_scalloped_underlayer
+      tights: dark_charcoal_tights
+      shoes: asymmetrical_white_and_brown_mary_janes_with_green_bows
+      palette:
+        white: '#F1F2EC'
+        green: '#218A50'
+        yellow: '#E1C742'
+        charcoal: '#484056'
+        black: '#2E2738'
+        brown: '#5A4548'
+      silhouette_notes:
+      - slim long racing jacket
+      - separate fitted arm sleeves
+      - neat pleated skirt
+      signature_details:
+      - large black chest bow
+      - green yellow hem bands
+      - mismatched shoes
+    signature_features:
+    - long copper straight hair
+    - turquoise eyes
+    - left green yellow ribbon
+    - white green racing uniform
+    - sleek copper tail
+    identity_invariants:
+    - round ribbon stays character_left
+    - shoe colors stay anatomically asymmetric
+    - true tail remains separate from straight hair
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/silence-suzuka-race-outfit/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+identity:
+  body: chibi_f_01
+  skin:
+    palette: fair_warm
+    color: '#F1C4B4'
+  ears:
+    shape: tall_leaflike_chestnut_horse_ears_with_green_covers
+    palette: chestnut_green
+    outer_color: '#9A4A35'
+    inner_color: '#D47B64'
+    accessory:
+      type: green_yellow_round_ribbon
+      side: character_left
+      color: '#2F9A56'
+  hair:
+    style: very_long_straight_copper_hair_with_blunt_bangs_and_two_long_face_locks
+    palette: copper
+    base: '#B75B42'
+    highlight: '#E08A60'
+    front_streak: none
+  eyes:
+    style: calm_narrow
+    palette: turquoise
+    iris: '#39B8B1'
+  tail:
+    style: long_sleek_copper_tail_with_sharp_pale_inner_tip
+    palette: copper
+    color: '#A94F3E'
+    tip_color: '#DFA08E'

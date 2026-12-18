@@ -1,0 +1,106 @@
+slug: curren-chan
+name: 真机伶
+outfits:
+  uniform:
+    outfit:
+      outfit_id: academy_uniform_v1
+      top: white_lavender_sailor_top_with_large_navy_bow_and_gold_ring
+      bottom: white_lavender_pleated_skirt_with_ruffled_hem
+      tights: white_thigh_high_socks
+      shoes: brown_mary_jane_loafers_with_gold_buckles
+      palette:
+        white: '#F5F3F3'
+        lavender: '#7761B4'
+        navy: '#392D5A'
+        brown: '#604542'
+        gold: '#D6A72F'
+      silhouette_notes:
+      - puffed short sleeves
+      - broad pleated skirt
+      signature_details:
+      - large navy chest bow
+      - gold oval ring
+    signature_features:
+    - short fluffy silver beige bob
+    - vivid pink violet eyes
+    - tall black ears
+    - small bright red bow between ears
+    - long pale beige tail
+    identity_invariants:
+    - red bow stays between and slightly toward anatomical character_left ear
+    - tail remains much longer than bob
+    - dark ears contrast with pale hair
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/curren-chan-uniform/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+  race-outfit:
+    outfit:
+      outfit_id: curren_chan_race_outfit_v1
+      top: offshoulder_dark_brown_tailcoat_with_ivory_vertical_stripes_gold_trim_and_red_armbands
+      bottom: short_ivory_ruffle_skirt_with_black_harness_straps_and_large_red_thigh_bows
+      tights: red_thigh_bow_wraps
+      shoes: tall_dark_brown_knee_boots
+      palette:
+        brown: '#322C24'
+        ivory: '#EEE8DA'
+        black: '#242226'
+        red: '#E42D28'
+        gold: '#C9A75E'
+      silhouette_notes:
+      - offshoulder corset coat
+      - long fitted sleeves
+      - short ruffled skirt
+      - oversized red thigh bows
+      signature_details:
+      - black white vertical bodice stripes
+      - gold floral waist motif
+      - white gloves
+    signature_features:
+    - short fluffy silver beige bob
+    - vivid pink violet eyes
+    - tall black ears
+    - small bright red bow between ears
+    - long pale beige tail
+    - red black ivory race outfit
+    identity_invariants:
+    - red bow stays between ears
+    - red thigh bows remain visible from front and side
+    - pale tail remains distinct against dark coat
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/curren-chan-race-outfit/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+identity:
+  body: chibi_f_01
+  skin:
+    palette: light_warm
+    color: '#F5C9B9'
+  ears:
+    shape: upright_black_horse_ears
+    palette: black
+    outer_color: '#292722'
+    inner_color: '#C4BEB3'
+    accessory:
+      type: small_red_bow_between_ears
+      side: both
+      color: '#E23226'
+  hair:
+    style: short_fluffy_silver_beige_bob_with_outward_tips
+    palette: silver_beige
+    base: '#D2C8BD'
+    highlight: '#F0E9DF'
+    front_streak: none
+  eyes:
+    style: round_sparkling
+    palette: pink_violet
+    iris: '#C458C5'
+  tail:
+    style: long_smooth_pale_tail_with_split_tip
+    palette: silver_beige
+    color: '#C7B9AE'
+    tip_color: '#E4D8CE'

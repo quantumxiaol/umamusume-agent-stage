@@ -1,0 +1,105 @@
+slug: smart-falcon
+name: 醒目飞鹰
+outfits:
+  uniform:
+    outfit:
+      outfit_id: academy_uniform_v1
+      top: white_lavender_sailor_top_with_large_navy_bow_and_gold_ring
+      bottom: white_lavender_pleated_skirt_with_ruffled_hem
+      tights: white_thigh_high_socks
+      shoes: brown_mary_jane_loafers
+      palette:
+        white: '#F6F1F1'
+        lavender: '#7862B5'
+        navy: '#382C5B'
+        brown: '#604842'
+        gold: '#D7A82C'
+      silhouette_notes:
+      - short puff sleeves
+      - broad pleated skirt
+      signature_details:
+      - large navy bow
+      - gold center ring
+    signature_features:
+    - high twin ponytails
+    - layered pink purple bows
+    - golden eyes
+    - round side swept bob
+    - pale tipped brown tail
+    identity_invariants:
+    - both ponytail bows remain present
+    - twin ponytail height remains symmetric
+    - true tail stays one separate form with pale tip
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/smart-falcon-uniform/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+  race-outfit:
+    outfit:
+      outfit_id: smart_falcon_race_outfit_v1
+      top: white_puff_sleeve_idol_bodice_with_pink_corset_red_harness_bows_and_black_necktie
+      bottom: short_pink_geometric_flare_skirt_with_black_triangle_insets_and_large_white_ruffled_underlayer
+      tights: bare_legs_with_character_left_red_blue_checkered_garter
+      shoes: bright_pink_red_high_top_idol_sneaker_boots_with_white_cuffs
+      palette:
+        pink: '#EE5BA2'
+        red: '#CF3349'
+        white: '#F3F1F3'
+        black: '#292636'
+        purple: '#70406F'
+        blue: '#4869B8'
+      silhouette_notes:
+      - layered bell shaped idol skirt
+      - short puff sleeves
+      - chunky high top boots
+      signature_details:
+      - red rose bows
+      - black triangular skirt pattern
+      - asymmetric checkered thigh garter
+    signature_features:
+    - twin ponytails and bows
+    - pink geometric idol skirt
+    - red rose bows
+    - golden eyes
+    - pale tipped tail
+    identity_invariants:
+    - both hair bows remain
+    - garter stays anatomical character_left
+    - true tail stays separate from layered skirt
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/smart-falcon-race-outfit/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+identity:
+  body: chibi_f_01
+  skin:
+    palette: fair_warm
+    color: '#F2C5B3'
+  ears:
+    shape: tall_light_brown_horse_ears
+    palette: light_brown
+    outer_color: '#88705E'
+    inner_color: '#C69B82'
+    accessory:
+      type: large_layered_pink_purple_bows_at_both_ponytails
+      side: both
+      color: '#D94E9F'
+  hair:
+    style: short_round_light_brown_bob_with_high_twin_ponytails_and_long_side_swept_bang
+    palette: caramel_brown
+    base: '#92765F'
+    highlight: '#C8A47C'
+    front_streak: none
+  eyes:
+    style: bright_round
+    palette: golden_amber
+    iris: '#D88A27'
+  tail:
+    style: long_light_brown_tail_with_fanned_pale_tip
+    palette: caramel_cream
+    color: '#846B59'
+    tip_color: '#D7C4B5'

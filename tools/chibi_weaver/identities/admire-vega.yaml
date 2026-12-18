@@ -1,0 +1,112 @@
+slug: admire-vega
+name: 爱慕织姬
+outfits:
+  uniform:
+    outfit:
+      outfit_id: academy_uniform_v1
+      top: white_lavender_sailor_top_with_large_purple_bow
+      bottom: white_pleated_skirt_with_purple_double_border_and_ruffle
+      tights: asymmetric_lavender_knee_sock_and_white_thigh_high
+      shoes: brown_low_heel_loafers_with_gold_buckles
+      palette:
+        white: '#EDEAF2'
+        lavender: '#9A8BD0'
+        purple: '#403063'
+        gold: '#D5A62D'
+        brown: '#5B4038'
+      silhouette_notes:
+      - oversized sailor bow centered on upper torso
+      - flared pleated skirt with visible white ruffle hem
+      - asymmetrical legwear must remain visible
+      signature_details:
+      - gold crescent ring at bow center
+      - pale mint ribbon behind neck
+    signature_features:
+    - blue cover on character_right ear
+    - black band at base of character_left ear
+    - long ash-brown wavy hair silhouette
+    - very long full tail with pale tip
+    - sleepy rose-violet eyes
+    - pale mint nape ribbon
+    - asymmetric lavender and white legwear
+    identity_invariants:
+    - character-side ear accessories never swap under rotation
+    - both horse ears remain visible whenever viewpoint permits
+    - tail remains separate from hair and emerges anatomically from lower back
+    - hair length and tail volume do not collapse on side or back views
+    notes:
+    - Side and back views are inferred because the supplied references are front three-quarter views.
+    - Approve a four-direction anchor before requesting animation frames.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/admire-vega-uniform/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+  race-outfit:
+    outfit:
+      outfit_id: race_outfit_v1
+      top: royal_blue_fitted_bodice_with_dark_cape_sleeves_and_gold_fasteners
+      bottom: split_blue_skirt_with_cyan_points_and_gold_trim
+      tights: dark_mauve_thigh_high_tights
+      shoes: white_and_navy_lace_up_ankle_boots_with_gold_trim
+      palette:
+        royal_blue: '#215EB6'
+        navy: '#172B61'
+        cyan: '#66D8E8'
+        gold: '#D2A149'
+        mauve: '#5D4E65'
+        white: '#EBE8E7'
+      silhouette_notes:
+      - asymmetric dark cape sleeve volume
+      - fitted waist and split pointed skirt
+      - tall lace-up ankle boots
+      signature_details:
+      - repeated gold knot fasteners down bodice
+      - cyan triangular skirt insets
+      - white neck scarf
+    signature_features:
+    - blue cover on character_right ear
+    - black band at base of character_left ear
+    - long ash-brown wavy hair silhouette
+    - very long full tail with pale tip
+    - sleepy rose-violet eyes
+    - royal blue and gold asymmetrical race outfit
+    - repeated gold bodice fasteners
+    identity_invariants:
+    - character-side ear accessories never swap under rotation
+    - tail remains separate from hair and emerges anatomically from lower back
+    - cape sleeve remains on its designed side under rotation
+    - cyan skirt points and gold fasteners stay readable in pixel abstraction
+    notes:
+    - Side and back views are inferred because the supplied references are front three-quarter views.
+    - Approve a four-direction anchor before requesting animation frames.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/admire-vega-race-outfit/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+identity:
+  body: chibi_f_01
+  skin:
+    palette: light_warm
+    color: '#F4C8B5'
+  ears:
+    shape: long_tapered_horse_ear
+    palette: ash_brown
+    outer_color: '#59443D'
+    inner_color: '#AD7E75'
+    accessory:
+      type: blue_right_ear_cover_and_black_left_band
+      side: both
+  hair:
+    style: waist_length_layered_wave_with_long_side_locks
+    palette: ash_brown
+    base: '#59443D'
+    highlight: '#8A6658'
+  eyes:
+    style: half_lidded_round_soft
+    palette: rose_violet
+    iris: '#B76586'
+  tail:
+    style: very_long_full_wavy_tail
+    palette: ash_brown
+    color: '#59443D'
+    tip_color: '#D8D3CE'

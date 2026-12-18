@@ -1,0 +1,107 @@
+slug: rice-shower
+name: 米浴
+outfits:
+  uniform:
+    outfit:
+      outfit_id: academy_uniform_v1
+      top: white_lavender_sailor_top_with_large_navy_bow_and_gold_ring
+      bottom: white_lavender_pleated_skirt_with_ruffled_hem
+      tights: mismatched_white_and_pale_lavender_thigh_highs
+      shoes: brown_mary_jane_loafers
+      palette:
+        white: '#F5F1F3'
+        lavender: '#7961B4'
+        navy: '#352B59'
+        brown: '#604746'
+        gold: '#D7AA32'
+      silhouette_notes:
+      - short puff sleeves
+      - broad pleated skirt
+      signature_details:
+      - large navy bow
+      - gold center ring
+    signature_features:
+    - right eye covering bang
+    - one visible magenta eye
+    - character_left navy hat and blue rose
+    - very tall ears
+    - split ended dark tail
+    identity_invariants:
+    - bang always covers anatomical character_right eye
+    - hat and rose stay anatomical character_left
+    - true tail has one base and multiple tapered ends
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/rice-shower-uniform/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+  race-outfit:
+    outfit:
+      outfit_id: rice_shower_race_outfit_v1
+      top: dark_indigo_off_shouldered_gothic_bodice_with_black_lace_collar_blue_rose_and_magenta_long_sleeves
+      bottom: short_layered_indigo_petaled_skirt_with_black_butterfly_lace_and_large_asymmetric_back_bow
+      tights: sheer_mauve_thigh_highs_with_black_lace_tops
+      shoes: black_cross_strap_shoes_with_bow_ankles
+      palette:
+        indigo: '#27264D'
+        black: '#201D29'
+        magenta: '#96375F'
+        blue_rose: '#4054B8'
+        mauve: '#775067'
+        brown: '#674B3D'
+      silhouette_notes:
+      - off_shoulder gothic bodice
+      - petal skirt
+      - large angular back bow
+      signature_details:
+      - blue chest rose
+      - brown diagonal double buckle harness
+      - black butterfly lace hem
+    signature_features:
+    - covered right eye
+    - magenta eye
+    - left blue rose hat
+    - indigo gothic dress
+    - diagonal belt
+    - split dark tail
+    identity_invariants:
+    - bang covers anatomical character_right eye
+    - hat remains character_left
+    - diagonal harness direction remains fixed
+    - tail is distinct from back bow
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/rice-shower-race-outfit/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+identity:
+  body: chibi_f_01
+  skin:
+    palette: pale_cool
+    color: '#F0C5BC'
+  ears:
+    shape: very_tall_narrow_dark_brown_horse_ears
+    palette: dark_brown
+    outer_color: '#392B35'
+    inner_color: '#654555'
+    accessory:
+      type: small_navy_round_hat_with_blue_rose_and_black_feathers
+      side: character_left
+      color: '#24234D'
+  hair:
+    style: very_long_dark_brown_hair_with_character_right_eye_covering_swept_bang_and_outward_curling_ends
+    palette: espresso
+    base: '#352A31'
+    highlight: '#664A58'
+    front_streak: none
+  eyes:
+    style: shy_round
+    palette: magenta_violet
+    iris: '#C94FD4'
+  tail:
+    style: long_dark_brown_tail_with_several_tapered_split_ends
+    palette: espresso
+    color: '#3B2D35'
+    tip_color: '#6E5160'

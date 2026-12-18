@@ -1,0 +1,105 @@
+slug: satono-diamond
+name: 里见光钻
+outfits:
+  uniform:
+    outfit:
+      outfit_id: academy_uniform_v1
+      top: white_lavender_sailor_top_with_large_navy_bow_and_gold_ring
+      bottom: white_lavender_pleated_skirt_with_ruffled_hem
+      tights: white_thigh_high_socks
+      shoes: brown_mary_jane_loafers
+      palette:
+        white: '#F6F2F1'
+        lavender: '#7862B5'
+        navy: '#372C5C'
+        brown: '#5E4843'
+        gold: '#D6A92E'
+      silhouette_notes:
+      - short puff sleeves
+      - broad pleated skirt
+      signature_details:
+      - large navy bow
+      - gold center ring
+    signature_features:
+    - white forehead diamond
+    - extremely long taupe hair
+    - amber red eyes
+    - character_right green ornament and white feathers
+    - split taupe tail
+    identity_invariants:
+    - forehead diamond remains centered
+    - feather ornament stays anatomical character_right
+    - true tail remains distinct from the long hair
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/satono-diamond-uniform/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+  race-outfit:
+    outfit:
+      outfit_id: satono_diamond_race_outfit_v1
+      top: emerald_green_bell_sleeve_court_dress_with_white_pleated_bib_black_gold_corset_and_high_black_lace_collar
+      bottom: asymmetric_layered_emerald_skirt_with_gold_embroidery_black_lace_and_pale_green_back_panel
+      tights: charcoal_thigh_highs_with_gold_motifs
+      shoes: white_gold_cross_strap_heels_with_ruffled_ankles
+      palette:
+        emerald: '#4E8050'
+        dark_green: '#294C39'
+        black: '#26222B'
+        white: '#F1ECE3'
+        gold: '#C99E4C'
+        taupe: '#66505B'
+      silhouette_notes:
+      - huge bell sleeves
+      - wide asymmetric layered court skirt
+      - fitted black corset
+      signature_details:
+      - gold scroll embroidery
+      - white pleated bib
+      - diamond corset panel
+    signature_features:
+    - white forehead diamond
+    - right white feather ornament
+    - emerald gold court dress
+    - oversized bell sleeves
+    - long taupe tail
+    identity_invariants:
+    - ornament remains character_right
+    - white diamond remains centered
+    - true tail stays separate from long skirt and hair
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/satono-diamond-race-outfit/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+identity:
+  body: chibi_f_01
+  skin:
+    palette: pale_warm
+    color: '#F2C9B8'
+  ears:
+    shape: very_tall_slender_taupe_horse_ears
+    palette: taupe
+    outer_color: '#65545F'
+    inner_color: '#A3868F'
+    accessory:
+      type: green_black_gold_ribbon_with_large_white_feather_cascade
+      side: character_right
+      color: '#4E7B42'
+  hair:
+    style: extremely_long_straight_taupe_brown_hair_with_center_part_and_tapered_side_locks
+    palette: taupe_brown
+    base: '#74616B'
+    highlight: '#AF968D'
+    front_streak: white_diamond_forehead_mark
+  eyes:
+    style: warm_round
+    palette: amber_red
+    iris: '#C65C34'
+  tail:
+    style: long_full_taupe_brown_tail_with_two_tapered_tips
+    palette: taupe_brown
+    color: '#6E5964'
+    tip_color: '#B29891'

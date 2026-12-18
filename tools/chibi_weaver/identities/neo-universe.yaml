@@ -1,0 +1,105 @@
+slug: neo-universe
+name: 新宇宙
+outfits:
+  uniform:
+    outfit:
+      outfit_id: academy_uniform_v1
+      top: white_lavender_sailor_top_with_large_navy_bow_and_gold_ring
+      bottom: white_lavender_pleated_skirt_with_ruffled_hem
+      tights: white_thigh_high_socks
+      shoes: dark_brown_mary_jane_loafers
+      palette:
+        white: '#F7F4F3'
+        lavender: '#7765B8'
+        navy: '#352D61'
+        brown: '#514150'
+        gold: '#D8A931'
+      silhouette_notes:
+      - short puff sleeves
+      - broad pleated skirt
+      signature_details:
+      - large navy bow
+      - gold center ring
+    signature_features:
+    - long blonde cyan layered hair
+    - s curl ahoge
+    - cyan forehead star
+    - blue eyes
+    - blue ear gems
+    - cyan tipped tail
+    identity_invariants:
+    - cyan inner hair remains visible in every view
+    - forehead star remains cyan
+    - true tail is one separate blonde to cyan form
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/neo-universe-uniform/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+  race-outfit:
+    outfit:
+      outfit_id: neo_universe_race_outfit_v1
+      top: oversized_white_space_jacket_with_huge_round_sleeves_blue_yellow_cuffs_and_dark_inner_top
+      bottom: short_white_bubble_shorts_with_utility_pouches
+      tights: none
+      shoes: white_blue_yellow_space_sneakers_with_fluffy_ankle_cuffs
+      palette:
+        white: '#EEF3F5'
+        royal_blue: '#2764C9'
+        yellow: '#F1D43D'
+        charcoal: '#25313D'
+        cyan: '#57C7E9'
+      silhouette_notes:
+      - very oversized circular sleeves
+      - short bubble hem
+      - chunky round ankle cuffs
+      signature_details:
+      - two long black and yellow ribbon ties
+      - circular NEO badge
+      - blue yellow ring cuffs
+    signature_features:
+    - blonde cyan cosmic hair
+    - cyan forehead star
+    - oversized astronaut jacket
+    - twin long ribbon ties
+    - cyan tipped tail
+    identity_invariants:
+    - cyan underlayer is visible from sides and back
+    - one tail stays separate from hair
+    - sleeve rings remain large and symmetric
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/neo-universe-race-outfit/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+identity:
+  body: chibi_f_01
+  skin:
+    palette: pale_warm
+    color: '#F5CCBB'
+  ears:
+    shape: tall_asymmetric_gradient_horse_ears
+    palette: blonde_cyan
+    outer_color: '#F1D66F'
+    inner_color: '#55BDEB'
+    accessory:
+      type: small_blue_gem_clips
+      side: both
+      color: '#2B9DE5'
+  hair:
+    style: very_long_wavy_blonde_hair_with_cyan_inner_layers_and_single_s_curl_ahoge
+    palette: blonde_cyan
+    base: '#F3D36D'
+    highlight: '#61C9ED'
+    front_streak: cyan_star_forehead_mark
+  eyes:
+    style: sleepy_soft
+    palette: electric_blue
+    iris: '#397FE9'
+  tail:
+    style: very_long_blonde_tail_with_cyan_gradient_forked_tip
+    palette: blonde_cyan
+    color: '#EECF70'
+    tip_color: '#5BC4EB'

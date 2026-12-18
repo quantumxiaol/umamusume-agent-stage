@@ -3,4 +3,4 @@
 from chibi_weaver.schemas import MotionSpec, RenderProfile, VisualSpec
 
 __all__ = ["MotionSpec", "RenderProfile", "VisualSpec"]
-__version__ = "0.1.0"
+__version__ = "2.1.0"

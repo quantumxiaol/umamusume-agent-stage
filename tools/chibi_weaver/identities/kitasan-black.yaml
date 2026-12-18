@@ -1,0 +1,106 @@
+slug: kitasan-black
+name: 北部玄驹
+outfits:
+  uniform:
+    outfit:
+      outfit_id: academy_uniform_v1
+      top: white_lavender_sailor_top_with_large_navy_bow_and_gold_ring
+      bottom: white_lavender_pleated_skirt_with_ruffled_hem
+      tights: mismatched_white_and_pale_lavender_thigh_highs
+      shoes: brown_mary_jane_loafers_with_gold_buckles
+      palette:
+        white: '#F4F2F2'
+        lavender: '#7862B5'
+        navy: '#392D5B'
+        brown: '#604542'
+        gold: '#D5A62E'
+      silhouette_notes:
+      - puffed sleeves
+      - broad pleated skirt
+      signature_details:
+      - large navy bow
+      - gold oval ring
+    signature_features:
+    - short wild black bob
+    - wide silver white anatomical-left forelock
+    - red gold eyes
+    - anatomical-right red cord flower ornament
+    - very long black tail with silver streak
+    identity_invariants:
+    - white forelock stays anatomical character_left
+    - red cord ornament stays character_right
+    - tail remains far longer than bob
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/kitasan-black-uniform/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+  race-outfit:
+    outfit:
+      outfit_id: kitasan_black_race_outfit_v1
+      top: black_red_gold_festival_jacket_with_tan_chest_panel_one_open_shoulder_and_wide_patterned_sleeves
+      bottom: short_tan_black_pleated_skirt_with_red_sash_and_white_red_braided_ropes
+      tights: dark_navy_thigh_highs_with_red_top_bands
+      shoes: black_red_gold_zori_inspired_ankle_boots
+      palette:
+        black: '#1F2930'
+        red: '#C92F35'
+        tan: '#D5A34F'
+        white: '#F2EEE5'
+        gold: '#D6A342'
+        navy: '#253341'
+      silhouette_notes:
+      - wide festival sleeves
+      - long red scarf panels
+      - thick braided side ropes and tassels
+      signature_details:
+      - wave and flower sleeve patterns
+      - red white rope belt
+      - gold bells and red tassels
+    signature_features:
+    - wild black bob
+    - silver white left forelock
+    - red gold eyes
+    - right red cord ornament
+    - long black silver tail
+    - festival ropes and tassels
+    identity_invariants:
+    - forelock and head ornament do not swap sides
+    - thick braided ropes are garment details not extra tails
+    - true tail stays black and emerges from lower back
+    notes:
+    - Side and back views are inferred from front references.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/kitasan-black-race-outfit/atlas.png
+      notes: Existing 5 x 4 atlas. Use stand/<direction>/000 rectangles from atlas.json.
+identity:
+  body: chibi_f_01
+  skin:
+    palette: light_warm
+    color: '#F4C8B7'
+  ears:
+    shape: upright_black_horse_ears
+    palette: black
+    outer_color: '#25272C'
+    inner_color: '#6C6264'
+    accessory:
+      type: red_mizuhiki_bow_with_pale_flower
+      side: character_right
+      color: '#D52F38'
+  hair:
+    style: short_fluffy_black_bob_with_outward_side_tufts_and_top_cowlick
+    palette: black_silver
+    base: '#24272D'
+    highlight: '#555B65'
+    front_streak: wide_silver_white_character_left_bang
+  eyes:
+    style: round_energetic
+    palette: sunset_red_gold
+    iris: '#D34A35'
+  tail:
+    style: extremely_long_black_tail_with_silver_side_streak
+    palette: black_silver
+    color: '#25282E'
+    tip_color: '#646A73'

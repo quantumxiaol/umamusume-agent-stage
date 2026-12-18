@@ -113,7 +113,7 @@ class VisualSpec(StrictModel):
 
 class MotionSpec(StrictModel):
     schema_version: Literal[1] = 1
-    motion_id: str
+    motion_id: str = Field(pattern=r"^[a-z][a-z0-9_-]*$")
     directions: list[Direction] = Field(default_factory=lambda: list(Direction), min_length=1)
     frame_count: int = Field(ge=1, le=32)
     fps: float = Field(gt=0, le=60)
@@ -121,6 +121,15 @@ class MotionSpec(StrictModel):
     in_place: bool = True
     anchor: Literal["bottom_center"] = "bottom_center"
     pose_notes: list[str] = Field(default_factory=list)
+
+    @property
+    def keys(self) -> list[str]:
+        """Row-major sheet: one column per facing and one row per time step."""
+        return [
+            f"{self.motion_id}/{direction.value}/{index:03d}"
+            for index in range(self.frame_count)
+            for direction in self.directions
+        ]
 
     @field_validator("directions")
     @classmethod
@@ -164,4 +173,45 @@ def dump_yaml_model(value: BaseModel, path: str | Path) -> None:
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     with target.open("w", encoding="utf-8") as handle:
-        yaml.safe_dump(value.model_dump(mode="json", exclude_none=True), handle, sort_keys=False)
+        yaml.safe_dump(
+            value.model_dump(mode="json", exclude_none=True),
+            handle,
+            sort_keys=False,
+            allow_unicode=True,
+        )
+
+
+class Identity(StrictModel):
+    """One stable body, multiple looks. References are relative to the tool root."""
+
+    slug: str = Field(pattern="^[a-z][a-z0-9-]*$")
+    name: str = Field(min_length=1)
+    identity: dict[str, Any]
+    outfits: dict[str, dict[str, Any]] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def check_looks(self) -> Identity:
+        if set(self.identity) != {"body", "skin", "eyes", "hair", "ears", "tail"}:
+            raise ValueError("Expected body, skin, eyes, hair, ears, tail")
+        for key, look in self.outfits.items():
+            if (set(look) & self.identity.keys()) - {"tail"}:
+                raise ValueError("Do not override permanent traits in an outfit")
+            self.visual(key)
+        return self
+
+    def visual(self, outfit: str, replacement: OutfitSpec | None = None) -> VisualSpec:
+        if outfit not in self.outfits:
+            raise ValueError(f"No {outfit} for {self.slug}")
+        fields = self.identity | self.outfits[outfit]
+        if replacement:
+            fields["outfit"] = replacement
+            # Keep the existing outfit as a reference for body proportions only.
+            for field in ("signature_features", "identity_invariants", "notes"):
+                fields[field] = [
+                    item
+                    for item in fields.get(field, [])
+                    if all(item in other.get(field, []) for other in self.outfits.values())
+                ]
+            fields["signature_features"] += [self.slug, *replacement.signature_details]
+            fields["notes"].append("Use the old outfit references for body proportions only.")
+        return VisualSpec(character_id=self.slug, display_name=self.name, **fields)
