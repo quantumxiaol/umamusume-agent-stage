@@ -1,39 +1,25 @@
+import campus from "./campus-life.json";
 import students from "./students.json";
 
 type Student = keyof typeof students;
-type Occupants = readonly [Student, Student?];
+type Occupants = readonly [Student] | readonly [Student, Student];
 export type House = "ritto" | "miho";
 export type Hall = `${House}_${1 | 2}f`;
 
 // Room numbers are game assignments. Share a room only when the two residents
 // are paired in the project's character cards. Other beds stay available.
-export const rooms = {
-  ritto_101: ["special-week", "silence-suzuka"],
-  ritto_102: ["tokai-teio", "mayano-top-gun"],
-  ritto_103: ["kitasan-black", "satono-diamond"],
-  ritto_104: ["admire-vega", "curren-chan"],
-  ritto_105: ["neo-universe", "still-in-love"],
-  ritto_106: ["cheval-grand", "win-variation"],
-  ritto_107: ["mejiro-mcqueen"],
-  ritto_201: ["daiwa-scarlet"],
-  ritto_202: ["mihono-bourbon"],
-  ritto_203: ["nice-nature"],
-  ritto_204: ["aston-machan"],
-  ritto_205: ["smart-falcon"],
-  ritto_206: ["gentildonna"],
-  ritto_207: ["vivlos"],
-  miho_101: ["rice-shower"],
-  miho_102: ["grass-wonder"],
-  miho_103: ["manhattan-cafe"],
-  miho_104: ["almond-eye"],
-  miho_105: ["chrono-genesis"],
-  miho_201: ["curren-bouquetdor"],
-  miho_202: ["loves-only-you"],
-  miho_203: ["verxina"],
-  miho_204: ["victoire-pisa"],
-} as const satisfies Record<`${House}_${number}`, Occupants>;
+export type Room = keyof typeof campus.rooms;
+function occupantsOf(room: Room): Occupants {
+  const ids = campus.rooms[room];
+  if (ids.length < 1 || ids.length > 2 || !ids.every((id) => Object.hasOwn(students, id)))
+    throw Error("Invalid room " + room);
+  const [first, second] = ids as Student[];
+  return second ? [first!, second] : [first!];
+}
+export const rooms = Object.fromEntries(
+  (Object.keys(campus.rooms) as Room[]).map((room) => [room, occupantsOf(room)]),
+) as Record<Room, Occupants>;
 
-export type Room = keyof typeof rooms;
 export const halls: Record<Hall, string> = {
   ritto_1f: "栗东寮一楼",
   ritto_2f: "栗东寮二楼",
@@ -62,6 +48,7 @@ for (const place of roomIds) {
     addresses.set(id, { place, side });
   });
 }
+if (addresses.size !== Object.keys(students).length) throw Error("Missing student bed");
 export function addressOf(id: string) {
   const address = addresses.get(id);
   if (!address) throw Error("Missing room for " + id);

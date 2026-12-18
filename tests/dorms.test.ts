@@ -24,7 +24,7 @@ it("places exactly one door for each twin room on the correct floor", () => {
   expect(hallIds).toHaveLength(4);
   expect(roomIds).toHaveLength(23);
   expect(roomIds.flatMap(occupants).sort()).toEqual([...residents].sort());
-  expect(roomIds.filter((id) => occupants(id).length === 2)).toHaveLength(6);
+  expect(roomIds.filter((id) => occupants(id).length === 2)).toHaveLength(residents.length - roomIds.length);
   for (const hall of hallIds) {
     const z = world[hall];
     const doors = z.exits.filter((e) => isRoom(e.to));

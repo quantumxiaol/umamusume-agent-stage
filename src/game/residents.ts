@@ -1,6 +1,8 @@
+import campus from "./campus-life.json";
+import { isPastime, type Pastime } from "./pastimes";
 import students from "./students.json";
 import { addressOf, roomNames } from "./dorms";
-import { bedside, point, type Place } from "./world";
+import { bedside, point, names, type Place } from "./world";
 
 export const residents = Object.keys(students);
 export function homeOf(id: string) {
@@ -9,35 +11,16 @@ export function homeOf(id: string) {
   return { place, pos: bedside(side), label: roomNames[place] + " · " + (side === 0 ? "左床" : "右床") };
 }
 
-// Morning gathering, preferred practice, evening pastime.
-export const interests = {
-  "special-week": ["cafeteria", "training_ground", "bakery_shop"],
-  "silence-suzuka": ["main_lobby", "training_ground", "dormitory"],
-  "tokai-teio": ["classroom", "training_ground", "goddess_plaza"],
-  "mejiro-mcqueen": ["main_lobby", "training_ground", "shopping_street"],
-  "rice-shower": ["goddess_plaza", "library", "shrine"],
-  "admire-vega": ["goddess_plaza", "training_ground", "riverbank"],
-  "kitasan-black": ["academy_gate", "gym", "shrine"],
-  "satono-diamond": ["academy_gate", "pool", "bakery_shop"],
-  "almond-eye": ["library", "training_ground", "clubroom"],
-  "aston-machan": ["goddess_plaza", "clubroom", "shopping_street"],
-  "cheval-grand": ["classroom", "pool", "riverbank"],
-  "chrono-genesis": ["library", "gym", "station"],
-  "curren-bouquetdor": ["council", "pool", "shopping_street"],
-  "curren-chan": ["main_lobby", "clubroom", "shopping_street"],
-  "daiwa-scarlet": ["classroom", "gym", "library"],
-  gentildonna: ["training_ground", "gym", "clubroom"],
-  "grass-wonder": ["library", "training_ground", "shrine"],
-  "loves-only-you": ["main_lobby", "pool", "goddess_plaza"],
-  "manhattan-cafe": ["library", "library", "shopping_street"],
-  "mayano-top-gun": ["cafeteria", "pool", "park"],
-  "mihono-bourbon": ["training_ground", "gym", "riverbank"],
-  "neo-universe": ["goddess_plaza", "library", "goddess_plaza"],
-  "nice-nature": ["academy_gate", "training_ground", "park"],
-  "smart-falcon": ["goddess_plaza", "clubroom", "station"],
-  "still-in-love": ["dormitory", "library", "shrine"],
-  verxina: ["council", "training_ground", "library"],
-  "victoire-pisa": ["training_ground", "gym", "clubroom"],
-  vivlos: ["cafeteria", "pool", "station"],
-  "win-variation": ["dormitory", "training_ground", "riverbank"],
-} satisfies Record<keyof typeof students, [Place, Place, Place]>;
+// Morning destination, practice, evening destination and preferred free activity.
+type Student = keyof typeof students;
+export const interests = {} as Record<Student, [Place, Place, Place]>;
+const likes = {} as Record<Student, Pastime>;
+for (const id of Object.keys(students) as Student[]) {
+  const [morning, practice, evening, hobby] = campus.routines[id];
+  const valid = (place: string | undefined): place is Place => !!place && Object.hasOwn(names, place);
+  if (!valid(morning) || !valid(practice) || !valid(evening) || !isPastime(hobby))
+    throw Error("Invalid routine for " + id);
+  interests[id] = [morning, practice, evening];
+  likes[id] = hobby;
+}
+export const favorite = (id: string) => likes[id as Student];

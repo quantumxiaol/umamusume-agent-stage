@@ -14,47 +14,13 @@ import {
   type Pastime,
   type Period,
 } from "./pastimes";
-import { interests, residents } from "./residents";
+import { favorite, interests, residents } from "./residents";
 import { agenda, studentAt } from "./schedule";
 import students from "./students.json";
 import { names } from "./world";
 
 const people: Record<string, string> = students;
-// Personal preferences for free time. Scheduled classes, training and dorm
-// assignments remain in the timetable, not in this table.
-const likes: Record<keyof typeof students, Pastime> = {
-  "admire-vega": "river",
-  "almond-eye": "tactics",
-  "aston-machan": "flowers",
-  "cheval-grand": "river",
-  "chrono-genesis": "study",
-  "curren-bouquetdor": "shrine",
-  "curren-chan": "flowers",
-  "daiwa-scarlet": "study",
-  gentildonna: "tactics",
-  "grass-wonder": "shrine",
-  "kitasan-black": "park",
-  "loves-only-you": "fountain",
-  "manhattan-cafe": "study",
-  "mayano-top-gun": "park",
-  "mejiro-mcqueen": "bread",
-  "mihono-bourbon": "tactics",
-  "neo-universe": "fountain",
-  "nice-nature": "river",
-  "rice-shower": "flowers",
-  "satono-diamond": "shrine",
-  "silence-suzuka": "river",
-  "smart-falcon": "fountain",
-  "special-week": "meal",
-  "still-in-love": "park",
-  "tokai-teio": "tactics",
-  verxina: "flowers",
-  "victoire-pisa": "study",
-  vivlos: "bread",
-  "win-variation": "tactics",
-};
-
-export const favorite = (id: string) => likes[id as keyof typeof students];
+export { favorite };
 
 function occupied(a: Progress, id: string, start: number, end: number) {
   if (a.companions.some((c) => c.id === id && c.joined < end && c.until > start)) return true;

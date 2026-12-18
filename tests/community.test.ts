@@ -12,10 +12,10 @@ import { reload } from "./helpers";
 const rice = "rice-shower",
   suzuka = "silence-suzuka";
 
-it("keeps 30 distinct playable saves under one clock, including outfits, crops and resources", () => {
+it("keeps distinct playable saves under one clock, including outfits, crops and resources", () => {
   let g = new Campus();
   expect(g.a.player).toBe("trainer");
-  expect(residents).toHaveLength(29);
+  expect(residents.length).toBeGreaterThanOrEqual(29);
   const ids = Object.keys(roster);
   const goals = ids.map((player, i) => {
     g.change(player, i % 2 === 1);
@@ -42,7 +42,7 @@ it("keeps 30 distinct playable saves under one clock, including outfits, crops a
   });
   g.waitUntil(650);
   g = reload(g);
-  expect(Object.keys(g.a.lives)).toHaveLength(29);
+  expect(Object.keys(g.a.lives).sort()).toEqual([...residents].sort());
   for (const goal of goals) {
     g.change(goal.player);
     expect(g.a).toMatchObject({ ...goal, minute: 650 });
@@ -113,7 +113,7 @@ function location(id: string) {
 }
 
 it("assigns a separate bed to each student and traverses every weekday and weekend itinerary on foot", () => {
-  expect(new Set(residents.map((id) => JSON.stringify(location(id)))).size).toBe(29);
+  expect(new Set(residents.map((id) => JSON.stringify(location(id)))).size).toBe(residents.length);
   for (const day of [1, 2, 3, 6, 7, 14]) {
     for (const id of residents) {
       expect(studentAt(id, 420, day)).toMatchObject(location(id));

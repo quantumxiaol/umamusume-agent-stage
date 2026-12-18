@@ -22,7 +22,7 @@ it("prefers recovery, food and a change of scene over hobbies, then varies recen
   const a = fresh(),
     n = a.town.life.needs[suzuka]!;
   const choice = () => choosePastime(a, suzuka, "noon");
-  expect(Object.keys(a.town.life.needs)).toHaveLength(29);
+  expect(Object.keys(a.town.life.needs)).toEqual(residents);
   for (const id of residents) expect(pastimes[favorite(id)]).toBeDefined();
   Object.assign(n, { energy: 6, fullness: 15, mood: 30 });
   expect(choice()).toEqual({ kind: "rest", reason: "tired" });
