@@ -1,0 +1,85 @@
+# Stand/down coordinates on the original 64px cell, inclusive. All sides here are
+# screen coordinates. A null eye is covered by hair. Never draw over that fringe.
+# eyes: [left span, right span, top, bottom]   mouth: [x, y]
+# ear: [x of tip, y of root]   hem: last row of the skirt   boots: [sock, shoe]
+# tail: [inner x of the free end (negative for left), hinge y, outer x if needed].
+# For a hidden tail, peek: [source pose, left, top, right, bottom, x, y] places the
+# cropped side-view tip behind the skirt. Crop bounds are half-open.
+admire-vega:
+  uniform: {eyes: [[23,26], [31,34], 23,24], mouth: [29,27], ear: [20,13], hem: 46, tail: [35,48]}
+  race-outfit: {eyes: [[23,26], [31,34], 23,24], mouth: [29,27], ear: [20,13], hem: 45, tail: [35,48], boots: [65454c, 44303f]}
+almond-eye:
+  uniform: {eyes: [[25,28], [33,36], 25,27], mouth: [30,30], ear: [22,15], hem: 48, tail: [37,49]}
+  race-outfit: {eyes: [[25,28], [33,36], 25,27], mouth: [30,30], ear: [22,15], hem: 48, tail: [38,49], boots: [d5e6fa, 456595]}
+aston-machan:
+  uniform: {eyes: [[24,26], [31,33], 22,25], mouth: [29,27], ear: [21,12], hem: 46, tail: [36,46]}
+  race-outfit: {eyes: [[24,26], [31,33], 22,25], mouth: [29,27], ear: [21,12], hem: 46, tail: [36,46], boots: [654737, a75434]}
+cheval-grand:
+  uniform: {eyes: [[24,28], [33,36], 24,27], mouth: [31,29], ear: [23,11], hem: 49, tail: [37,49]}
+  race-outfit: {eyes: [[25,28], [33,36], 24,27], mouth: [30,28], ear: [23,11], hem: 48, tail: [38,48], boots: [d4e9fa, 4667ad]}
+chrono-genesis:
+  uniform: {eyes: [[27,29], [34,36], 23,26], mouth: [32,28], ear: [24,13], hem: 47, tail: [38,49]}
+  race-outfit: {eyes: [[27,28], [33,35], 22,25], mouth: [31,27], ear: [24,13], hem: 47, tail: [37,49], boots: [6d3240, b23130]}
+curren-bouquetdor:
+  uniform: {eyes: [[26,28], [34,36], 24,26], mouth: [31,28], ear: [21,14], hem: 48, tail: [-25,49]}
+  race-outfit: {eyes: [[27,29], [34,36], 24,26], mouth: [32,28], ear: [23,14], hem: 49, tail: [-26,52], boots: [e4bca2, 40282c]}
+curren-chan:
+  uniform: {eyes: [[25,28], [33,36], 23,26], mouth: [31,28], ear: [23,13], hem: 46, tail: [37,49]}
+  race-outfit: {eyes: [[25,28], [33,36], 23,26], mouth: [31,28], ear: [23,13], hem: 46, tail: [37,49], boots: [623734, 69201f]}
+daiwa-scarlet:
+  uniform: {eyes: [[27,29], [34,36], 23,25], mouth: [31,28], ear: [25,12], hem: 47, peek: [stand/left/000, 32, 45, 39, 60, 35, 44]}
+  race-outfit: {eyes: [[26,28], [34,35], 23,25], mouth: [31,28], ear: [25,12], hem: 47, peek: [stand/left/000, 32, 46, 40, 59, 35, 44], boots: [e1e1fd, 274b9c]}
+gentildonna:
+  uniform: {eyes: [[24,26], [31,34], 22,25], mouth: [28,27], ear: [23,12], hem: 46, tail: [36,46]}
+  race-outfit: {eyes: [[23,25], [30,32], 22,24], mouth: [27,26], ear: [22,12], hem: 45, tail: [38,46], boots: [f5cca4, 80342a]}
+grass-wonder:
+  uniform: {eyes: [[25,27], [32,35], 21,23], mouth: [30,25], ear: [23,13], hem: 45, tail: [37,46]}
+  race-outfit: {eyes: [[25,27], [32,34], 21,23], mouth: [30,25], ear: [23,13], hem: 45, tail: [38,46], boots: [5b3934, 98604a]}
+kitasan-black:
+  uniform: {eyes: [[27,29], [33,35], 23,25], mouth: [31,27], ear: [23,12], hem: 47, tail: [37,49]}
+  race-outfit: {eyes: [[27,28], [33,35], 23,25], mouth: [31,27], ear: [23,12], hem: 47, tail: [37,49], boots: [202334, 982528]}
+loves-only-you:
+  uniform: {eyes: [[26,28], [33,35], 21,24], mouth: [31,25], ear: [21,13], hem: 46, tail: [37,49]}
+  race-outfit: {eyes: [[25,27], [32,34], 21,24], mouth: [30,26], ear: [20,12], hem: 46, tail: [39,49], boots: [eccbbb, 3c2035]}
+manhattan-cafe:
+  uniform: {eyes: [[27,29], null, 23,25], mouth: [31,27], ear: [23,13], hem: 47, tail: [37,50]}
+  race-outfit: {eyes: [[27,29], null, 23,25], mouth: [31,27], ear: [23,13], hem: 46, tail: [38,50], boots: [3c3649, 202135]}
+mayano-top-gun:
+  uniform: {eyes: [[26,29], [34,36], 22,24], mouth: [32,27], ear: [24,13], hem: 47, tail: [38,48]}
+  race-outfit: {eyes: [[27,29], [34,36], 22,24], mouth: [32,27], ear: [24,13], hem: 47, peek: [stand/left/000, 32, 44, 44, 58, 36, 43], boots: [624839, 9e492c]}
+mejiro-mcqueen:
+  uniform: {eyes: [[24,27], [32,35], 21,24], mouth: [30,26], ear: [22,12], hem: 45, tail: [36,47]}
+  race-outfit: {eyes: [[25,28], [33,36], 21,24], mouth: [31,26], ear: [24,12], hem: 45, tail: [37,47], boots: [598266, 312444]}
+mihono-bourbon:
+  uniform: {eyes: [[26,28], [33,35], 24,27], mouth: [31,29], ear: [24,13], hem: 47, tail: [37,49]}
+  race-outfit: {eyes: [[26,28], [32,34], 22,24], mouth: [30,26], ear: [23,13], hem: 44, tail: [38,47], boots: [aaa6c0, 473c54]}
+neo-universe:
+  uniform: {eyes: [[25,28], [32,36], 25,26], mouth: [30,28], ear: [22,15], hem: 47, tail: [37,49]}
+  race-outfit: {eyes: [[26,29], [33,36], 24,26], mouth: [31,28], ear: [23,15], hem: 47, tail: [38,47], boots: [bceefa, 1854a0]}
+nice-nature:
+  uniform: {eyes: [[25,28], [33,36], 23,25], mouth: [30,28], ear: [23,13], hem: 47, tail: [37,46]}
+  race-outfit: {eyes: [[25,28], [33,36], 21,25], mouth: [30,27], ear: [23,13], hem: 45, tail: [37,47], boots: [a23936, 693435]}
+rice-shower:
+  uniform: {eyes: [null, [33,36], 25,27], mouth: [31,29], ear: [39,14], hem: 49, tail: [37,51]}
+  race-outfit: {eyes: [null, [33,35], 21,23], mouth: [31,26], ear: [37,14], hem: 47, tail: [37,48], boots: [684364, 312239]}
+satono-diamond:
+  uniform: {eyes: [[26,29], [34,37], 24,26], mouth: [31,28], ear: [23,14], hem: 47, tail: [-25,49]}
+  race-outfit: {eyes: [[28,30], [34,36], 20,22], mouth: [32,24], ear: [25,12], hem: 46, peek: [stand/left/000, 37, 47, 42, 59, 39, 44], boots: [ecc9ab, 6d3738]}
+smart-falcon:
+  uniform: {eyes: [[26,29], [34,36], 24,26], mouth: [31,28], ear: [23,13], hem: 47, tail: [37,49]}
+  race-outfit: {eyes: [[26,28], [33,35], 21,23], mouth: [30,25], ear: [24,12], hem: 43, tail: [37,46], boots: [edd1b0, c13662]}
+still-in-love:
+  uniform: {eyes: [[23,25], [31,34], 22,25], mouth: [29,28], ear: [22,13], hem: 47, tail: [36,46]}
+  race-outfit: {eyes: [[23,26], [31,34], 21,24], mouth: [29,26], ear: [22,13], hem: 47, tail: [38,48], boots: [b33733, 983137]}
+verxina:
+  uniform: {eyes: [[25,27], [32,34], 21,23], mouth: [30,25], ear: [23,13], hem: 44, tail: [36,46]}
+  race-outfit: {eyes: [[24,26], [31,34], 22,24], mouth: [29,26], ear: [23,13], hem: 44, tail: [36,47], boots: [2b2441, 272548]}
+victoire-pisa:
+  uniform: {eyes: [[26,28], [33,36], 22,24], mouth: [31,27], ear: [23,13], hem: 46, tail: [37,48]}
+  race-outfit: {eyes: [[27,29], [34,37], 21,24], mouth: [32,26], ear: [26,13], hem: 50, peek: [walk/left/000, 39, 42, 49, 53, 37, 46], boots: [a23449, 302b57]}
+vivlos:
+  uniform: {eyes: [[27,30], [34,36], 22,24], mouth: [32,27], ear: [25,13], hem: 45, tail: [37,47,41]}
+  race-outfit: {eyes: [[26,29], [34,36], 22,24], mouth: [32,26], ear: [25,12], hem: 45, tail: [39,47], boots: [ece9df, 695047]}
+win-variation:
+  uniform: {eyes: [[26,29], [33,36], 22,24], mouth: [31,25], ear: [24,13], hem: 46, tail: [38,48]}
+  race-outfit: {eyes: [[26,29], [33,36], 22,24], mouth: [31,27], ear: [22,12], hem: 46, peek: [stand/left/000, 33, 44, 46, 54, 34, 45], boots: [633039, 46252c]}

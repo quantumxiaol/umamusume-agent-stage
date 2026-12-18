@@ -15,10 +15,18 @@ uv run chibiweaver motion-spec run -o output/work/run.yaml
 
 [安装说明](skills/chibi-sprite/references/stage.md)包含双服装预检、房间日程和单动作安装。命令默认预检，加 `--apply` 才写入。通用输出见[运行时](docs/runtime.md)。
 
-## 六套试点动画
+## 重建在校生的动作
 
-在本目录运行 `uv run python pilots.py`，用仓库内已有的三位学生、两套服装制作试片。打开 `output/pilots/<包名>.gif` 检查四向跑步、坐姿、道具和表情。生成器为这六套图集单独设定了眼睛、耳朵、腿部和衣摆的像素位置。更换原图后需要复核这些位置，其他角色按技能流程单独制作。
+29 位学生各有制服和决胜服，每套包含 13 个动作。四向跑步每个方向 4 帧，另外 12 个动作各有 2 帧正面图。两个脚本只读取项目内已有的基础图集，在本机制作和检查候选图。
 
-默认只写入本地预览目录。`--apply --replace` 会更新六套已安装动作，包括可能手动修过的图。只需修一个动作时请用 `install-motion`。基础图集保持独立。
+| 角色 | 预检命令 | 预览位置 |
+| --- | --- | --- |
+| 无声铃鹿、特别周、东海帝皇 | `uv run python pilots.py` | `output/pilots/<包名>.gif` |
+| 其余 26 位学生 | `uv run python roster.py` | `output/roster/<包名>.gif` |
+| 单套示例 | `uv run python roster.py --slug rice-shower --outfit race-outfit` | `output/roster/rice-shower-race-outfit.gif` |
+
+[poses.yaml](poses.yaml) 按服装保存眼睛、嘴、耳尖、衣摆、靴子和尾巴的位置。遮住的眼睛标为 `null`，部分正面图的尾巴完全藏在身后，用 `peek` 标出同套侧面图的尾尖。更换基础图集后请重新定位，并逐帧复查跑步、眨眼、摆尾以及持物时的手部。
+
+默认只写入本地预览目录。加 `--apply` 安装新动作，覆盖已安装的动作还需 `--replace`。批量覆盖会替换选中范围内的手工修图。只需修一个动作时请用 `install-motion`。基础图集保持独立。
 
 本工具与示例属于非官方、非商业粉丝项目。示例角色和作品相关权利归原权利人所有，参见项目根目录声明。

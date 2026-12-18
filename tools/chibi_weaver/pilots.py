@@ -71,6 +71,11 @@ def expression(im, r, action, phase):
     if (action == "talk" and phase) or action == "surprised":
         d.rectangle((x - 1, m - 1, x + 1, m + 1), INK)
         d.line((x, m, x, m + 1), "#f1757a")
+    speech(d, r, action, phase)
+
+
+def speech(d, r, action, phase):
+    x, m = r.mouth, r.lip
     if action == "happy":
         d.line([(x - 1, m), (x, m + 1), (x + 1, m)], INK)
         # Keep the heart within the width of the silhouette.
@@ -129,6 +134,12 @@ def seated(stand, r, action, phase):
     im.paste(body, (0, delta), body)
     if action == "sit":
         return im
+    return hold(im, r, action, phase, delta)
+
+
+def hold(im, r, action, phase, delta, elbow=42):
+    d = ImageDraw.Draw(im)
+    x = r.mouth
     y = r.lip + delta + (5 if action == "read" or not phase else 0)
     if action == "read":
         # Cover, page block, moving page and bookmark.
@@ -157,8 +168,8 @@ def seated(stand, r, action, phase):
         grip = 6
     for s in (-1, 1):
         a = x + s * grip
-        d.line((x + s * 8, 42, a, y + 5), INK, 5)
-        d.line((x + s * 8, 42, a, y + 5), r.stockings, 3)
+        d.line((x + s * 8, elbow, a, y + 5), INK, 5)
+        d.line((x + s * 8, elbow, a, y + 5), r.stockings, 3)
         d.rounded_rectangle((a - 2, y + 3, a + 2, y + 7), 1, r.skin, INK)
     return im
 
@@ -244,10 +255,14 @@ def build(base, r, action, direction, phase):
 def render(bundle):
     base = read_base(STAGE / "content/characters" / bundle)
     rig = RIGS[bundle]
+    return animate(base, rig, build, bundle)
+
+
+def animate(base, rig, pose_for, bundle):
     sheets = {}
     for action, spec in specs().items():
         raw = [
-            build(base, rig, action, d, phase)
+            pose_for(base, rig, action, d, phase)
             for phase in range(spec.frame_count)
             for d in spec.directions
         ]
@@ -277,6 +292,24 @@ def review(sheets, tick):
     return page.resize((512, 624), Image.Resampling.NEAREST)
 
 
+def save_candidates(sheets, out, bundle, preview=True):
+    folder = out / bundle
+    folder.mkdir(parents=True, exist_ok=True)
+    files = {}
+    for action, sheet in sheets.items():
+        path = folder / (action + ".png")
+        target = STAGE / "src/art/motions" / bundle / path.name
+        files[target] = encode_sheet(sheet)
+        path.write_bytes(files[target])
+    if preview:
+        pages = [review(sheets, t) for t in range(32)]
+        pages[0].save(
+            out / (bundle + ".gif"), save_all=True, append_images=pages[1:], duration=100, loop=0
+        )
+        pages[16].save(out / (bundle + ".png"))
+    return files
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply", action="store_true")
@@ -286,21 +319,10 @@ def main():
     out = TOOL / "output/pilots"
     for bundle in RIGS:
         sheets = render(bundle)
-        folder = out / bundle
-        folder.mkdir(parents=True, exist_ok=True)
-        for action, sheet in sheets.items():
-            path = folder / (action + ".png")
-            path.write_bytes(encode_sheet(sheet))
-            target = STAGE / "src/art/motions" / bundle / path.name
-            if args.apply and target.exists() and not args.replace:
-                raise ValueError(f"Use --replace for {target}")
-            files[target] = path.read_bytes()
-        pages = [review(sheets, t) for t in range(32)]
-        pages[0].save(
-            out / (bundle + ".gif"), save_all=True, append_images=pages[1:], duration=100, loop=0
-        )
-        pages[16].save(out / (bundle + ".png"))
+        files.update(save_candidates(sheets, out, bundle))
         print(bundle, "OK")
+    if args.apply and not args.replace and any(target.exists() for target in files):
+        raise ValueError("Use --replace to update installed motions")
     changed = write_batch(STAGE, files, args.apply)
     print(len(changed), "changed" if args.apply else "would change", "· previews in", out)
 

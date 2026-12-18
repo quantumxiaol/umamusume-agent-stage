@@ -34,6 +34,10 @@ uv run chibiweaver install-stage output/enroll --student output/student.yaml
 
 应用时同时写入两个角色包、students.json 和 campus-life.json。新增学生也要保留 `identities/<slug>.yaml` 便于复用。给现有学生换基础图时登记内容必须与现有记录一致，预检使用 `--replace`。只换一套时把另一套原样放到工作目录。复核原先的扩展动作是否仍与新衣服匹配。训练员只有 `trainer` 一个基础包，不使用学生登记命令。
 
+## 复用在校生的动作定位
+
+先看[重建命令与覆盖范围](../../../README.md#重建在校生的动作)。无声铃鹿、特别周和东海帝皇使用 `pilots.py` 里的定位，其余已校准的学生用 `poses.yaml` 与 `roster.py`。优先用 `--slug` 和 `--outfit` 缩小重建范围。更换原图后先检查遮眼的刘海、饰品方向、鞋尖与尾巴的边界。未标定的造型先按原图重新定位。
+
 ## 只增加一个动作
 
 ```sh
