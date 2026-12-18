@@ -2,7 +2,9 @@
 
 一款可以在浏览器里自由漫步的单人像素校园 RPG。新学期从三女神广场开始，默认扮演训练员。按 **C** 可以换成任意一位学生，按 **V** 可以跟着她从早晨起床走到晚上回寮。
 
-**V2.1 · 马娘自主生活**　每天 11:00 和 18:00，同学们会根据精力、饱腹、心情和朋友关系安排空闲时间。有人去食堂，有人想去河堤吹风，还可能主动约你见面。点击右上角的时钟快进到 11:00，按 **V → 自由时光** 就能看到今天的选择。
+**V2.3 · 会读书、吃饭和入睡的同学**　按 **C → 动作预览**，可以看无声铃鹿、特别周和东海帝皇的制服与决胜服动画。按 **V** 跟随东海帝皇，上午能看到她在教室读书。想看室友入睡，可以跟随无声铃鹿，把时间快进到 **22:45**，去栗东寮 101 室看看。
+
+**马娘自主生活**　每天 11:00 和 18:00，同学们会根据精力、饱腹、心情和朋友关系安排空闲时间。有人去食堂，有人想去河堤吹风，还可能主动约你见面。点击右上角的时钟快进到 11:00，按 **V → 自由时光** 就能看到今天的选择。
 
 训练员和 29 位学生各有个人进度。你可以带上最多三位同学穿过校园，一起自习、用餐或看比赛。到了训练场，训练员在场边指导，学生自己跑圈。日常生活在本机运行，无需模型。详见[个人存档与学园动态](docs/living-campus.md)、[一周试玩路线](docs/roadmap.md)和 [Agent 交谈指南](docs/agent-integration.md)。
 
@@ -51,7 +53,7 @@ pnpm dev
 | 互动与确认 | E、空格或点击人物、设施和按钮 |
 | 自由交谈 | 同学互动时按 T，Enter 发送，Esc 退出 |
 | 学园地图、学园手帐 | M、J 或点击左上角地图、底栏红色手帐 |
-| 背包、角色与服装 | B、C 或点击背包进入，支持 29 位学生和训练员 |
+| 背包、角色与服装 | B、C 或点击背包进入，支持 29 位学生和训练员。C 里的「动作预览」可以单独试看片段 |
 | 同行队伍 | P 或点击左上角「同行」，选活动、交谈、道别或全员解散 |
 | 学园动态 | V 查看全员行程、自由时光、个人回忆和校园见闻，选择「跟随视角」 |
 | 跟随时 | 空格切换 1、5、20 倍速，N 到下一站，V 换人，Esc 退出 |
@@ -103,7 +105,7 @@ pnpm dev
 - [场边指导](src/game/coaching.ts)管理学员成绩和训练档案。[邀约解析](src/game/planner.ts)和[赴约结算](src/game/dates.ts)处理日程变更。[同行](src/game/company.ts)与[队伍活动](src/game/group.ts)管理跨区跟随和共同回忆。
 - [作息](src/game/schedule.ts)、[邀约](src/game/invitations.ts)、[合练](src/game/friendship.ts)、[校历](src/game/calendar.ts)和[出游](src/game/outings.ts)管理跨区域、跨日与跨周活动。
 - [地面](src/art/ground.ts)、[场景物件](src/art/scenery.ts)、[镜头与绘制](src/art/view.ts)、[全景导览](src/art/guide.ts) 共同构成地图。场景美术及原始提示词见 [制作记录](docs/scenery.md)。
-- [ChibiWeaver](tools/chibi_weaver/README.md) 包含自有角色工具、技能、测试和示例，用来制作角色。运行资源集中在 [content/characters](content/characters)。
+- [ChibiWeaver 2.1](tools/chibi_weaver/README.md) 提供[制作技能](tools/chibi_weaver/skills/chibi-sprite/SKILL.md)、30 份身份档案、动图预览和安装工具。基础包放在 [content/characters](content/characters)，[扩展动作](src/art/motions)按需加载。
 
 ## 声明
 
