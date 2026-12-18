@@ -25,6 +25,8 @@ import {
 import { box, floor, oval, tau, X, Y, type Brush } from "./ground";
 import { campusGuide, localGuide } from "./guide";
 import { buildScenery } from "./scenery";
+import { animated, MotionBank } from "./animation";
+import { bedPosition, posture } from "./posture";
 
 const paceLane = lane(29.5);
 const bob = (t: number) => Math.round(Math.sin(t * 3) * 2);
@@ -78,6 +80,7 @@ export class View {
   private ground?: HTMLCanvasElement;
   private camera = point(0, 0);
   private time = 0;
+  private motions = new MotionBank();
   private high = 0;
   private hits: { target: Focus; x: number; y: number; w: number; h: number }[] = [];
   private sorted: Prop[] = [];
@@ -113,28 +116,30 @@ export class View {
   }
   private actor(c: Brush, p: Point, id: string, face: Facing, moving: boolean, player: boolean) {
     const g = this.game;
-    const x = Math.round(p.x * X),
-      y = Math.round(p.y * Y);
-    const key = bundle(id, player ? g.a.race : ["training_ground", "racecourse"].includes(g.zone.id));
+    const place = g.zone.id;
+    const key = bundle(id, player ? g.a.race : ["training_ground", "racecourse"].includes(place));
     const t = this.time;
-    const phase = moving
-      ? Math.floor(t * (player && g.sprint ? 9 : 6)) % 2
-      : Number((t + id.length * 0.147) % 3.2 < 0.23);
-    const frame = this.textures.getFrame(key, (moving ? "walk/" : "idle/") + face + "/00" + phase);
-    oval(c, "#37243c4d", x + 3, y, 16, 5);
-    oval(c, "#40233853", x, y - 1, 10, 3);
-    const lift = moving ? Math.floor(Math.abs(Math.sin(t * 15)) * 2) : 0;
-    c.drawImage(
-      frame.source.image as HTMLImageElement,
-      frame.cutX,
-      frame.cutY,
-      64,
-      64,
-      x - 32,
-      y - 61 - lift,
-      64,
-      64,
-    );
+    const motion = animated.has(key) ? posture(g, place, id, p, face, moving, player, t) : undefined;
+    const clip = motion && this.motions.frame(key, motion, motion === "run" ? face : "down", t + id.length * 0.37);
+    const bed = clip && motion === "sleep" ? bedPosition(place, id, p) : undefined;
+    const x = Math.round((bed ?? p).x * X), y = Math.round((bed ?? p).y * Y);
+    if (!bed) {
+      oval(c, "#37243c4d", x + 3, y, 16, 5);
+      oval(c, "#40233853", x, y - 1, 10, 3);
+    }
+    if (clip) {
+      const lift = motion === "run" && (clip.cutY / 64) % 2 ? 3 : 0;
+      // Only the head and shoulders show above the dorm's own duvet.
+      const height = bed ? 39 : 64;
+      c.drawImage(clip.image, clip.cutX, clip.cutY, 64, height, x - 32, y - 61 - lift, 64, height);
+    } else {
+      const phase = moving
+        ? Math.floor(t * (player && g.sprint ? 9 : 6)) % 2
+        : Number((t + id.length * 0.147) % 3.2 < 0.23);
+      const frame = this.textures.getFrame(key, (moving ? "walk/" : "idle/") + face + "/00" + phase);
+      const lift = moving ? Math.floor(Math.abs(Math.sin(t * 15)) * 2) : 0;
+      c.drawImage(frame.source.image as HTMLImageElement, frame.cutX, frame.cutY, 64, 64, x - 32, y - 61 - lift, 64, 64);
+    }
     if (player || id === g.observing || id === g.coaching?.id) {
       arrow(c, x, y - 66 + bob(t), g.observing || g.coaching?.id===id ? "#66e7e4" : "#ffbd22");
     } else {
@@ -142,7 +147,7 @@ export class View {
       this.hit(actor, x - 19, y - 77, 38, 82);
       if (g.companion(id)) arrow(c, x, y - 66 + bob(t), "#66e7e4");
       else if (
-        g.observing
+        bed || g.observing
           ? false
           : g.stageFocus
             ? actor === g.stageFocus
@@ -300,10 +305,12 @@ export class View {
         : w > z.w * X
           ? Math.round((z.w * X - w) / 2)
           : Math.round(clamp(focus.x * X - w / 2, Math.min(0, (z.w * X - w) / 2), Math.max(0, z.w * X - w)));
-    const top =
+    const centeredTop =
       indoors(z.id) && z.id !== "main_lobby" && h > z.h * Y - 68
         ? Math.round((z.h * Y - h) / 2) + (isHall(z.id) ? -22 : isRoom(z.id) ? 10 : 0)
         : Math.round(clamp(focus.y * Y - h * this.high, -110, z.h * Y - h + 100));
+    // Leave room for the follow controls even at the bottom edge of a small indoor scene.
+    const top = g.observing ? Math.max(centeredTop, Math.ceil(focus.y * Y - h * 0.81)) : centeredTop;
     this.camera = point(left, top);
     this.hits = [];
     c.save();
