@@ -7,6 +7,13 @@ export default defineConfig(({ mode }) => {
   return {
     base: "./",
     publicDir: "content",
+    // A bulk import can outpace Vite's publicDir watcher. If the public
+    // index misses an atlas, let the dev server serve it from disk directly.
+    resolve: {
+      alias: [
+        { find: /^\/characters\/([a-z0-9-]+)\/atlas\.png$/, replacement: "/content/characters/$1/atlas.png" },
+      ],
+    },
     envPrefix: [],
     plugins: [
       motionAssets(),
