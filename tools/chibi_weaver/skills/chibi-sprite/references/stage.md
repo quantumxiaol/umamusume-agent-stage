@@ -21,7 +21,7 @@ uv run chibiweaver preview output/enroll/uniform output/enroll/race-outfit -o ou
 ```yaml
 slug: new-student
 name: 新同学
-room: ritto_107
+room: ritto_604
 morning: classroom
 training: gym
 evening: library
@@ -36,7 +36,9 @@ uv run chibiweaver install-stage output/enroll --student output/student.yaml
 
 ## 复用在校生的动作定位
 
-先看[重建命令与覆盖范围](../../../README.md#重建在校生的动作)。无声铃鹿、特别周和东海帝皇使用 `pilots.py` 里的定位，其余已校准的学生用 `poses.yaml` 与 `roster.py`。优先用 `--slug` 和 `--outfit` 缩小重建范围。更换原图后先检查遮眼的刘海、饰品方向、鞋尖与尾巴的边界。未标定的造型先按原图重新定位。
+先看[重建命令与覆盖范围](../../../README.md#重建在校生的动作)。无声铃鹿、特别周和东海帝皇使用 `pilots.py` 里的定位，`poses.yaml` 中的 26 位学生由 `roster.py` 处理。优先用 `--slug` 和 `--outfit` 缩小重建范围。更换原图后先检查遮眼的刘海、饰品方向、鞋尖与尾巴的边界。未标定的造型先按原图重新定位。
+
+若角色列在 `classmates.txt`，用 `uv run python assemble.py --slug oguri-cap --preview` 预检，替换示例编号。对照正面参考核对 `output/intake/clips/` 中两套预览，侧面、背面与步态需要人工判断。这里的 `--apply --replace` 会覆盖所选角色的身份、两套基础包和动作，重建前先检查手工返修。仅对照素材目录时运行 `uv run python catalog.py`。
 
 ## 只增加一个动作
 
