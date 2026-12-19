@@ -16,7 +16,7 @@ from .schemas import StrictModel
 class Student(StrictModel):
     slug: str = Field(pattern=r"^[a-z][a-z0-9-]*$", max_length=64)
     name: str = Field(min_length=1, max_length=32, pattern=r"^[^<>&\x00-\x1f]+$")
-    room: str = Field(pattern=r"^(ritto|miho)_[12][0-9]{2}$")
+    room: str = Field(pattern=r"^(ritto|miho)_[1-9][0-9]{2}$")
     morning: str
     training: str
     evening: str

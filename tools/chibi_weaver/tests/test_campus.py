@@ -155,7 +155,7 @@ def test_double_outfit_install(tmp_path):
     student = Student(
         slug="new-student",
         name="新同学",
-        room="ritto_107",
+        room="ritto_604",
         morning="classroom",
         training="gym",
         evening="library",

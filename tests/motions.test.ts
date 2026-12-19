@@ -10,7 +10,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("indexes every installed sheet, including both full outfits for the 29 students", () => {
+it("indexes every installed sheet, including both full outfits for the 136 students", () => {
   const root = "src/art/motions/";
   const full = new Set<string>();
   const installed = new Set(readdirSync(root));
@@ -36,7 +36,7 @@ it("indexes every installed sheet, including both full outfits for the 29 studen
   const pairs = [...full].filter(
     (key) => key.endsWith("-uniform") && full.has(key.replace(/-uniform$/, "-race-outfit")),
   );
-  expect(pairs.length).toBeGreaterThanOrEqual(29);
+  expect(pairs.length).toBeGreaterThanOrEqual(136);
   for (const key of animated) expect(bundles).toContain(key);
 });
 

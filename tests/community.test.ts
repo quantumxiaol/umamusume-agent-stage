@@ -1,6 +1,14 @@
 import { expect, it, vi } from "vitest";
-import { advanceCommunity, gatherings, greeting, rememberMoment, sharedHistory } from "../src/game/community";
+import {
+  advanceCommunity,
+  gatherings,
+  newsLimit,
+  greeting,
+  rememberMoment,
+  sharedHistory,
+} from "../src/game/community";
 import { acceptInvitation, availableInvitations } from "../src/game/invitations";
+import { saveString } from "../src/game/archive";
 import { fresh, roster } from "../src/game/life";
 import { free, isExit } from "../src/game/navigation";
 import { homeOf, residents } from "../src/game/residents";
@@ -27,7 +35,7 @@ it("keeps distinct playable saves under one clock, including outfits, crops and 
       place: g.a.place,
       pos: { ...g.a.pos },
       coins: 100 + i,
-      stamina: 30 + i,
+      stamina: 30 + (i % 71),
       fitness: i,
       tokyoBest: i + 12,
       record: i + 40,
@@ -173,7 +181,7 @@ it("samples only available neighbours and saves both sides exactly once across t
   }
 });
 
-it("keeps a bounded offline history with durable relationships after a year", () => {
+it("keeps a bounded offline history with durable relationships after a year", { timeout: 30000 }, () => {
   const fetch = vi.spyOn(globalThis, "fetch").mockRejectedValue(Error("unexpected request"));
   try {
     const g = new Campus();
@@ -186,10 +194,12 @@ it("keeps a bounded offline history with durable relationships after a year", ()
     expect(greeting(after.a, rice)).toContain("玫瑰");
     expect(sharedHistory(after.a, rice)).toContain("玫瑰");
     expect(sharedHistory(after.a, suzuka)).not.toContain("玫瑰");
-    expect(after.a.town.news).toHaveLength(64);
+    expect(after.a.town.news).toHaveLength(newsLimit);
     expect(after.a.town.books[rice]?.practiceDays).toBe(365);
     expect(after.a.town.books[rice]?.events.filter((e) => e.kind === "routine")).toHaveLength(4);
-    expect(JSON.stringify(after.a).length).toBeLessThan(500000);
+    const data = saveString(after.a);
+    expect(data.length).toBeLessThan(500000);
+    expect(new Campus(data).a.town).toEqual(after.a.town);
     for (const id of residents) {
       const b = after.a.town.books[id]!;
       expect(b.events.filter((e) => e.kind === "social")).toHaveLength(20);
@@ -327,6 +337,21 @@ it("isolates one malformed diary and retains the other participants and public m
   const raw = JSON.stringify(g.a);
   const data = JSON.parse(raw);
   data.town.books[rice].events = [null];
+  const after = new Campus(JSON.stringify(data));
+  expect(after.a.town.books[rice]).toBeUndefined();
+  expect(after.a.town.books[suzuka]).toEqual(g.a.town.books[suzuka]);
+  expect(after.a.town.news).toEqual(g.a.town.news);
+});
+
+it("retains private notes and other students' lives when one compact diary is damaged", () => {
+  const g = new Campus();
+  g.waitUntil(1210);
+  rememberMoment(g.a, "pin", suzuka, "明天，跑道见！");
+  const raw = saveString(g.a);
+  expect(new Campus(raw).a.town).toEqual(g.a.town);
+  const data = JSON.parse(raw);
+  const { words, diaries } = data.town.archiveV1;
+  diaries.find(([key]: [number]) => words[key] === rice)[3] = [null];
   const after = new Campus(JSON.stringify(data));
   expect(after.a.town.books[rice]).toBeUndefined();
   expect(after.a.town.books[suzuka]).toEqual(g.a.town.books[suzuka]);

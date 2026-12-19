@@ -24,8 +24,41 @@ const directions = [
   [1, 1],
   [-1, 1],
 ] as const;
+
+function canStep(z: Zone, from: Point, x: number, y: number, exit?: Exit) {
+  if (!free(z, x, y)) return false;
+  if (x !== from.x && y !== from.y && !(free(z, x, from.y) && free(z, from.x, y))) return false;
+  return !z.exits.some((e) => e !== exit && isExit(e, { x, y }));
+}
+
+// Use the same movement rules to discover all floor tiles available for a gathering.
+export function reachable(z: Zone) {
+  const result: Point[] = [];
+  const start = round(z.start);
+  if (!free(z, start.x, start.y)) return result;
+  const seen = new Uint8Array(z.w * z.h);
+  result.push(start);
+  seen[start.y * z.w + start.x] = 1;
+  for (const p of result) {
+    for (const [dx, dy] of directions) {
+      const x = p.x + dx,
+        y = p.y + dy,
+        i = y * z.w + x;
+      if (seen[i] || !canStep(z, p, x, y)) continue;
+      seen[i] = 1;
+      result.push(point(x, y));
+    }
+  }
+  return result;
+}
+
 export function path(
-  z: Zone, from: Point, goal: Point, radius = 0, exit?: Exit, canStop?: (tile: Point) => boolean,
+  z: Zone,
+  from: Point,
+  goal: Point,
+  radius = 0,
+  exit?: Exit,
+  canStop?: (tile: Point) => boolean,
 ): Point[] | null {
   const start = round(from);
   if (!free(z, start.x, start.y)) return null;
@@ -49,9 +82,7 @@ export function path(
       const x = p.x + dx,
         y = p.y + dy,
         next = y * z.w + x;
-      if (prev[next] !== -1 || !free(z, x, y)) continue;
-      if (dx && dy && !(free(z, x, p.y) && free(z, p.x, y))) continue;
-      if (z.exits.some((e) => e !== exit && isExit(e, { x, y }))) continue;
+      if (prev[next] !== -1 || !canStep(z, p, x, y, exit)) continue;
       prev[next] = id;
       queue[tail++] = next;
     }

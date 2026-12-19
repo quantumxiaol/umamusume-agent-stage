@@ -169,7 +169,7 @@ export function readTown(raw: Town | undefined, day: number) {
   if (Number.isSafeInteger(raw.through) && raw.through < (day + 1) * 1440) town.through = raw.through;
   if (Array.isArray(raw.news))
     town.news = raw.news
-      .slice(-64)
+      .slice(-newsLimit)
       .filter(
         (e) =>
           e &&
@@ -392,6 +392,8 @@ export function personalHistory(a: Progress, id: string) {
 // Discrete meetings avoid pairwise checks every frame. Fast forward, sleep and normal time
 // all consume the same boundary once, including when neither student is on screen.
 export const gatherings = [480, 610, 755, 940, 1030, 1180, 1340];
+// Retain at least one full day even when every student has a partner at every gathering.
+export const newsLimit = Math.max(64, gatherings.length * Math.floor(residents.length / 2));
 const milestones = [
   ...gatherings,
   ...periodsOfDay.flatMap((k) => [periods[k].decide, periods[k].finish]),
@@ -482,7 +484,7 @@ export function advanceCommunity(
       write(a, x.id, { ...entry, kind: "social", other: y.id });
       write(a, y.id, { ...entry, kind: "social", other: x.id });
       a.town.news.push({ ...entry, pair: [x.id, y.id] });
-      if (a.town.news.length > 64) a.town.news.shift();
+      if (a.town.news.length > newsLimit) a.town.news.shift();
     }
   }
 }

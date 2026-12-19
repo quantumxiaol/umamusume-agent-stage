@@ -1,5 +1,5 @@
 import { pastimes, periods, periodsOfDay, type Choices, type DailyLife, type Period } from "./pastimes";
-import { free, isExit, path, route } from "./navigation";
+import { free, isExit, path, reachable, route } from "./navigation";
 import { homeOf, interests, residents } from "./residents";
 import { weekend } from "./calendar";
 import { dist, point, world, type EventId, type Place, type Point, type Facing } from "./world";
@@ -10,6 +10,21 @@ export const meeting = point(78, 78);
 type Stop = { place: Place; pos: Point };
 type Step = Stop & { at: number };
 type Leg = { start: number; end: number; steps: Step[] };
+
+// Hallways and paths between doors are shared by many students. Only the
+// geometry is shared. Each plan computes its own departure and arrival times.
+const segments = new Map<string, Point[]>();
+function segment(from: Stop, to: Point, door?: (typeof world)[Place]["exits"][number]) {
+  const key = [from.place, from.pos.x, from.pos.y, to.x, to.y, door?.to].join("/");
+  let points = segments.get(key);
+  if (!points) {
+    const steps = path(world[from.place], from.pos, to, 0, door);
+    if (!steps) throw Error("Route blocked in " + from.place + " " + key);
+    points = steps;
+    segments.set(key, steps);
+  }
+  return points;
+}
 
 // Precompute walkable steps once. A loaded scene samples the same itinerary as an unloaded one.
 function walk(start: number, end: number, from: Stop, to: Stop): Leg {
@@ -22,14 +37,13 @@ function walk(start: number, end: number, from: Stop, to: Stop): Leg {
   };
   let here = from;
   for (const door of route(from.place, to.place)) {
-    const points = path(world[here.place], here.pos, door, 0, door);
-    if (!points) throw Error("Route blocked in " + here.place);
+    const points = segment(here, door, door);
     for (const p of points) add(here.place, p);
     here = { place: door.to, pos: world[door.to].exits.find((e) => e.to === here.place)!.spawn };
     add(here.place, here.pos);
   }
-  const points = path(world[to.place], here.pos, to.pos);
-  if (!points || (!distance && !points.length)) throw Error("Invalid stop in " + to.place);
+  const points = segment(here, to.pos);
+  if (!distance && !points.length) throw Error("Invalid stop in " + to.place);
   for (const p of points) add(to.place, p);
   for (const step of steps) step.at = start + (step.at / distance) * (end - start);
   return { start, end, steps };
@@ -74,8 +88,24 @@ function makePlans(day: number) {
       taken.push({ at, leave, pos: p });
       return p;
     }
-    throw Error("No open spot in " + place);
+    const overflow = spots(place).find((p) =>
+      taken.every((t) => t.leave < at || t.at > leave || dist(t.pos, p) >= 2.8),
+    );
+    if (!overflow) throw Error("No open spot in " + place);
+    taken.push({ at, leave, pos: overflow });
+    return overflow;
   }
+  // Rotate small groups through theory, training and practical lessons.
+  const classes: Place[][] = weekend(day)
+    ? [
+        ["racecourse", "park", "shrine"],
+        ["station", "riverbank", "shopping_street"],
+      ]
+    : [
+        ["classroom", "library", "clubroom"],
+        ["gym", "training_ground", "pool"],
+        ["council", "main_lobby", "goddess_plaza"],
+      ];
   const others = residents.filter((id) => !scheduled.includes(id));
   for (const [i, id] of [...scheduled, ...others].entries()) {
     const home = homeOf(id);
@@ -96,9 +126,7 @@ function makePlans(day: number) {
       i === 1,
     );
     if (!core) {
-      const study = (weekend(day) ? ["racecourse", "park", "shrine"] : ["classroom", "library", "clubroom"])[
-        shift
-      ]! as Place;
+      const study = classes[Math.floor(i / 3) % classes.length]![shift]!;
       add(585, 680 + (i % 9), study, weekend(day) ? "周末出游" : "上午研修", undefined, !weekend(day));
       add(
         735,
@@ -213,10 +241,19 @@ function dayPlans(day: number, pairs: Stroll[] | undefined, life: DailyLife) {
       const c = choices[id]!,
         activity = pastimes[c.kind],
         place = activity.place;
-      const available = (gap: number) =>
-        spots(place).filter((p) => (taken.get(place) ?? []).every((q) => dist(p, q) >= gap));
-      const open = available(2.6);
-      const pos = (near && open.find((p) => dist(p, near) <= 6)) || open[0] || available(1)[0];
+      const occupied = taken.get(place) ?? [];
+      const candidates = spots(place);
+      const available = (gap: number, peer?: Point) =>
+        candidates.find(
+          (p) =>
+            (!peer || dist(p, peer) <= 6) &&
+            occupied.every((q) => (q.x - p.x) ** 2 + (q.y - p.y) ** 2 >= gap * gap),
+        );
+      const pos =
+        (near && (available(2.6, near) || available(2, near))) ||
+        available(2.6) ||
+        available(2) ||
+        available(1);
       if (!pos) throw Error("No space for leisure in " + place);
       reserve(place, pos);
       placed.add(id);
@@ -267,26 +304,17 @@ function spots(place: Place) {
   if (cached) return cached;
   const zone = world[place],
     center = zone.start;
-  const options: Point[] = [];
-  for (let dy = -16; dy <= 16; dy += 4)
-    for (let dx = -18; dx <= 18; dx += 3) {
-      const p = point(center.x + dx, center.y + dy);
-      if (
-        dist(p, center) < 2 ||
-        !free(zone, p.x, p.y) ||
-        zone.exits.some((e) => isExit(e, p)) ||
-        !path(zone, center, p)
-      )
-        continue;
-      options.push(p);
-    }
+  const options = reachable(zone).filter(
+    (p) => dist(center, p) >= 2 && !zone.exits.some((e) => isExit(e, p)),
+  );
   const targets = zone.sites.filter((s) => s.event === landmarks[place]);
   const score = (p: Point) =>
     (targets.length
       ? Math.min(...targets.map((s) => dist(s, p))) + dist(center, p) * 0.22
       : dist(center, p)) +
     (zone.props.some((o) => o.y > p.y && o.y - p.y <= 4 && Math.abs(o.x - p.x) < o.width / 2 + 1) ? 9 : 0);
-  options.sort((a, b) => score(a) - score(b));
+  const scores = new Map(options.map((p) => [p, score(p)]));
+  options.sort((a, b) => scores.get(a)! - scores.get(b)!);
   openSpots.set(place, options);
   return options;
 }

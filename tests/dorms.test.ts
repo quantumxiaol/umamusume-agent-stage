@@ -21,8 +21,8 @@ import { choose, go, reload, visit, walk } from "./helpers";
 
 it("places exactly one door for each twin room on the correct floor", () => {
   expect(regions).toHaveLength(24);
-  expect(hallIds).toHaveLength(4);
-  expect(roomIds).toHaveLength(23);
+  expect(hallIds).toHaveLength(10);
+  expect(roomIds).toHaveLength(87);
   expect(roomIds.flatMap(occupants).sort()).toEqual([...residents].sort());
   expect(roomIds.filter((id) => occupants(id).length === 2)).toHaveLength(residents.length - roomIds.length);
   for (const hall of hallIds) {
@@ -49,29 +49,27 @@ it("places exactly one door for each twin room on the correct floor", () => {
   ]);
 });
 
-it("wakes every student beside her own bed and only spawns her assigned roommate", () => {
-  for (const id of residents) {
-    const g = new Campus();
-    g.change(id);
-    g.nextDay();
-    const loaded = reload(g);
-    const { place, side } = addressOf(id);
-    const home = homeOf(id);
-    expect(loaded.a).toMatchObject({ player: id, place, pos: home.pos, minute: 420 });
-    expect(nameplate(place)).toContain(roster[id]);
-    const bed = world[place].sites.filter((s) => s.event === "sleep")[side];
-    expect(loaded.near(), id).toBe(bed);
-    expect(bed?.label).toContain(roster[id]);
-    const mate = roommateOf(id);
-    expect(loaded.walkers.map((w) => w.id)).toEqual(mate ? [mate] : []);
-    if (mate) {
-      expect(roommateOf(mate)).toBe(id);
-      expect(homeOf(mate).pos).not.toEqual(home.pos);
-    }
-    loaded.interact();
-    choose(loaded, "休息过夜");
-    expect(loaded.a).toMatchObject({ day: 3, place, pos: home.pos });
+it.each(residents)("wakes %s beside her own bed with only her assigned roommate", (id) => {
+  const g = new Campus();
+  g.change(id);
+  g.nextDay();
+  const loaded = reload(g);
+  const { place, side } = addressOf(id);
+  const home = homeOf(id);
+  expect(loaded.a).toMatchObject({ player: id, place, pos: home.pos, minute: 420 });
+  expect(nameplate(place)).toContain(roster[id]);
+  const bed = world[place].sites.filter((s) => s.event === "sleep")[side];
+  expect(loaded.near(), id).toBe(bed);
+  expect(bed?.label).toContain(roster[id]);
+  const mate = roommateOf(id);
+  expect(loaded.walkers.map((w) => w.id)).toEqual(mate ? [mate] : []);
+  if (mate) {
+    expect(roommateOf(mate)).toBe(id);
+    expect(homeOf(mate).pos).not.toEqual(home.pos);
   }
+  loaded.interact();
+  choose(loaded, "休息过夜");
+  expect(loaded.a).toMatchObject({ day: 3, place, pos: home.pos });
 });
 
 it("takes visitors and roommates to their own beds, never sleeping in the other bed", () => {

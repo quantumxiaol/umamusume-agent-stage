@@ -526,6 +526,8 @@ function woodRoom(c: Brush, z: Zone) {
                 clubroom: "#476c52",
                 miho_1f: "#386583",
                 miho_2f: "#386583",
+                miho_3f: "#386583",
+                miho_4f: "#386583",
               } as Record<string, string>
             )[z.id] ?? color)
           : color,

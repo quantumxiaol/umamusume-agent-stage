@@ -10,6 +10,7 @@ import {
   roomIds,
   roomNames,
   roomsOn,
+  stairFrom,
   type Room,
   type Hall,
 } from "./dorms";
@@ -537,17 +538,17 @@ function residenceHall(id: Hall) {
   const w = 20 + 7 * doors.length;
   const center = Math.floor(w / 2);
   const { z, prop, exit, site } = room(id, w, 29, point(center, 19));
-  const upstairs = id.endsWith("2f");
-  exit(upstairs ? `${houseOf(id)}_1f` : "dormitory", center, 23, "down", 1.5);
+  const next = stairFrom(id, 1);
+  exit(stairFrom(id, -1) ?? "dormitory", center, 23, "down", 1.5);
   for (const [i, door] of doors.entries()) {
     const x = 9 + i * 7;
     prop("roomDoor", x, 11, 3, 0);
     exit(door, x, 12, "up", 1);
     if (i % 2 === 0) prop("plant", x + 3, 13);
   }
-  if (!upstairs) {
+  if (next) {
     prop("stairs", w - 10, 14, 5, 3);
-    exit(`${houseOf(id)}_2f`, w - 10, 15, "up", 1.5);
+    exit(next, w - 10, 15, "up", 1.5);
   } else {
     prop("window", w - 10, 11, 4, 0);
     site("rest", "窗边长椅", prop("bench", w - 10, 14, 3));

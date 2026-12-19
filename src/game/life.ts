@@ -1,3 +1,4 @@
+import { expandTown } from "./archive";
 import { adjust } from "./pastimes";
 import { readCompany, type Companion } from "./company";
 import { readTeam, type Team } from "./coaching";
@@ -214,7 +215,7 @@ export function restore(raw: string | null) {
       a.muted = fields.muted === true;
     }
     a.lives = {};
-    a.town = readTown(town, a.day);
+    a.town = readTown(expandTown(town), a.day);
     if (lives && typeof lives === "object") {
       for (const [id, slot] of Object.entries(lives)) {
         if (!Object.hasOwn(roster, id) || id === a.player || !slot || typeof slot !== "object") continue;
