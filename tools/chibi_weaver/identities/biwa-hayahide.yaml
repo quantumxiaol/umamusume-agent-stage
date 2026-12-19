@@ -1,0 +1,67 @@
+slug: biwa-hayahide
+name: 琵琶晨光
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: mane_side
+    base: '#ded2d2'
+    highlight: '#e9ddd8'
+    front_streak: none
+  eyes:
+    iris: '#c46472'
+  ears:
+    shape: pointed
+    outer_color: '#ded2d2'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#ded2d2'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'center glasses #9c4856'
+    - 'character_left band #b84353'
+    identity_invariants:
+    - mane
+    - side
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/biwa-hayahide-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: jacket
+      bottom: pleats
+      palette:
+        top: '#35223d'
+        bottom: '#663668'
+        trim: '#eb4f94'
+        legs: '#302237'
+        shoes: '#2a1732'
+    signature_features:
+    - 'center glasses #9c4856'
+    - 'character_left band #b84353'
+    identity_invariants:
+    - mane
+    - side
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/biwa-hayahide-race-outfit/atlas.png

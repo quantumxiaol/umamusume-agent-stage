@@ -1,0 +1,65 @@
+slug: tsurumaru-tsuyoshi
+name: 鹤丸刚志
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: bob_part
+    base: '#955447'
+    highlight: '#b7887a'
+    front_streak: patch
+  eyes:
+    iris: '#734769'
+  ears:
+    shape: pointed
+    outer_color: '#955447'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#955447'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'character_right stud #f2d8cb'
+    identity_invariants:
+    - bob
+    - part
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/tsurumaru-tsuyoshi-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: kimono
+      bottom: pleats
+      palette:
+        top: '#8d5aa4'
+        bottom: '#f5eaea'
+        trim: '#d65034'
+        legs: '#ffddb7'
+        shoes: '#523062'
+    signature_features:
+    - 'character_right stud #f2d8cb'
+    identity_invariants:
+    - bob
+    - part
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/tsurumaru-tsuyoshi-race-outfit/atlas.png

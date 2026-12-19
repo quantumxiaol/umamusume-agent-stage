@@ -1,0 +1,65 @@
+slug: duramente
+name: 大鸣大放
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: wild_side
+    base: '#432424'
+    highlight: '#7f6762'
+    front_streak: patch
+  eyes:
+    iris: '#5c63cc'
+  ears:
+    shape: pointed
+    outer_color: '#432424'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#432424'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'character_right band #f0c042'
+    identity_invariants:
+    - wild
+    - side
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/duramente-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: coat
+      bottom: pleats
+      palette:
+        top: '#24202d'
+        bottom: '#171828'
+        trim: '#c02935'
+        legs: '#f9d4b0'
+        shoes: '#22162b'
+    signature_features:
+    - 'character_right band #f0c042'
+    identity_invariants:
+    - wild
+    - side
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/duramente-race-outfit/atlas.png

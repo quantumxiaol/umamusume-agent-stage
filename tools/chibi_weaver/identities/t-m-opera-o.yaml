@@ -1,0 +1,67 @@
+slug: t-m-opera-o
+name: 好歌剧
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: shag_part
+    base: '#d37538'
+    highlight: '#e19e6f'
+    front_streak: none
+  eyes:
+    iris: '#945bab'
+  ears:
+    shape: pointed
+    outer_color: '#d37538'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#d37538'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'center crown #e49a20'
+    - 'character_left flower #f25d7d'
+    identity_invariants:
+    - shag
+    - part
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/t-m-opera-o-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: jacket
+      bottom: pleats
+      palette:
+        top: '#f6759b'
+        bottom: '#fff8f6'
+        trim: '#e7a322'
+        legs: '#fcf0ff'
+        shoes: '#823d5d'
+    signature_features:
+    - 'center crown #e49a20'
+    - 'character_left flower #f25d7d'
+    identity_invariants:
+    - shag
+    - part
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/t-m-opera-o-race-outfit/atlas.png

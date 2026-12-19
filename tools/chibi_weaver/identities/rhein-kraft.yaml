@@ -1,0 +1,67 @@
+slug: rhein-kraft
+name: 莱茵力量
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: pony_part
+    base: '#a34c32'
+    highlight: '#c0826b'
+    front_streak: patch
+  eyes:
+    iris: '#38cbaf'
+  ears:
+    shape: pointed
+    outer_color: '#a34c32'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#a34c32'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'character_left bow #56bfa8'
+    - 'character_left flower #fdf2d6'
+    identity_invariants:
+    - pony
+    - part
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/rhein-kraft-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: dress
+      bottom: pleats
+      palette:
+        top: '#d6292c'
+        bottom: '#fff8ed'
+        trim: '#20b888'
+        legs: '#f4f3ff'
+        shoes: '#741a2a'
+    signature_features:
+    - 'character_left bow #56bfa8'
+    - 'character_left flower #fdf2d6'
+    identity_invariants:
+    - pony
+    - part
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/rhein-kraft-race-outfit/atlas.png

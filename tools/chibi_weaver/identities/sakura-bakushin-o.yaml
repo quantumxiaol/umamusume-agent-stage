@@ -1,0 +1,67 @@
+slug: sakura-bakushin-o
+name: 樱花进王
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: pony_part
+    base: '#893637'
+    highlight: '#af736f'
+    front_streak: none
+  eyes:
+    iris: '#d45453'
+  ears:
+    shape: pointed
+    outer_color: '#893637'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#893637'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'center band #9d1c39'
+    - 'character_left bow #db803f'
+    identity_invariants:
+    - pony
+    - part
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/sakura-bakushin-o-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: short
+      bottom: shorts
+      palette:
+        top: '#f981a9'
+        bottom: '#292031'
+        trim: '#fce14b'
+        legs: '#f2ecfd'
+        shoes: '#844264'
+    signature_features:
+    - 'center band #9d1c39'
+    - 'character_left bow #db803f'
+    identity_invariants:
+    - pony
+    - part
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/sakura-bakushin-o-race-outfit/atlas.png

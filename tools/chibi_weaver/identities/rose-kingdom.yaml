@@ -1,0 +1,67 @@
+slug: rose-kingdom
+name: 玫瑰帝国
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: bob_veil
+    base: '#41323c'
+    highlight: '#7e7072'
+    front_streak: red
+  eyes:
+    iris: '#ac3547'
+  ears:
+    shape: pointed
+    outer_color: '#41323c'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#41323c'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'character_right flower #c71d34'
+    - 'character_right crown #c29d49'
+    identity_invariants:
+    - bob
+    - veil
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/rose-kingdom-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: coat
+      bottom: pleats
+      palette:
+        top: '#96232b'
+        bottom: '#36323c'
+        trim: '#e2be68'
+        legs: '#2d243d'
+        shoes: '#56172a'
+    signature_features:
+    - 'character_right flower #c71d34'
+    - 'character_right crown #c29d49'
+    identity_invariants:
+    - bob
+    - veil
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/rose-kingdom-race-outfit/atlas.png

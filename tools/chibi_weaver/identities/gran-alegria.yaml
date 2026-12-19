@@ -1,0 +1,67 @@
+slug: gran-alegria
+name: 放声欢呼
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: bob_part
+    base: '#603334'
+    highlight: '#93716d'
+    front_streak: patch
+  eyes:
+    iris: '#d64e29'
+  ears:
+    shape: pointed
+    outer_color: '#603334'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#603334'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'both band #ce2d38'
+    - 'character_left flower #ec5447'
+    identity_invariants:
+    - bob
+    - part
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/gran-alegria-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: short
+      bottom: shorts
+      palette:
+        top: '#3a302a'
+        bottom: '#40222d'
+        trim: '#d52231'
+        legs: '#ffd8ae'
+        shoes: '#2c1d29'
+    signature_features:
+    - 'both band #ce2d38'
+    - 'character_left flower #ec5447'
+    identity_invariants:
+    - bob
+    - part
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/gran-alegria-race-outfit/atlas.png

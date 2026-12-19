@@ -1,0 +1,67 @@
+slug: copano-rickey
+name: 小林历奇
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: buns_tuft
+    base: '#c34e36'
+    highlight: '#d6836e'
+    front_streak: patch
+  eyes:
+    iris: '#b9363c'
+  ears:
+    shape: pointed
+    outer_color: '#c34e36'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#c34e36'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'both flower #e42a29'
+    - 'center tassel #f6ba29'
+    identity_invariants:
+    - buns
+    - tuft
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/copano-rickey-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: kimono
+      bottom: pleats
+      palette:
+        top: '#ffc623'
+        bottom: '#d6272d'
+        trim: '#fff8eb'
+        legs: '#ffe2c2'
+        shoes: '#876226'
+    signature_features:
+    - 'both flower #e42a29'
+    - 'center tassel #f6ba29'
+    identity_invariants:
+    - buns
+    - tuft
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/copano-rickey-race-outfit/atlas.png

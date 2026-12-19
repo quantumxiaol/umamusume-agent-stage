@@ -1,0 +1,67 @@
+slug: phalaenopsis
+name: 蝴蝶兰
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: curls_side
+    base: '#45303b'
+    highlight: '#816f71'
+    front_streak: none
+  eyes:
+    iris: '#db4774'
+  ears:
+    shape: pointed
+    outer_color: '#45303b'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#45303b'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'character_left flower #f888b5'
+    - 'character_left bow #f4eaff'
+    identity_invariants:
+    - curls
+    - side
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/phalaenopsis-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: kimono
+      bottom: pleats
+      palette:
+        top: '#f6f3f8'
+        bottom: '#15264b'
+        trim: '#a1243c'
+        legs: '#1b2450'
+        shoes: '#827788'
+    signature_features:
+    - 'character_left flower #f888b5'
+    - 'character_left bow #f4eaff'
+    identity_invariants:
+    - curls
+    - side
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/phalaenopsis-race-outfit/atlas.png

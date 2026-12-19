@@ -1,0 +1,67 @@
+slug: daiichi-ruby
+name: 第一红宝石
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: curls_flat
+    base: '#473443'
+    highlight: '#827277'
+    front_streak: none
+  eyes:
+    iris: '#d0659a'
+  ears:
+    shape: pointed
+    outer_color: '#473443'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#473443'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'character_left bow #b62136'
+    - 'character_left flower #fabe47'
+    identity_invariants:
+    - curls
+    - flat
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/daiichi-ruby-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: gown
+      bottom: pleats
+      palette:
+        top: '#301a46'
+        bottom: '#522553'
+        trim: '#df445a'
+        legs: '#f4ecf9'
+        shoes: '#271336'
+    signature_features:
+    - 'character_left bow #b62136'
+    - 'character_left flower #fabe47'
+    identity_invariants:
+    - curls
+    - flat
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/daiichi-ruby-race-outfit/atlas.png

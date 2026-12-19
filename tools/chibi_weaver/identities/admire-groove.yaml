@@ -1,0 +1,67 @@
+slug: admire-groove
+name: 爱慕律动
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: bob_side
+    base: '#244285'
+    highlight: '#6a7ba4'
+    front_streak: left
+  eyes:
+    iris: '#567fe6'
+  ears:
+    shape: pointed
+    outer_color: '#244285'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#244285'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'center band #eee'
+    - 'character_left bow #213674'
+    identity_invariants:
+    - bob
+    - side
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/admire-groove-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: gown
+      bottom: pleats
+      palette:
+        top: '#182637'
+        bottom: '#27959f'
+        trim: '#5cd2ce'
+        legs: '#243449'
+        shoes: '#1c182f'
+    signature_features:
+    - 'center band #eee'
+    - 'character_left bow #213674'
+    identity_invariants:
+    - bob
+    - side
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/admire-groove-race-outfit/atlas.png

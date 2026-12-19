@@ -1,0 +1,67 @@
+slug: ines-fujin
+name: 艾尼斯风神
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: pony_part
+    base: '#563126'
+    highlight: '#8c7063'
+    front_streak: none
+  eyes:
+    iris: '#99b850'
+  ears:
+    shape: pointed
+    outer_color: '#563126'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#563126'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'center hat #fff3f6'
+    - 'center band #d33879'
+    identity_invariants:
+    - pony
+    - part
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/ines-fujin-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: sport
+      bottom: shorts
+      palette:
+        top: '#51c43d'
+        bottom: '#ed398a'
+        trim: '#f9fcf6'
+        legs: '#fce1cc'
+        shoes: '#376132'
+    signature_features:
+    - 'center hat #fff3f6'
+    - 'center band #d33879'
+    identity_invariants:
+    - pony
+    - part
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/ines-fujin-race-outfit/atlas.png

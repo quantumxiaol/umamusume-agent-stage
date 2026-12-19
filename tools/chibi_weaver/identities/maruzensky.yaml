@@ -1,0 +1,65 @@
+slug: maruzensky
+name: 丸善斯基
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: wave_veil
+    base: '#8f3c2b'
+    highlight: '#b37767'
+    front_streak: none
+  eyes:
+    iris: '#45a9b5'
+  ears:
+    shape: pointed
+    outer_color: '#8f3c2b'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#8f3c2b'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'character_left bow #342c29'
+    identity_invariants:
+    - wave
+    - veil
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/maruzensky-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: jacket
+      bottom: pleats
+      palette:
+        top: '#b62320'
+        bottom: '#932716'
+        trim: '#f67046'
+        legs: '#9f1619'
+        shoes: '#651725'
+    signature_features:
+    - 'character_left bow #342c29'
+    identity_invariants:
+    - wave
+    - veil
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/maruzensky-race-outfit/atlas.png

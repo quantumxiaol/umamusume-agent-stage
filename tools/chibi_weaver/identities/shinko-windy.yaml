@@ -1,0 +1,65 @@
+slug: shinko-windy
+name: 新光风
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: spike_tuft
+    base: '#7d4229'
+    highlight: '#a77b65'
+    front_streak: patch
+  eyes:
+    iris: '#c66038'
+  ears:
+    shape: pointed
+    outer_color: '#7d4229'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#7d4229'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'both band #e0bc9c'
+    identity_invariants:
+    - spike
+    - tuft
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/shinko-windy-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: sport
+      bottom: shorts
+      palette:
+        top: '#493444'
+        bottom: '#201b2a'
+        trim: '#b4996a'
+        legs: '#352a31'
+        shoes: '#331f35'
+    signature_features:
+    - 'both band #e0bc9c'
+    identity_invariants:
+    - spike
+    - tuft
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/shinko-windy-race-outfit/atlas.png

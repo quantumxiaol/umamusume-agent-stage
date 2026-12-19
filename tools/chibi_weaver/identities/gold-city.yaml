@@ -1,0 +1,65 @@
+slug: gold-city
+name: 黄金城
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: long_side
+    base: '#d49b6b'
+    highlight: '#e2b892'
+    front_streak: none
+  eyes:
+    iris: '#619bc6'
+  ears:
+    shape: pointed
+    outer_color: '#d49b6b'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#d49b6b'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'character_right bow #2b4a97'
+    identity_invariants:
+    - long
+    - side
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/gold-city-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: coat
+      bottom: pleats
+      palette:
+        top: '#242432'
+        bottom: '#25212e'
+        trim: '#e3b76d'
+        legs: '#ffc8a6'
+        shoes: '#22182d'
+    signature_features:
+    - 'character_right bow #2b4a97'
+    identity_invariants:
+    - long
+    - side
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/gold-city-race-outfit/atlas.png

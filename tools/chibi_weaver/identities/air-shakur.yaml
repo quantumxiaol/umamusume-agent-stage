@@ -1,0 +1,65 @@
+slug: air-shakur
+name: 空中神宫
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: spiky_side
+    base: '#302439'
+    highlight: '#726770'
+    front_streak: none
+  eyes:
+    iris: '#a34f7f'
+  ears:
+    shape: pointed
+    outer_color: '#302439'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#302439'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'character_right stud #d8d0ce'
+    identity_invariants:
+    - spiky
+    - side
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/air-shakur-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: short
+      bottom: shorts
+      palette:
+        top: '#141731'
+        bottom: '#282031'
+        trim: '#ecb225'
+        legs: '#9e2533'
+        shoes: '#1a122d'
+    signature_features:
+    - 'character_right stud #d8d0ce'
+    identity_invariants:
+    - spiky
+    - side
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/air-shakur-race-outfit/atlas.png

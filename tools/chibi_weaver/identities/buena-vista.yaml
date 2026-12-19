@@ -1,0 +1,67 @@
+slug: buena-vista
+name: 迷人景致
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: wave_part
+    base: '#774238'
+    highlight: '#a37b6f'
+    front_streak: none
+  eyes:
+    iris: '#a25a61'
+  ears:
+    shape: pointed
+    outer_color: '#774238'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#774238'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'center band #21212c'
+    - 'character_left bow #e8c444'
+    identity_invariants:
+    - wave
+    - part
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/buena-vista-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: coat
+      bottom: pleats
+      palette:
+        top: '#282019'
+        bottom: '#9b2027'
+        trim: '#eab760'
+        legs: '#55343b'
+        shoes: '#241622'
+    signature_features:
+    - 'center band #21212c'
+    - 'character_left bow #e8c444'
+    identity_invariants:
+    - wave
+    - part
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/buena-vista-race-outfit/atlas.png

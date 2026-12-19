@@ -1,0 +1,69 @@
+slug: twin-turbo
+name: 双涡轮
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: twin_side
+    base: '#2047cb'
+    highlight: '#677fd3'
+    front_streak: blue
+  eyes:
+    iris: '#684bcd'
+  ears:
+    shape: pointed
+    outer_color: '#2047cb'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#2047cb'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'center cap #2543c9'
+    - 'center glasses #2dabe5'
+    - 'both band #1d1938'
+    identity_invariants:
+    - twin
+    - side
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/twin-turbo-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: sport
+      bottom: shorts
+      palette:
+        top: '#2638b5'
+        bottom: '#eef4fd'
+        trim: '#8ae91d'
+        legs: '#392a37'
+        shoes: '#232169'
+    signature_features:
+    - 'center cap #2543c9'
+    - 'center glasses #2dabe5'
+    - 'both band #1d1938'
+    identity_invariants:
+    - twin
+    - side
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/twin-turbo-race-outfit/atlas.png

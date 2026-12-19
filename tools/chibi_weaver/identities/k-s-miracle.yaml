@@ -1,0 +1,65 @@
+slug: k-s-miracle
+name: 凯斯奇迹
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: bob_right
+    base: '#a7c4fc'
+    highlight: '#c3d4f5'
+    front_streak: none
+  eyes:
+    iris: '#4c77d9'
+  ears:
+    shape: pointed
+    outer_color: '#a7c4fc'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#a7c4fc'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'both band #ebc447'
+    identity_invariants:
+    - bob
+    - right
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/k-s-miracle-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: coat
+      bottom: pleats
+      palette:
+        top: '#253b76'
+        bottom: '#14245b'
+        trim: '#c0ebfe'
+        legs: '#222948'
+        shoes: '#22224c'
+    signature_features:
+    - 'both band #ebc447'
+    identity_invariants:
+    - bob
+    - right
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/k-s-miracle-race-outfit/atlas.png

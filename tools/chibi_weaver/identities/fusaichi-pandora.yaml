@@ -1,0 +1,67 @@
+slug: fusaichi-pandora
+name: 房一潘多拉
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: twin_part
+    base: '#f1bd78'
+    highlight: '#f5cf9b'
+    front_streak: pink
+  eyes:
+    iris: '#b1569b'
+  ears:
+    shape: pointed
+    outer_color: '#f1bd78'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#f1bd78'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'character_right bow #db2b39'
+    - 'character_left wing #fffbee'
+    identity_invariants:
+    - twin
+    - part
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/fusaichi-pandora-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: idol
+      bottom: pleats
+      palette:
+        top: '#fce9df'
+        bottom: '#ef4260'
+        trim: '#ffc346'
+        legs: '#fcdec3'
+        shoes: '#85727d'
+    signature_features:
+    - 'character_right bow #db2b39'
+    - 'character_left wing #fffbee'
+    identity_invariants:
+    - twin
+    - part
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/fusaichi-pandora-race-outfit/atlas.png

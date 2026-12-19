@@ -1,0 +1,67 @@
+slug: matikane-tannhauser
+name: 待兼诗歌剧
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: wave_side
+    base: '#87596a'
+    highlight: '#ad8b91'
+    front_streak: none
+  eyes:
+    iris: '#9d62a2'
+  ears:
+    shape: pointed
+    outer_color: '#87596a'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#87596a'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'character_right cap #52589b'
+    - 'character_right flower #c64747'
+    identity_invariants:
+    - wave
+    - side
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/matikane-tannhauser-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: dress
+      bottom: pleats
+      palette:
+        top: '#854541'
+        bottom: '#2d2d58'
+        trim: '#efd8ba'
+        legs: '#543235'
+        shoes: '#4e2734'
+    signature_features:
+    - 'character_right cap #52589b'
+    - 'character_right flower #c64747'
+    identity_invariants:
+    - wave
+    - side
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/matikane-tannhauser-race-outfit/atlas.png

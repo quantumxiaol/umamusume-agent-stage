@@ -1,0 +1,65 @@
+slug: mejiro-ramonu
+name: 目白高峰
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: straight_part
+    base: '#1e1f2b'
+    highlight: '#666367'
+    front_streak: none
+  eyes:
+    iris: '#4469a9'
+  ears:
+    shape: pointed
+    outer_color: '#1e1f2b'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#1e1f2b'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'character_left flower #449aaa'
+    identity_invariants:
+    - straight
+    - part
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/mejiro-ramonu-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: gown
+      bottom: pleats
+      palette:
+        top: '#98c4d8'
+        bottom: '#1c1824'
+        trim: '#3f868c'
+        legs: '#ffdccd'
+        shoes: '#57617a'
+    signature_features:
+    - 'character_left flower #449aaa'
+    identity_invariants:
+    - straight
+    - part
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/mejiro-ramonu-race-outfit/atlas.png

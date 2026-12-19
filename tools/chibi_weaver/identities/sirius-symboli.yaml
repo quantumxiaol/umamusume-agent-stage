@@ -1,0 +1,65 @@
+slug: sirius-symboli
+name: 天狼星象征
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: shag_tuft
+    base: '#612f24'
+    highlight: '#946e62'
+    front_streak: patch
+  eyes:
+    iris: '#a63f39'
+  ears:
+    shape: pointed
+    outer_color: '#612f24'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#612f24'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'character_right stud #edb956'
+    identity_invariants:
+    - shag
+    - tuft
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/sirius-symboli-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: suit
+      bottom: trousers
+      palette:
+        top: '#1d5b70'
+        bottom: '#135443'
+        trim: '#d9aa52'
+        legs: '#184036'
+        shoes: '#1f314a'
+    signature_features:
+    - 'character_right stud #edb956'
+    identity_invariants:
+    - shag
+    - tuft
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/sirius-symboli-race-outfit/atlas.png

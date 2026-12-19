@@ -1,0 +1,67 @@
+slug: wonder-acute
+name: 奇锐骏
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: wave_flat
+    base: '#b79b99'
+    highlight: '#ceb8b1'
+    front_streak: none
+  eyes:
+    iris: '#538aa8'
+  ears:
+    shape: pointed
+    outer_color: '#b79b99'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#b79b99'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'character_right flower #f596c3'
+    - 'character_right band #5981d4'
+    identity_invariants:
+    - wave
+    - flat
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/wonder-acute-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: gown
+      bottom: pleats
+      palette:
+        top: '#e580a2'
+        bottom: '#fce6ec'
+        trim: '#de609c'
+        legs: '#3f3440'
+        shoes: '#7b4261'
+    signature_features:
+    - 'character_right flower #f596c3'
+    - 'character_right band #5981d4'
+    identity_invariants:
+    - wave
+    - flat
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/wonder-acute-race-outfit/atlas.png

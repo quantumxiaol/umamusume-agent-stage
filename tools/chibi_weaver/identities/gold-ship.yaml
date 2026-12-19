@@ -1,0 +1,67 @@
+slug: gold-ship
+name: 黄金船
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: straight_flat
+    base: '#c1b4ce'
+    highlight: '#d5c9d5'
+    front_streak: none
+  eyes:
+    iris: '#ab679f'
+  ears:
+    shape: pointed
+    outer_color: '#c1b4ce'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#c1b4ce'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'center hat #573525'
+    - 'character_right disc #633e26'
+    identity_invariants:
+    - straight
+    - flat
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/gold-ship-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: jacket
+      bottom: pleats
+      palette:
+        top: '#b91d34'
+        bottom: '#c31e31'
+        trim: '#e9ab47'
+        legs: '#f3f0ff'
+        shoes: '#66142e'
+    signature_features:
+    - 'center hat #573525'
+    - 'character_right disc #633e26'
+    identity_invariants:
+    - straight
+    - flat
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/gold-ship-race-outfit/atlas.png

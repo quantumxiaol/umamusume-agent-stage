@@ -1,0 +1,67 @@
+slug: no-reason
+name: 莫名其妙
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: long_veil
+    base: '#432128'
+    highlight: '#7f6564'
+    front_streak: none
+  eyes:
+    iris: '#c74b38'
+  ears:
+    shape: pointed
+    outer_color: '#432128'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#432128'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'center band #db0029'
+    - 'character_right stud #e6b632'
+    identity_invariants:
+    - long
+    - veil
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/no-reason-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: armor
+      bottom: pleats
+      palette:
+        top: '#c72530'
+        bottom: '#19547a'
+        trim: '#9adce2'
+        legs: '#7d1c22'
+        shoes: '#6d182c'
+    signature_features:
+    - 'center band #db0029'
+    - 'character_right stud #e6b632'
+    identity_invariants:
+    - long
+    - veil
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/no-reason-race-outfit/atlas.png

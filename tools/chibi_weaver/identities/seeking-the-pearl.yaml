@@ -1,0 +1,67 @@
+slug: seeking-the-pearl
+name: 采珠
+identity:
+  body: chibi_64
+  skin:
+    color: '#efac79'
+  hair:
+    style: wave_part
+    base: '#552828'
+    highlight: '#8b6a64'
+    front_streak: none
+  eyes:
+    iris: '#634582'
+  ears:
+    shape: pointed
+    outer_color: '#552828'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#552828'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'center shades #9f2d2c'
+    - 'character_left band #f1bc51'
+    identity_invariants:
+    - wave
+    - part
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/seeking-the-pearl-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: dress
+      bottom: pleats
+      palette:
+        top: '#b71824'
+        bottom: '#fff8f1'
+        trim: '#f43324'
+        legs: '#f9d6ae'
+        shoes: '#651227'
+    signature_features:
+    - 'center shades #9f2d2c'
+    - 'character_left band #f1bc51'
+    identity_invariants:
+    - wave
+    - part
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/seeking-the-pearl-race-outfit/atlas.png

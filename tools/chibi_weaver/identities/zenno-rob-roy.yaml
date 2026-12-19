@@ -1,0 +1,69 @@
+slug: zenno-rob-roy
+name: 荒漠英雄
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: braid_side
+    base: '#5a586c'
+    highlight: '#8f8a93'
+    front_streak: none
+  eyes:
+    iris: '#4269a4'
+  ears:
+    shape: pointed
+    outer_color: '#5a586c'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#5a586c'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'center glasses #2f333f'
+    - 'character_left cap #213134'
+    - 'character_right bow #64b6d1'
+    identity_invariants:
+    - braid
+    - side
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/zenno-rob-roy-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: gown
+      bottom: pleats
+      palette:
+        top: '#1c4549'
+        bottom: '#255640'
+        trim: '#c6a644'
+        legs: '#f2e9dc'
+        shoes: '#1e2738'
+    signature_features:
+    - 'center glasses #2f333f'
+    - 'character_left cap #213134'
+    - 'character_right bow #64b6d1'
+    identity_invariants:
+    - braid
+    - side
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/zenno-rob-roy-race-outfit/atlas.png

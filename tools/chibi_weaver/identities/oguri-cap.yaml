@@ -1,0 +1,67 @@
+slug: oguri-cap
+name: 小栗帽
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: straight_tuft
+    base: '#c8bfcc'
+    highlight: '#dad0d4'
+    front_streak: none
+  eyes:
+    iris: '#46619b'
+  ears:
+    shape: pointed
+    outer_color: '#c8bfcc'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#c8bfcc'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'center crown #f5d543'
+    - 'character_right drop #476db2'
+    identity_invariants:
+    - straight
+    - tuft
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/oguri-cap-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: jacket
+      bottom: pleats
+      palette:
+        top: '#f2f2ff'
+        bottom: '#1c2746'
+        trim: '#dd3032'
+        legs: '#39313d'
+        shoes: '#81768b'
+    signature_features:
+    - 'center crown #f5d543'
+    - 'character_right drop #476db2'
+    identity_invariants:
+    - straight
+    - tuft
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/oguri-cap-race-outfit/atlas.png

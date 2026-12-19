@@ -1,0 +1,69 @@
+slug: tamamo-cross
+name: 玉藻十字
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: long_flat
+    base: '#c5bed3'
+    highlight: '#d8d0d9'
+    front_streak: patch
+  eyes:
+    iris: '#5576c5'
+  ears:
+    shape: pointed
+    outer_color: '#c5bed3'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#c5bed3'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'both band #ba1425'
+    - 'center band #2c6ac2'
+    - 'character_right disc #246add'
+    identity_invariants:
+    - long
+    - flat
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/tamamo-cross-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: pants
+      bottom: trousers
+      palette:
+        top: '#2d75e5'
+        bottom: '#ffffff'
+        trim: '#e2242e'
+        legs: '#f8fdff'
+        shoes: '#263d7f'
+    signature_features:
+    - 'both band #ba1425'
+    - 'center band #2c6ac2'
+    - 'character_right disc #246add'
+    identity_invariants:
+    - long
+    - flat
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/tamamo-cross-race-outfit/atlas.png

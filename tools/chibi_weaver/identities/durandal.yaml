@@ -1,0 +1,67 @@
+slug: durandal
+name: 多旺达
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: wave_flat
+    base: '#e5b373'
+    highlight: '#edc897'
+    front_streak: none
+  eyes:
+    iris: '#4097ed'
+  ears:
+    shape: pointed
+    outer_color: '#e5b373'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#e5b373'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'center crown #e59f28'
+    - 'both bow #bf2632'
+    identity_invariants:
+    - wave
+    - flat
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/durandal-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: armor
+      bottom: pleats
+      palette:
+        top: '#d9982a'
+        bottom: '#f7f4f3'
+        trim: '#e13423'
+        legs: '#312735'
+        shoes: '#754d29'
+    signature_features:
+    - 'center crown #e59f28'
+    - 'both bow #bf2632'
+    identity_invariants:
+    - wave
+    - flat
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/durandal-race-outfit/atlas.png

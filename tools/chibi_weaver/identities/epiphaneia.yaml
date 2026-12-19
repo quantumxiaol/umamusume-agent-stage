@@ -1,0 +1,67 @@
+slug: epiphaneia
+name: 神威启示
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: pony_tuft
+    base: '#743514'
+    highlight: '#a07257'
+    front_streak: wide
+  eyes:
+    iris: '#597cdd'
+  ears:
+    shape: pointed
+    outer_color: '#743514'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#743514'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'center tuft #663924'
+    - 'character_right band #313658'
+    identity_invariants:
+    - pony
+    - tuft
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/epiphaneia-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: jacket
+      bottom: pleats
+      palette:
+        top: '#e7eff7'
+        bottom: '#4a978e'
+        trim: '#bd9235'
+        legs: '#fbfbfb'
+        shoes: '#7c7588'
+    signature_features:
+    - 'center tuft #663924'
+    - 'character_right band #313658'
+    identity_invariants:
+    - pony
+    - tuft
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/epiphaneia-race-outfit/atlas.png

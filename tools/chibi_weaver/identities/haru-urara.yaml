@@ -1,0 +1,67 @@
+slug: haru-urara
+name: 春乌拉拉
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: pony_part
+    base: '#f187ab'
+    highlight: '#f5aabe'
+    front_streak: none
+  eyes:
+    iris: '#f44497'
+  ears:
+    shape: pointed
+    outer_color: '#f187ab'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#f187ab'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'center band #ec3f8a'
+    - 'character_left bow #d22365'
+    identity_invariants:
+    - pony
+    - part
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/haru-urara-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: sport
+      bottom: shorts
+      palette:
+        top: '#f8e9f1'
+        bottom: '#d12462'
+        trim: '#eb408b'
+        legs: '#fde5bf'
+        shoes: '#837285'
+    signature_features:
+    - 'center band #ec3f8a'
+    - 'character_left bow #d22365'
+    identity_invariants:
+    - pony
+    - part
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/haru-urara-race-outfit/atlas.png

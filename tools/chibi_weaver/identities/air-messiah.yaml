@@ -1,0 +1,67 @@
+slug: air-messiah
+name: 空中救世主
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: straight_part
+    base: '#a3a17a'
+    highlight: '#c0bc9c'
+    front_streak: none
+  eyes:
+    iris: '#6f8c62'
+  ears:
+    shape: pointed
+    outer_color: '#a3a17a'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#a3a17a'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'center glasses #9e4956'
+    - 'character_left flower #9aafe6'
+    identity_invariants:
+    - straight
+    - part
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/air-messiah-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: dress
+      bottom: pleats
+      palette:
+        top: '#9cd847'
+        bottom: '#263dc5'
+        trim: '#ffe15a'
+        legs: '#392938'
+        shoes: '#596a37'
+    signature_features:
+    - 'center glasses #9e4956'
+    - 'character_left flower #9aafe6'
+    identity_invariants:
+    - straight
+    - part
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/air-messiah-race-outfit/atlas.png

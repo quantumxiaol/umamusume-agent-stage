@@ -1,0 +1,67 @@
+slug: sakura-chiyono-o
+name: 樱花千代王
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: shag_flat
+    base: '#813d4a'
+    highlight: '#a9787c'
+    front_streak: none
+  eyes:
+    iris: '#4579c4'
+  ears:
+    shape: pointed
+    outer_color: '#813d4a'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#813d4a'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'character_right flower #ff9cb2'
+    - 'character_left stud #d9ac39'
+    identity_invariants:
+    - shag
+    - flat
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/sakura-chiyono-o-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: kimono
+      bottom: pleats
+      palette:
+        top: '#e8709a'
+        bottom: '#fac9d4'
+        trim: '#392039'
+        legs: '#faf3f5'
+        shoes: '#7c3b5d'
+    signature_features:
+    - 'character_right flower #ff9cb2'
+    - 'character_left stud #d9ac39'
+    identity_invariants:
+    - shag
+    - flat
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/sakura-chiyono-o-race-outfit/atlas.png

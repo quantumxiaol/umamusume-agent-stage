@@ -1,0 +1,67 @@
+slug: matikane-fukukitaru
+name: 待兼福来
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: shag_side
+    base: '#d97748'
+    highlight: '#e59f7a'
+    front_streak: patch
+  eyes:
+    iris: '#e66f3c'
+  ears:
+    shape: pointed
+    outer_color: '#d97748'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#d97748'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'character_right cap #194eaf'
+    - 'character_right flower #e8b935'
+    identity_invariants:
+    - shag
+    - side
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/matikane-fukukitaru-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: idol
+      bottom: pleats
+      palette:
+        top: '#f8f6e8'
+        bottom: '#2147ab'
+        trim: '#ec4226'
+        legs: '#f6f4fe'
+        shoes: '#837881'
+    signature_features:
+    - 'character_right cap #194eaf'
+    - 'character_right flower #e8b935'
+    identity_invariants:
+    - shag
+    - side
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/matikane-fukukitaru-race-outfit/atlas.png

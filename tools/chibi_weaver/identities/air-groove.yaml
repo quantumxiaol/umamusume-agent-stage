@@ -1,0 +1,65 @@
+slug: air-groove
+name: 气槽
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: bob_veil
+    base: '#654453'
+    highlight: '#967d82'
+    front_streak: wide
+  eyes:
+    iris: '#6b5a99'
+  ears:
+    shape: pointed
+    outer_color: '#654453'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#654453'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'character_left flower #d1a12b'
+    identity_invariants:
+    - bob
+    - veil
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/air-groove-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: armor
+      bottom: pleats
+      palette:
+        top: '#26356b'
+        bottom: '#3c51a7'
+        trim: '#e8ae47'
+        legs: '#30253e'
+        shoes: '#231f47'
+    signature_features:
+    - 'character_left flower #d1a12b'
+    identity_invariants:
+    - bob
+    - veil
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/air-groove-race-outfit/atlas.png

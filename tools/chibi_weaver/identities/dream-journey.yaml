@@ -1,0 +1,67 @@
+slug: dream-journey
+name: 梦之旅
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: straight_side
+    base: '#59414c'
+    highlight: '#8e7b7d'
+    front_streak: wide
+  eyes:
+    iris: '#c88645'
+  ears:
+    shape: pointed
+    outer_color: '#59414c'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#59414c'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'center glasses #403038'
+    - 'character_right band #e8ba3b'
+    identity_invariants:
+    - straight
+    - side
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/dream-journey-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: coat
+      bottom: pleats
+      palette:
+        top: '#282634'
+        bottom: '#302633'
+        trim: '#b42627'
+        legs: '#231e24'
+        shoes: '#24182e'
+    signature_features:
+    - 'center glasses #403038'
+    - 'character_right band #e8ba3b'
+    identity_invariants:
+    - straight
+    - side
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/dream-journey-race-outfit/atlas.png

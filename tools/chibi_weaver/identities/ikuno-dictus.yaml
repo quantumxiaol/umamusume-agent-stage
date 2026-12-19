@@ -1,0 +1,67 @@
+slug: ikuno-dictus
+name: 生野狄杜斯
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: long_part
+    base: '#b74d2e'
+    highlight: '#ce8369'
+    front_streak: patch
+  eyes:
+    iris: '#e97747'
+  ears:
+    shape: pointed
+    outer_color: '#b74d2e'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#b74d2e'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'center glasses #804339'
+    - 'character_left stud #80aadd'
+    identity_invariants:
+    - long
+    - part
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/ikuno-dictus-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: coat
+      bottom: pleats
+      palette:
+        top: '#38867a'
+        bottom: '#f1f3f3'
+        trim: '#c53234'
+        legs: '#492936'
+        shoes: '#2b454e'
+    signature_features:
+    - 'center glasses #804339'
+    - 'character_left stud #80aadd'
+    identity_invariants:
+    - long
+    - part
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/ikuno-dictus-race-outfit/atlas.png

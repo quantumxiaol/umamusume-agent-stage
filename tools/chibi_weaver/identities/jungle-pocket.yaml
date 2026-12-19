@@ -1,0 +1,65 @@
+slug: jungle-pocket
+name: 森林宝穴
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: shag_tuft
+    base: '#8d573a'
+    highlight: '#b18a71'
+    front_streak: patch
+  eyes:
+    iris: '#dba04b'
+  ears:
+    shape: pointed
+    outer_color: '#8d573a'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#8d573a'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'character_right stud #5fbb79'
+    identity_invariants:
+    - shag
+    - tuft
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/jungle-pocket-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: short
+      bottom: shorts
+      palette:
+        top: '#f6bd25'
+        bottom: '#262329'
+        trim: '#5bdf86'
+        legs: '#f9d1ae'
+        shoes: '#825e27'
+    signature_features:
+    - 'character_right stud #5fbb79'
+    identity_invariants:
+    - shag
+    - tuft
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/jungle-pocket-race-outfit/atlas.png

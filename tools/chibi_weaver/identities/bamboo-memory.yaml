@@ -1,0 +1,67 @@
+slug: bamboo-memory
+name: 青竹回忆
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: shag_tuft
+    base: '#a85227'
+    highlight: '#c48664'
+    front_streak: patch
+  eyes:
+    iris: '#398d83'
+  ears:
+    shape: pointed
+    outer_color: '#a85227'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#a85227'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'center band #faf8ea'
+    - 'character_right stud #34469b'
+    identity_invariants:
+    - shag
+    - tuft
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/bamboo-memory-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: coat
+      bottom: pleats
+      palette:
+        top: '#252532'
+        bottom: '#286045'
+        trim: '#d5a650'
+        legs: '#f0efe7'
+        shoes: '#22182d'
+    signature_features:
+    - 'center band #faf8ea'
+    - 'character_right stud #34469b'
+    identity_invariants:
+    - shag
+    - tuft
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/bamboo-memory-race-outfit/atlas.png

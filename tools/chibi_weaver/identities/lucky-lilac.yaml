@@ -1,0 +1,67 @@
+slug: lucky-lilac
+name: 旺紫丁
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: straight_flat
+    base: '#5b243a'
+    highlight: '#8f6771'
+    front_streak: none
+  eyes:
+    iris: '#b67ee2'
+  ears:
+    shape: pointed
+    outer_color: '#5b243a'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#5b243a'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'character_left flower #af74b9'
+    - 'both stud #ebac58'
+    identity_invariants:
+    - straight
+    - flat
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/lucky-lilac-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: gown
+      bottom: pleats
+      palette:
+        top: '#f8f9fc'
+        bottom: '#271e24'
+        trim: '#b46352'
+        legs: '#4c3332'
+        shoes: '#837a8a'
+    signature_features:
+    - 'character_left flower #af74b9'
+    - 'both stud #ebac58'
+    identity_invariants:
+    - straight
+    - flat
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/lucky-lilac-race-outfit/atlas.png

@@ -1,0 +1,67 @@
+slug: daitaku-helios
+name: 大拓太阳神
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: pony_side
+    base: '#502b3c'
+    highlight: '#886c72'
+    front_streak: blue
+  eyes:
+    iris: '#d89f30'
+  ears:
+    shape: pointed
+    outer_color: '#502b3c'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#502b3c'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'character_right bow #568bff'
+    - 'character_left band #2f52ca'
+    identity_invariants:
+    - pony
+    - side
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/daitaku-helios-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: sport
+      bottom: shorts
+      palette:
+        top: '#2454eb'
+        bottom: '#1839b6'
+        trim: '#f7c619'
+        legs: '#ffd9b1'
+        shoes: '#222e82'
+    signature_features:
+    - 'character_right bow #568bff'
+    - 'character_left band #2f52ca'
+    identity_invariants:
+    - pony
+    - side
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/daitaku-helios-race-outfit/atlas.png

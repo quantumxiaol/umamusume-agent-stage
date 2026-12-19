@@ -1,0 +1,67 @@
+slug: hishi-akebono
+name: 菱曙
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: twin_flat
+    base: '#733128'
+    highlight: '#a07064'
+    front_streak: none
+  eyes:
+    iris: '#b74041'
+  ears:
+    shape: pointed
+    outer_color: '#733128'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#733128'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'character_right band #5995da'
+    - 'both bow #f6e6d1'
+    identity_invariants:
+    - twin
+    - flat
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/hishi-akebono-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: idol
+      bottom: pleats
+      palette:
+        top: '#f2f5fe'
+        bottom: '#3782df'
+        trim: '#ee5070'
+        legs: '#ffe0c7'
+        shoes: '#81788b'
+    signature_features:
+    - 'character_right band #5995da'
+    - 'both bow #f6e6d1'
+    identity_invariants:
+    - twin
+    - flat
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/hishi-akebono-race-outfit/atlas.png

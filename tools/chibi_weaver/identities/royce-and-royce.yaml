@@ -1,0 +1,67 @@
+slug: royce-and-royce
+name: 罗伊斯兄弟
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: braid_part
+    base: '#68413d'
+    highlight: '#987b73'
+    front_streak: none
+  eyes:
+    iris: '#348883'
+  ears:
+    shape: pointed
+    outer_color: '#68413d'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#68413d'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'center glasses #4d704d'
+    - 'both band #7d43ba'
+    identity_invariants:
+    - braid
+    - part
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/royce-and-royce-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: dress
+      bottom: pleats
+      palette:
+        top: '#a33520'
+        bottom: '#f79832'
+        trim: '#fefaca'
+        legs: '#24202b'
+        shoes: '#5c1f25'
+    signature_features:
+    - 'center glasses #4d704d'
+    - 'both band #7d43ba'
+    identity_invariants:
+    - braid
+    - part
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/royce-and-royce-race-outfit/atlas.png

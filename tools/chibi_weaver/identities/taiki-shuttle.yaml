@@ -1,0 +1,65 @@
+slug: taiki-shuttle
+name: 大树快车
+identity:
+  body: chibi_64
+  skin:
+    color: '#efa66f'
+  hair:
+    style: pony_part
+    base: '#d77a36'
+    highlight: '#e4a16e'
+    front_streak: none
+  eyes:
+    iris: '#278bc4'
+  ears:
+    shape: pointed
+    outer_color: '#d77a36'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#d77a36'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'character_right flower #60bf47'
+    identity_invariants:
+    - pony
+    - part
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/taiki-shuttle-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: sport
+      bottom: shorts
+      palette:
+        top: '#529723'
+        bottom: '#5b992a'
+        trim: '#a75426'
+        legs: '#4a3285'
+        shoes: '#374c26'
+    signature_features:
+    - 'character_right flower #60bf47'
+    identity_invariants:
+    - pony
+    - part
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/taiki-shuttle-race-outfit/atlas.png

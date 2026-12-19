@@ -1,0 +1,65 @@
+slug: cesario
+name: 西沙里奥
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: bob_part
+    base: '#343785'
+    highlight: '#7574a4'
+    front_streak: wide
+  eyes:
+    iris: '#474098'
+  ears:
+    shape: pointed
+    outer_color: '#343785'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#343785'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'character_left band #356399'
+    identity_invariants:
+    - bob
+    - part
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/cesario-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: jacket
+      bottom: pleats
+      palette:
+        top: '#fffae4'
+        bottom: '#1b5453'
+        trim: '#be9338'
+        legs: '#ebedff'
+        shoes: '#877a7f'
+    signature_features:
+    - 'character_left band #356399'
+    identity_invariants:
+    - bob
+    - part
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/cesario-race-outfit/atlas.png

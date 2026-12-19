@@ -1,0 +1,67 @@
+slug: yukino-bijin
+name: 雪之美人
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: bob_flat
+    base: '#a56a40'
+    highlight: '#c29675'
+    front_streak: none
+  eyes:
+    iris: '#bc5528'
+  ears:
+    shape: pointed
+    outer_color: '#a56a40'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#a56a40'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'center hat #f3e9dd'
+    - 'character_left flower #d16e63'
+    identity_invariants:
+    - bob
+    - flat
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/yukino-bijin-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: dress
+      bottom: pleats
+      palette:
+        top: '#f5f6fe'
+        bottom: '#f9faff'
+        trim: '#2543a1'
+        legs: '#ffffff'
+        shoes: '#82788b'
+    signature_features:
+    - 'center hat #f3e9dd'
+    - 'character_left flower #d16e63'
+    identity_invariants:
+    - bob
+    - flat
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/yukino-bijin-race-outfit/atlas.png

@@ -1,0 +1,67 @@
+slug: bubble-gum-fellow
+name: 吹波糖
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: wild_side
+    base: '#b93325'
+    highlight: '#cf7162'
+    front_streak: left
+  eyes:
+    iris: '#30a9e9'
+  ears:
+    shape: pointed
+    outer_color: '#b93325'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#b93325'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'character_right crown #f19133'
+    - 'center bubble #52cbe1'
+    identity_invariants:
+    - wild
+    - side
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/bubble-gum-fellow-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: short
+      bottom: shorts
+      palette:
+        top: '#fdc644'
+        bottom: '#f6f3ed'
+        trim: '#292638'
+        legs: '#3b3444'
+        shoes: '#866235'
+    signature_features:
+    - 'character_right crown #f19133'
+    - 'center bubble #52cbe1'
+    identity_invariants:
+    - wild
+    - side
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/bubble-gum-fellow-race-outfit/atlas.png

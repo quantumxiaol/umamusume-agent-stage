@@ -1,0 +1,67 @@
+slug: seiun-sky
+name: 青云天空
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: bob_side
+    base: '#bacdd1'
+    highlight: '#d0dad7'
+    front_streak: none
+  eyes:
+    iris: '#58aa78'
+  ears:
+    shape: pointed
+    outer_color: '#bacdd1'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#bacdd1'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'character_left flower #f6d36b'
+    - 'both band #7dbc58'
+    identity_invariants:
+    - bob
+    - side
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/seiun-sky-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: short
+      bottom: shorts
+      palette:
+        top: '#eaf4fa'
+        bottom: '#9bca8a'
+        trim: '#54985a'
+        legs: '#f2dad1'
+        shoes: '#7d7789'
+    signature_features:
+    - 'character_left flower #f6d36b'
+    - 'both band #7dbc58'
+    identity_invariants:
+    - bob
+    - side
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/seiun-sky-race-outfit/atlas.png

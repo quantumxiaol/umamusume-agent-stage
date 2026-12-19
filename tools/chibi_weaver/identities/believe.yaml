@@ -1,0 +1,65 @@
+slug: believe
+name: 信念
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: pixie_veil
+    base: '#52445c'
+    highlight: '#897d88'
+    front_streak: patch
+  eyes:
+    iris: '#a35067'
+  ears:
+    shape: pointed
+    outer_color: '#52445c'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#52445c'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'character_left cap #c82e4f'
+    identity_invariants:
+    - pixie
+    - veil
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/believe-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: sport
+      bottom: shorts
+      palette:
+        top: '#78c5ec'
+        bottom: '#1c2658'
+        trim: '#d8365b'
+        legs: '#f7fcff'
+        shoes: '#486283'
+    signature_features:
+    - 'character_left cap #c82e4f'
+    identity_invariants:
+    - pixie
+    - veil
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/believe-race-outfit/atlas.png

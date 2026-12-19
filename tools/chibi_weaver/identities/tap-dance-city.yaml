@@ -1,0 +1,67 @@
+slug: tap-dance-city
+name: 跳舞城
+identity:
+  body: chibi_64
+  skin:
+    color: '#ffdbb6'
+  hair:
+    style: curls_side
+    base: '#523938'
+    highlight: '#89756f'
+    front_streak: patch
+  eyes:
+    iris: '#6496b7'
+  ears:
+    shape: pointed
+    outer_color: '#523938'
+    inner_color: '#dd8c8b'
+  tail:
+    style: tapered
+    color: '#523938'
+outfits:
+  uniform:
+    outfit:
+      outfit_id: uniform
+      top: sailor
+      bottom: pleats
+      palette:
+        top: '#b8a0ed'
+        bottom: '#fff6f6'
+        trim: '#563087'
+        legs: '#fff2fd'
+        shoes: '#763e3e'
+    signature_features:
+    - 'center band #be3754'
+    - 'character_right flower #d44131'
+    identity_invariants:
+    - curls
+    - side
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/tap-dance-city-uniform/atlas.png
+  race-outfit:
+    outfit:
+      outfit_id: race-outfit
+      top: gown
+      bottom: pleats
+      palette:
+        top: '#bb2029'
+        bottom: '#fbf6ef'
+        trim: '#22255f'
+        legs: '#433239'
+        shoes: '#671629'
+    signature_features:
+    - 'center band #be3754'
+    - 'character_right flower #d44131'
+    identity_invariants:
+    - curls
+    - side
+    - keep anatomical accessory sides
+    notes:
+    - Side and back views inferred from ZF and main JSF artwork.
+    reference_images:
+    - role: turnaround
+      path: ../../content/characters/tap-dance-city-race-outfit/atlas.png
