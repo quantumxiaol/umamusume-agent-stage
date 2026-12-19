@@ -1,7 +1,8 @@
 import { favorite, freeTime, openInvite, why } from "../game/autonomy";
 import { pastimes, periods, visitMinutes } from "../game/pastimes";
 import { describe, lines, liveMeeting, project, removePin } from "../game/community";
-import { bundle, clock, roster } from "../game/life";
+import { portrait as avatar } from "./directory";
+import { clock, roster } from "../game/life";
 import { roommateOf } from "../game/dorms";
 import { homeOf, residents } from "../game/residents";
 import type { Campus } from "../game/simulation";
@@ -11,8 +12,6 @@ import { speedLabel } from "./clock";
 
 const button = (cmd: string, label: string, style = "") =>
   '<button class="' + style + '" data-do="' + cmd + '">' + label + "</button>";
-const avatar = (id: string) =>
-  '<span class="portrait" style="background-image:url(./characters/' + bundle(id) + '/atlas.png)"></span>';
 const escapeText = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 const time = (e: { day: number; minute: number }) => "春 " + e.day + " 日 · " + clock(e.minute);
 type Tab = "today" | "memories" | "news" | "leisure";

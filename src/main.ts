@@ -1,7 +1,9 @@
 import Phaser from "phaser";
 import { sheets } from "./art/scenery";
 import { View } from "./art/view";
-import { bundles, saveKey } from "./game/life";
+import { saveString } from "./game/archive";
+import { actorURL } from "./art/actors";
+import { bundle, saveKey } from "./game/life";
 import { Campus } from "./game/simulation";
 import { clamp } from "./game/world";
 import { Hud } from "./ui/hud";
@@ -34,10 +36,9 @@ class Academy extends Phaser.Scene {
       if (!this.failed) loading.textContent = "正在准备春日校园 · " + Math.round(100 * fraction) + "%";
     });
     for (const id of sheets) this.load.image(id, "./scenery/" + id + ".webp");
-    for (const key of bundles) {
-      const url = "./characters/" + key + "/atlas.";
-      this.load.atlas(key, url + "png", url + "json");
-    }
+    const { player, race } = this.campus.a;
+    const key = bundle(player, race);
+    this.load.image(key, actorURL(key));
   }
   create() {
     if (this.failed) return;
@@ -61,7 +62,7 @@ class Academy extends Phaser.Scene {
     let warned = false;
     g.onSave = (a) => {
       try {
-        localStorage.setItem(saveKey, JSON.stringify(a));
+        localStorage.setItem(saveKey, saveString(a));
       } catch {
         if (!warned) g.toast("无法保存，请检查浏览器存储权限。");
         warned = true;

@@ -6,7 +6,8 @@ import { isStudent, slotFor, practiceTime } from "../game/invitations";
 import { raceGoal, recap, weekend, weekNumber } from "../game/calendar";
 import { activePlan, inviting } from "../game/friendship";
 import { scheduled } from "../game/schedule";
-import { bundle, clock, items, roster, tasks, type Item } from "../game/life";
+import { bindStudentFilter, portrait } from "./directory";
+import { clock, items, roster, tasks, type Item } from "../game/life";
 import { Campus, labelOf, type Page, type PopUp } from "../game/simulation";
 import { hallIds, houseOf, isHall, isRoom, nameplate, roomNumber, roomsOn } from "../game/dorms";
 import { names, regions, regionOf, stamps, tour, world, type Place } from "../game/world";
@@ -31,10 +32,6 @@ import {
 
 const get = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const icon = (i: string) => '<span class="icon ' + i + '"></span>';
-const portrait = (id: string, race = false) =>
-  '<span class="portrait" style="background-image:url(./characters/' +
-  bundle(id, race) +
-  '/atlas.png)"></span>';
 const button = (op: string, body: string, cls = "") =>
   '<button class="' + cls + '" data-do="' + op + '">' + body + "</button>";
 const itemIds = Object.keys(items) as Item[];
@@ -469,6 +466,7 @@ export class Hud {
     if (pg === "planner") bindPlanner(this.overlay, g);
     if (pg === "clock") bindClock(this.overlay, g);
     if (pg === "motions") bindGallery(this.overlay);
+    bindStudentFilter(this.overlay);
     if (pg === "people")
       this.overlay
         .querySelector(".people-list .chosen")

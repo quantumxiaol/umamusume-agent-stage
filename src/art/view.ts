@@ -25,6 +25,7 @@ import {
 import { box, floor, oval, tau, X, Y, type Brush } from "./ground";
 import { campusGuide, localGuide } from "./guide";
 import { buildScenery } from "./scenery";
+import { ActorBank, baseFrame } from "./actors";
 import { animated, MotionBank } from "./animation";
 import { bedPosition, motionTime, posture } from "./posture";
 
@@ -81,6 +82,7 @@ export class View {
   private camera = point(0, 0);
   private time = 0;
   private motions = new MotionBank();
+  private actors: ActorBank;
   private high = 0;
   private hits: { target: Focus; x: number; y: number; w: number; h: number }[] = [];
   private sorted: Prop[] = [];
@@ -90,8 +92,10 @@ export class View {
   hover: Focus | undefined;
   constructor(
     readonly game: Campus,
-    private textures: Phaser.Textures.TextureManager,
+    textures: Phaser.Textures.TextureManager,
   ) {
+    const initial = bundle(game.a.player, game.a.race);
+    this.actors = new ActorBank(initial, textures.get(initial).getSourceImage() as HTMLImageElement);
     this.props = buildScenery((k) => textures.get(k).getSourceImage() as HTMLImageElement);
   }
   resize(w: number, h: number) {
@@ -118,12 +122,14 @@ export class View {
     const g = this.game;
     const place = g.zone.id;
     const key = bundle(id, player ? g.a.race : ["training_ground", "racecourse"].includes(place));
+    const image = this.actors.get(key);
     const t = this.time;
     const actorTime = motionTime(id, t);
     const motion = animated.has(key) ? posture(g, place, id, p, face, moving, player, actorTime) : undefined;
     const clip = motion && this.motions.frame(key, motion, motion === "run" ? face : "down", actorTime);
     const bed = clip && motion === "sleep" ? bedPosition(place, id, p) : undefined;
     const x = Math.round((bed ?? p).x * X), y = Math.round((bed ?? p).y * Y);
+    if (!image && !clip) return;
     if (!bed) {
       oval(c, "#37243c4d", x + 3, y, 16, 5);
       oval(c, "#40233853", x, y - 1, 10, 3);
@@ -133,13 +139,13 @@ export class View {
       // Only the head and shoulders show above the dorm's own duvet.
       const height = bed ? 39 : 64;
       c.drawImage(clip.image, clip.cutX, clip.cutY, 64, height, x - 32, y - 61 - lift, 64, height);
-    } else {
+    } else if (image) {
       const phase = moving
         ? Math.floor(t * (player && g.sprint ? 9 : 6)) % 2
         : Number(actorTime % 3.2 < 0.23);
-      const frame = this.textures.getFrame(key, (moving ? "walk/" : "idle/") + face + "/00" + phase);
+      const frame = baseFrame(face, moving, phase);
       const lift = moving ? Math.floor(Math.abs(Math.sin(t * 15)) * 2) : 0;
-      c.drawImage(frame.source.image as HTMLImageElement, frame.cutX, frame.cutY, 64, 64, x - 32, y - 61 - lift, 64, 64);
+      c.drawImage(image, frame.x, frame.y, 64, 64, x - 32, y - 61 - lift, 64, 64);
     }
     if (player || id === g.observing || id === g.coaching?.id) {
       arrow(c, x, y - 66 + bob(t), g.observing || g.coaching?.id===id ? "#66e7e4" : "#ffbd22");

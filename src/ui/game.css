@@ -587,9 +587,36 @@ dd {
 .talk small {
   display: block;
 }
+.student-filter {
+  font: inherit;
+  font-size: 14px;
+  width: min(40%, 214px);
+  min-width: 0;
+  margin-left: auto;
+  border: 2px solid #b67434;
+  background: #fff9e4;
+  color: var(--ink);
+  border-radius: 7px;
+  padding: 5px 9px;
+}
+.empty-cast {
+  grid-column: 1 / -1;
+  margin: 12px auto;
+  text-align: center;
+}
+.window :is(.people-list, .cast) button[hidden],
+.window :is(.poses, .gallery-student, .gallery-looks)[hidden] {
+  display: none;
+}
+.portrait img {
+  display: block;
+  width: 500%;
+  height: 400%;
+  max-width: none;
+}
 .portrait {
   display: block;
-  background-size: 500% 400%;
+  overflow: hidden;
   image-rendering: pixelated;
   width: 75px;
   height: 75px;

@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
+import { baseFrame } from "../src/art/actors";
 import { describe, expect, it } from "vitest";
 import { bond, bundles, fresh, garden, purchase, restore, sleep } from "../src/game/life";
 import { free } from "../src/game/navigation";
@@ -158,10 +159,10 @@ it("loads the full ChibiWeaver roster and all animation frames used in game", ()
   );
   for (const key of bundles) {
     const atlas = JSON.parse(readFileSync(dir + "/" + key + "/atlas.json", "utf8"));
-    for (const face of ["up", "down", "left", "right"])
+    for (const face of ["up", "down", "left", "right"] as const)
       for (const state of ["idle", "walk"])
         for (let i = 0; i < 2; i++) {
-          expect(atlas.frames[state + "/" + face + "/00" + i].frame).toMatchObject({ w: 64, h: 64 });
+          expect(atlas.frames[state + "/" + face + "/00" + i].frame).toMatchObject({ ...baseFrame(face, state === "walk", i), w: 64, h: 64 });
         }
     expect(atlas.frames["idle/down/000"].frame).toMatchObject({ x: 0, y: 0 });
   }
