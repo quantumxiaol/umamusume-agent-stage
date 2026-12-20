@@ -41,7 +41,7 @@ outfits:
     - Side and back views inferred from ZF and main JSF artwork.
     reference_images:
     - role: turnaround
-      path: ../../content/characters/north-flight-uniform/atlas.png
+      path: drawings/north-flight.png
   race-outfit:
     outfit:
       outfit_id: race-outfit
@@ -64,4 +64,4 @@ outfits:
     - Side and back views inferred from ZF and main JSF artwork.
     reference_images:
     - role: turnaround
-      path: ../../content/characters/north-flight-race-outfit/atlas.png
+      path: drawings/north-flight.png

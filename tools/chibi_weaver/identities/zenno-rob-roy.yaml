@@ -42,7 +42,7 @@ outfits:
     - Side and back views inferred from ZF and main JSF artwork.
     reference_images:
     - role: turnaround
-      path: ../../content/characters/zenno-rob-roy-uniform/atlas.png
+      path: drawings/zenno-rob-roy.png
   race-outfit:
     outfit:
       outfit_id: race-outfit
@@ -66,4 +66,4 @@ outfits:
     - Side and back views inferred from ZF and main JSF artwork.
     reference_images:
     - role: turnaround
-      path: ../../content/characters/zenno-rob-roy-race-outfit/atlas.png
+      path: drawings/zenno-rob-roy.png

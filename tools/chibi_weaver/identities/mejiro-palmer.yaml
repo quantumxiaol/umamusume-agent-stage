@@ -40,7 +40,7 @@ outfits:
     - Side and back views inferred from ZF and main JSF artwork.
     reference_images:
     - role: turnaround
-      path: ../../content/characters/mejiro-palmer-uniform/atlas.png
+      path: drawings/mejiro-palmer.png
   race-outfit:
     outfit:
       outfit_id: race-outfit
@@ -62,4 +62,4 @@ outfits:
     - Side and back views inferred from ZF and main JSF artwork.
     reference_images:
     - role: turnaround
-      path: ../../content/characters/mejiro-palmer-race-outfit/atlas.png
+      path: drawings/mejiro-palmer.png

@@ -42,7 +42,7 @@ outfits:
     - Side and back views inferred from ZF and main JSF artwork.
     reference_images:
     - role: turnaround
-      path: ../../content/characters/tamamo-cross-uniform/atlas.png
+      path: drawings/tamamo-cross.png
   race-outfit:
     outfit:
       outfit_id: race-outfit
@@ -66,4 +66,4 @@ outfits:
     - Side and back views inferred from ZF and main JSF artwork.
     reference_images:
     - role: turnaround
-      path: ../../content/characters/tamamo-cross-race-outfit/atlas.png
+      path: drawings/tamamo-cross.png

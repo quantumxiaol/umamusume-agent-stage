@@ -41,7 +41,7 @@ outfits:
     - Side and back views inferred from ZF and main JSF artwork.
     reference_images:
     - role: turnaround
-      path: ../../content/characters/fusaichi-pandora-uniform/atlas.png
+      path: drawings/fusaichi-pandora.png
   race-outfit:
     outfit:
       outfit_id: race-outfit
@@ -64,4 +64,4 @@ outfits:
     - Side and back views inferred from ZF and main JSF artwork.
     reference_images:
     - role: turnaround
-      path: ../../content/characters/fusaichi-pandora-race-outfit/atlas.png
+      path: drawings/fusaichi-pandora.png

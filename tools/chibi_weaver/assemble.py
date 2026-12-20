@@ -4,13 +4,15 @@ import argparse
 import json
 from pathlib import Path
 
+import cast_animation
 import pilots
-import roster
 from chibi_weaver.campus import OUTFITS, STAGE, TOOL, check_base
+from chibi_weaver.images import open_rgba
 from chibi_weaver.install import write_batch
+from chibi_weaver.motions import encode_sheet
 from chibi_weaver.runtime import export_actor_bundle
 from chibi_weaver.schemas import dump_yaml_model
-from pixel_student import designs, frames_for
+from pixel_student import designs
 
 OUTPUT = TOOL / "output/intake"
 
@@ -22,7 +24,7 @@ def build(card, folder: Path, preview=False):
     files[TOOL / "identities" / profile.name] = profile.read_bytes()
     for slot in OUTFITS:
         key = card.slug + "-" + slot
-        frames, offset = frames_for(card, slot == "race-outfit")
+        frames, cast = cast_animation.frames_for(card, slot)
         root = folder / key
         for pose, frame in frames.items():
             path = root / "poses" / (pose + ".png")
@@ -32,15 +34,16 @@ def build(card, folder: Path, preview=False):
         export_actor_bundle(
             root / "poses", bundle, actor_id=key, display_name=card.name, outfit_id=slot
         )
+        # Each look already shares a palette. Index the completed atlas once
+        # so the selector downloads the same pixels at a fraction of the size.
+        atlas = bundle / "atlas.png"
+        atlas.write_bytes(encode_sheet(open_rgba(atlas)))
         report, base = check_base(bundle)
         if not report["passed"] or report["warnings"]:
             raise ValueError(f"{key}: {report['errors']} {report['warnings']}")
         for name in ("actor.json", "atlas.json", "atlas.png"):
             files[STAGE / "content/characters" / key / name] = (bundle / name).read_bytes()
-        rig = roster.Rig.from_stand(
-            card.marks(slot == "race-outfit", offset), base["stand/down/000"]
-        )
-        sheets = pilots.animate(base, rig, roster.build, key)
+        sheets = pilots.animate(base, cast, cast_animation.perform, key)
         files.update(pilots.save_candidates(sheets, folder / "clips", key, preview))
     return files
 

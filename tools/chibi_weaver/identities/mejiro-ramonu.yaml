@@ -40,7 +40,7 @@ outfits:
     - Side and back views inferred from ZF and main JSF artwork.
     reference_images:
     - role: turnaround
-      path: ../../content/characters/mejiro-ramonu-uniform/atlas.png
+      path: drawings/mejiro-ramonu.png
   race-outfit:
     outfit:
       outfit_id: race-outfit
@@ -62,4 +62,4 @@ outfits:
     - Side and back views inferred from ZF and main JSF artwork.
     reference_images:
     - role: turnaround
-      path: ../../content/characters/mejiro-ramonu-race-outfit/atlas.png
+      path: drawings/mejiro-ramonu.png
