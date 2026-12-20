@@ -1,5 +1,7 @@
 # 一份动作规格贯穿制图与切帧
 
+学园学生先读[个人原稿流程](cast.md)。用 `cast plan` 和 `cast proof` 验收正面，再补转向。以下规格适用于通用单人动作和单动作返修。
+
 先确定 MotionSpec。`directions` 的数组顺序就是列顺序，`frame_count` 是每方向的帧数，也是行数。同一行的所有方向处于同一相位。以下文件位于 `examples/motions/`。
 
 | Stage 基础动作 | 规格 | 列 × 行 | 总帧 |

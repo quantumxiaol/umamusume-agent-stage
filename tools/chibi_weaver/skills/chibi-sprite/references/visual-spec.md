@@ -1,5 +1,7 @@
 # 身份档案与换装
 
+学园个人原稿由 [briefs.yaml](../../../briefs.yaml)、[classmates.txt](../../../classmates.txt) 和 [expressions.txt](../../../expressions.txt) 描述。按[个人原稿流程](cast.md)更新来源，再用 `cast build` 生成两套身份资料。直接修改这批学生的输出 YAML 会在下次构建时被覆盖。
+
 从 `identities/<slug>.yaml` 开始，结构见 `src/chibi_weaver/schemas.py`。新角色参照 `identities/silence-suzuka.yaml` 建档。`slug` 使用小写英文短横线标识，`name` 与学园中文名一致。
 
 - `identity` 固定 body、skin、eyes、hair、ears、tail，记录刘海、发色分区、眼睛、耳形、尾尖、体型及饰品的解剖学左右。正面对观众时角色左耳在画面右侧。
