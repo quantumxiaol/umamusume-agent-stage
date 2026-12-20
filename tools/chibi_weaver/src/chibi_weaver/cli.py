@@ -9,6 +9,7 @@ import typer
 from rich.console import Console
 
 from chibi_weaver import campus, motions
+from chibi_weaver.cast.commands import app as cast_app
 from chibi_weaver.exporters import discover_frames, export_atlas, export_gif
 from chibi_weaver.images import (
     alpha_bbox,
@@ -38,6 +39,7 @@ from chibi_weaver.schemas import (
 )
 
 app = typer.Typer(no_args_is_help=True, help="Build identity-consistent chibi sprites.")
+app.add_typer(cast_app, name="cast")
 console = Console()
 
 
@@ -355,6 +357,10 @@ def audit_stage(
     typer.echo(
         f"{len(report['bundles'])} bundles, {report['motion_count']} optional clips. Review: {report['review_outfits']}. Report: {output}"
     )
+    for slot, group in report["silhouettes"].items():
+        typer.echo(f"{slot}: {group['distinct']}/{group['students']} distinct torso outlines")
+        if group["review"]:
+            typer.echo(f"Review similar poses: {group['review']}")
     if not report["passed"]:
         raise typer.Exit(code=2)
 

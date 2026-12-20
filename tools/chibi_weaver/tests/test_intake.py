@@ -7,13 +7,13 @@ from pathlib import Path
 import pytest
 from PIL import Image, ImageDraw
 
-import assemble
-from cast_animation import frames_for, read_keys
 from chibi_weaver.campus import OUTFITS, STAGE, TOOL
+from chibi_weaver.cast import assemble
+from chibi_weaver.cast.animation import frames_for, read_keys
+from chibi_weaver.cast.design import designs, expressions
+from chibi_weaver.cast.ingest import cut_sprites, fit
 from chibi_weaver.motions import specs
 from chibi_weaver.schemas import Identity, load_yaml_model
-from ingest_cast import cut_sprites, fit
-from pixel_student import designs, expressions
 
 
 def test_students_have_distinct_atlases_and_both_complete_outfits():

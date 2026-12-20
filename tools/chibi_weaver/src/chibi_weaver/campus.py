@@ -99,6 +99,20 @@ def identity_distance(a: dict, b: dict) -> float:
     return round(1 - sum(min(left[c] / left.total(), right[c] / right.total()) for c in left), 3)
 
 
+def silhouette_groups(poses: dict[str, Image.Image]) -> dict:
+    """Compare uncoloured arms and torso, ignoring head shape and lateral shifts."""
+    groups = {}
+    for slug, frame in poses.items():
+        mask = frame.getchannel("A").crop((0, 33, 64, 49))
+        shape = mask.crop(mask.getbbox())
+        groups.setdefault((shape.size, shape.tobytes()), []).append(slug)
+    return {
+        "students": len(poses),
+        "distinct": len(groups),
+        "review": [sorted(ids) for ids in groups.values() if len(ids) > 1],
+    }
+
+
 def audit(root: Path, slug: str | None = None) -> dict:
     names = json.loads((root / "src/game/students.json").read_text(encoding="utf8"))
     folder = root / "content/characters"
@@ -106,6 +120,7 @@ def audit(root: Path, slug: str | None = None) -> dict:
         raise ValueError(f"Unknown resident {slug}")
     results = {}
     distances = {}
+    portraits = {slot: {} for slot in OUTFITS}
     for who in [slug] if slug else [*names, "trainer"]:
         poses = []
         for key in ["trainer"] if who == "trainer" else [who + "-" + o for o in OUTFITS]:
@@ -118,6 +133,8 @@ def audit(root: Path, slug: str | None = None) -> dict:
                 results[key] = {"passed": False, "errors": [str(error)]}
         if len(poses) == 2:
             distances[who] = identity_distance(*poses)
+            for slot, look in zip(OUTFITS, poses, strict=True):
+                portraits[slot][who] = look["idle/down/000"]
     extra = (
         sorted(p.name for p in folder.iterdir() if p.is_dir() and p.name not in results)
         if not slug
@@ -146,6 +163,7 @@ def audit(root: Path, slug: str | None = None) -> dict:
         "motion_count": motion_count,
         "unexpected": extra,
         "head_palette_distance": distances,
+        "silhouettes": {k: silhouette_groups(v) for k, v in portraits.items()},
         "review_outfits": [k for k, v in distances.items() if v > 0.55],
     }
 

@@ -5,9 +5,8 @@ import json
 import pytest
 from PIL import ImageChops
 
-import pilots
-import roster
 from chibi_weaver.campus import OUTFITS, STAGE, read_base
+from chibi_weaver.cast import pilots, roster
 from chibi_weaver.motions import specs
 
 PACKS = roster.landmarks()

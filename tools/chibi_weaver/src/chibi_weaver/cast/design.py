@@ -101,6 +101,8 @@ def designs():
         if not line or line.startswith("#"):
             continue
         fields = line.split()
+        if len(fields) != 13:
+            raise ValueError(f"Expected 13 fields for {fields[0]} in classmates.txt")
         for i in (2, 3, 9, 10, 11, 12):
             fields[i] = "#" + fields[i]
         card = Design(*fields)
@@ -131,9 +133,10 @@ def expressions() -> dict[str, Landmarks]:
             (int(e), int(f), int(g), int(i)),
             "".join(flags),
         )
+        for left, right, eyes, mouth in (mark.uniform, mark.race):
+            if not (4 <= left < right <= 59 and 5 <= eyes < mouth - 1 < 46):
+                raise ValueError(f"Check eye and lip coordinates for {slug}")
         if slug in mapping or set(mark.flags) - set("lrwvcgt") or not 50 <= mark.height <= 58:
             raise ValueError(f"Invalid expression data for {slug}")
         mapping[slug] = mark
-    if mapping.keys() != designs().keys():
-        raise ValueError("Mismatch between classmates and expression marks")
     return mapping

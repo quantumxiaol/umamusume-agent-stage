@@ -8,9 +8,8 @@ from pathlib import Path
 
 from PIL import Image
 
-import pilots
-import roster
 from chibi_weaver.campus import OUTFITS, STAGE, TOOL
+from chibi_weaver.cast import pilots, roster
 from chibi_weaver.motions import specs
 from chibi_weaver.schemas import Identity, load_yaml_model
 

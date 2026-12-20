@@ -60,7 +60,8 @@ def write_batch(root: Path, files: dict[Path, bytes], apply: bool) -> list[str]:
     return [p.relative_to(root).as_posix() for p in before]
 
 
-def enrollment(root: Path, source: Path, student: Student, *, apply=False, replace=False) -> dict:
+def registration_files(root: Path, student: Student, *, replace=False) -> dict[Path, bytes]:
+    """Plan a roster update that can be committed atomically with art and clips."""
     root = root.resolve()
     game = root / "src/game"
     roster = game / "students.json"
@@ -96,6 +97,22 @@ def enrollment(root: Path, source: Path, student: Student, *, apply=False, repla
     elif not beds or len(beds) != 1:
         raise ValueError("Choose an existing room with one vacant bed")
     files = {}
+    if not existing:
+        names[slug] = student.name
+        beds.append(slug)
+        life["routines"][slug] = routine
+        files[roster] = (json.dumps(names, indent=2, ensure_ascii=False) + "\n").encode()
+        text = json.dumps(life, indent=2, ensure_ascii=False)
+        text = re.sub(r"\[[^\]]+\]", lambda m: json.dumps(json.loads(m[0])), text)
+        files[campus] = (text + "\n").encode()
+    return files
+
+
+def enrollment(root: Path, source: Path, student: Student, *, apply=False, replace=False) -> dict:
+    root = root.resolve()
+    slug = student.slug
+    files = registration_files(root, student, replace=replace)
+    existing = not files
     poses = []
     for label in OUTFITS:
         directory = source / label
@@ -115,14 +132,6 @@ def enrollment(root: Path, source: Path, student: Student, *, apply=False, repla
         for name in ["actor.json", "atlas.json", "atlas.png"]:
             files[target / name] = (directory / name).read_bytes()
         poses.append(frames)
-    if not existing:
-        names[slug] = student.name
-        beds.append(slug)
-        life["routines"][slug] = routine
-        files[roster] = (json.dumps(names, indent=2, ensure_ascii=False) + "\n").encode()
-        text = json.dumps(life, indent=2, ensure_ascii=False)
-        text = re.sub(r"\[[^\]]+\]", lambda m: json.dumps(json.loads(m[0])), text)
-        files[campus] = (text + "\n").encode()
     return {
         "applied": apply,
         "slug": slug,

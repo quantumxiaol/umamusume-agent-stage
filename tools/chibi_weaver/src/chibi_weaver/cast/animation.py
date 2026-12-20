@@ -5,13 +5,13 @@ from dataclasses import dataclass, replace
 import numpy as np
 from PIL import Image, ImageColor, ImageDraw
 
-import pilots
-import roster
 from chibi_weaver.campus import OUTFITS, TOOL
 from chibi_weaver.images import lock_shared_palette, open_rgba
 from chibi_weaver.schemas import Direction
-from pilots import INK, WHITE
-from pixel_student import Design, expressions, tint
+
+from . import pilots, roster
+from .design import Design, expressions, tint
+from .pilots import INK, WHITE
 
 
 @dataclass(frozen=True)
@@ -22,13 +22,17 @@ class Performance:
     flags: str
 
 
-def read_keys(slug: str, slot: str):
-    art = open_rgba(TOOL / "drawings" / (slug + ".png"))
+KEY_COLUMNS = (*Direction, "rest")
+DRAWINGS = TOOL / "drawings"
+
+
+def read_keys(slug: str, slot: str, drawings=DRAWINGS):
+    art = open_rgba(drawings / (slug + ".png"))
     if art.size != (320, 128):
         raise ValueError(f"Expected two rows of five keys for {slug}")
     y = 64 * OUTFITS.index(slot)
     frames = {}
-    for i, direction in enumerate([*Direction, "rest"]):
+    for i, direction in enumerate(KEY_COLUMNS):
         frame = art.crop((64 * i, y, 64 * i + 64, y + 64))
         bounds = frame.getbbox()
         if (
@@ -37,6 +41,8 @@ def read_keys(slug: str, slot: str):
             or set(frame.getchannel("A").get_flattened_data()) != {0, 255}
         ):
             raise ValueError(f"Check the alpha or anchor of {slug}/{slot}/{direction}")
+        if bounds[0] == 0 or bounds[1] == 0 or bounds[2] == 64 or abs(sum(bounds[0::2]) - 64) > 4:
+            raise ValueError(f"Clipped or off-centre key {slug}/{slot}/{direction}")
         frames[direction] = frame
     return frames
 
@@ -272,11 +278,13 @@ def stride(key, pose, direction, phase, run=False):
     return anchor(canvas)
 
 
-def frames_for(card: Design, slot: str):
-    keys = read_keys(card.slug, slot)
+def frames_for(card: Design, slot: str, drawings=DRAWINGS):
+    keys = read_keys(card.slug, slot, drawings)
     marks = expressions()[card.slug]
     race = slot == "race-outfit"
     front = keys["down"]
+    if abs(61 - front.getbbox()[1] - marks.height) > 1:
+        raise ValueError(f"Re-ingest {card.slug} after changing its height in expressions.txt")
     rig = rig_for(card, race, front, marks.race if race else marks.uniform, marks.flags)
     rest_flags = "".join(f for f in marks.flags if f in "lrg")
     rest = keys["rest"]
