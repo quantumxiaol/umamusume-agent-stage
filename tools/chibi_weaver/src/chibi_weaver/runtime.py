@@ -145,13 +145,12 @@ def build_actor_manifest(
     stand_source = stand or source_idle or source_walk
     if stand_source is None:
         raise ValueError("stand requires a four-direction stand, idle or walk source")
-    stand_frames = {
-        direction: [frames[0]]
-        for direction, frames in stand_source.items()
-    }
+    stand_frames = {direction: [frames[0]] for direction, frames in stand_source.items()}
 
-    source_idle_is_anchor = stand is None and source_idle is not None and all(
-        len(frames) == 1 for frames in source_idle.values()
+    source_idle_is_anchor = (
+        stand is None
+        and source_idle is not None
+        and all(len(frames) == 1 for frames in source_idle.values())
     )
     animations: dict[str, RuntimeAnimation] = {
         "stand": RuntimeAnimation(fps=1, loop=False, directions=stand_frames),

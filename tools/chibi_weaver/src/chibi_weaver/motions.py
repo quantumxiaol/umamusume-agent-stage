@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 import json
-from io import BytesIO
 from pathlib import Path
 
 from PIL import Image
 
 from .campus import PROFILE, STAGE
-from .images import open_rgba
+from .images import encode_sheet, open_rgba
 from .install import write_batch
 from .qa import inspect_image
 from .schemas import MotionSpec
@@ -32,21 +31,6 @@ def compose(spec: MotionSpec, frames: dict[str, Image.Image]) -> Image.Image:
             raise ValueError(f"{key}: expected 64x64")
         sheet.paste(frames[key], ((i % width) * 64, (i // width) * 64))
     return sheet
-
-
-def encode_sheet(sheet: Image.Image) -> bytes:
-    """Index exact RGBA values when they fit in a PNG palette. No second quantization."""
-    colors = sheet.getcolors(256)
-    if colors is not None:
-        table = {rgba: i for i, (_, rgba) in enumerate(colors)}
-        indices = bytes(table[pixel] for pixel in sheet.get_flattened_data())
-        indexed = Image.frombytes("P", sheet.size, indices)
-        indexed.putpalette(bytes(c for rgba in table for c in rgba[:3]))
-        indexed.info["transparency"] = bytes(rgba[3] for rgba in table)
-        sheet = indexed
-    output = BytesIO()
-    sheet.save(output, format="PNG", optimize=True)
-    return output.getvalue()
 
 
 def validate_sheet(sheet: Image.Image, spec: MotionSpec) -> list[str]:

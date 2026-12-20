@@ -48,10 +48,26 @@ def test_export_actor_bundle(tmp_path: Path) -> None:
 
     manifest = export_actor_bundle(root, tmp_path / "bundle", actor_id="actor")
     assert isinstance(manifest, ActorManifest)
-    assert (tmp_path / "bundle/atlas.png").exists()
+    with Image.open(tmp_path / "bundle/atlas.png") as image:
+        assert image.mode == "P"
+        assert image.convert("RGBA").getpixel((0, 0)) == (20, 40, 60, 255)
     assert (tmp_path / "bundle/atlas.json").exists()
     loaded = json.loads((tmp_path / "bundle/actor.json").read_text())
     assert loaded["animations"]["walk"]["fallback"] == "stand"
+
+
+def test_export_preserves_more_than_256_colours(tmp_path: Path) -> None:
+    frames = tmp_path / "frames"
+    original = Image.new("RGBA", (64, 64))
+    original.putdata([(x * 4, y * 4, 31, 255) for y in range(64) for x in range(64)])
+    for direction in ("down", "left", "right", "up"):
+        path = frames / "stand" / direction / "000.png"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        original.save(path)
+    export_actor_bundle(frames, tmp_path / "bundle", actor_id="actor")
+    with Image.open(tmp_path / "bundle/atlas.png") as result:
+        assert result.mode == "RGBA"
+        assert result.crop((0, 0, 64, 64)).tobytes() == original.tobytes()
 
 
 def test_campus_actor_bundles_are_loadable() -> None:
@@ -60,9 +76,7 @@ def test_campus_actor_bundles_are_loadable() -> None:
     assert bundle_roots
     for actor_path in bundle_roots:
         bundle_root = actor_path.parent
-        manifest = ActorManifest.model_validate_json(
-            actor_path.read_text(encoding="utf-8")
-        )
+        manifest = ActorManifest.model_validate_json(actor_path.read_text(encoding="utf-8"))
         atlas = json.loads((bundle_root / manifest.atlas.data).read_text(encoding="utf-8"))
         image_path = (bundle_root / manifest.atlas.image).resolve()
         assert image_path.is_file()

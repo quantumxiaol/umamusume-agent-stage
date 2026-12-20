@@ -8,7 +8,7 @@ from pathlib import Path
 import imageio.v3 as iio
 from PIL import Image
 
-from chibi_weaver.images import open_rgba
+from chibi_weaver.images import encode_sheet, open_rgba
 
 
 def discover_frames(root: str | Path) -> list[Path]:
@@ -53,7 +53,10 @@ def export_atlas(
         }
     atlas_target = Path(atlas_path)
     atlas_target.parent.mkdir(parents=True, exist_ok=True)
-    atlas.save(atlas_target)
+    if atlas_target.suffix.lower() == ".png":
+        atlas_target.write_bytes(encode_sheet(atlas))
+    else:
+        atlas.save(atlas_target)
     payload: dict[str, object] = {
         "frames": frames,
         "meta": {

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Iterable
+from io import BytesIO
 from pathlib import Path
 
 import cv2
@@ -9,6 +10,23 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from chibi_weaver.schemas import RenderProfile
+
+
+def encode_sheet(sheet: Image.Image) -> bytes:
+    """Index exact RGBA values when they fit in a PNG palette. No second quantization."""
+    if sheet.mode != "RGBA":
+        sheet = sheet.convert("RGBA")
+    colors = sheet.getcolors(256)
+    if colors is not None:
+        table = {rgba: i for i, (_, rgba) in enumerate(colors)}
+        indices = bytes(table[pixel] for pixel in sheet.get_flattened_data())
+        indexed = Image.frombytes("P", sheet.size, indices)
+        indexed.putpalette(bytes(c for rgba in table for c in rgba[:3]))
+        indexed.info["transparency"] = bytes(rgba[3] for rgba in table)
+        sheet = indexed
+    output = BytesIO()
+    sheet.save(output, format="PNG", optimize=True)
+    return output.getvalue()
 
 
 def open_rgba(path: str | Path) -> Image.Image:
