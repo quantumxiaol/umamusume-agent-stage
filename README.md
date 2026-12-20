@@ -105,6 +105,7 @@ pnpm dev
 - [场边指导](src/game/coaching.ts)管理学员成绩和训练档案。[邀约解析](src/game/planner.ts)和[赴约结算](src/game/dates.ts)处理日程变更。[同行](src/game/company.ts)与[队伍活动](src/game/group.ts)管理跨区跟随和共同回忆。
 - [作息](src/game/schedule.ts)、[邀约](src/game/invitations.ts)、[合练](src/game/friendship.ts)、[校历](src/game/calendar.ts)和[出游](src/game/outings.ts)管理跨区域、跨日与跨周活动。
 - [地面](src/art/ground.ts)、[场景物件](src/art/scenery.ts)、[镜头与绘制](src/art/view.ts)、[全景导览](src/art/guide.ts) 共同构成地图。场景美术及原始提示词见 [制作记录](docs/scenery.md)。
+- [角色造型前后对照](docs/character-art.png)展示了微光飞驹、黄金船等九位学生的制服和决胜服。按 **C** 可以在选角界面查看站姿。
 - [ChibiWeaver 2.1](tools/chibi_weaver/README.md) 提供[制作技能](tools/chibi_weaver/skills/chibi-sprite/SKILL.md)、137 份身份档案、动图预览和安装工具。基础包放在 [content/characters](content/characters)，[扩展动作](src/art/motions)按需加载。游戏启动时预载当前身份的基础图集和动作清单。其他学生进入画面或出现在名单时按需加载图集，触发动作或打开预览时才请求动作图。
 
 ## 声明

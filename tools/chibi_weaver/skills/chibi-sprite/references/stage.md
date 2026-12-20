@@ -40,6 +40,20 @@ uv run chibiweaver install-stage output/enroll --student output/student.yaml
 
 若角色列在 `classmates.txt`，用 `uv run python assemble.py --slug oguri-cap --preview` 预检，替换示例编号。对照正面参考核对 `output/intake/clips/` 中两套预览，侧面、背面与步态需要人工判断。这里的 `--apply --replace` 会覆盖所选角色的身份、两套基础包和动作，重建前先检查手工返修。仅对照素材目录时运行 `uv run python catalog.py`。
 
+## 导入多人原稿
+
+已有的 107 位学生可以直接从 `drawings/<slug>.png` 重建。每张图宽 320、高 128，行序为制服、决胜服，列序为正面招牌站姿、左、右、背面、正面放下手臂。保留招牌站姿，用最后一列制作双手持物、睡觉和正面走跑动作。重新画脸时，在 `expressions.txt` 核对眼睛与嘴的位置。坐标基于高度 56 像素、脚底第 60 行的基准图，字段定义在文件开头。
+
+仅当已有整批透明原稿并要重新切分时，运行 `uv run python ingest_cast.py --source output/studio`。该命令按 `classmates.txt` 的顺序分组，每组最多 24 人，每行 6 位。最后一组靠左排列。先核对顺序，避免名单排序变化导致人物错配。
+
+| 图稿 | 文件名示例 |
+| --- | --- |
+| 制服正面 | `block00.png`、`block24.png` |
+| 决胜服正面 | `wardrobe0.png`、`wardrobe24.png` |
+| 其余朝向与放手姿势 | `uniform-left0.png`、`race-outfit-rest24.png` 等，方向为 `left`、`right`、`up`、`rest` |
+
+默认切到 `output/studio/drawings`。转入 `drawings` 前，按选角列表实际大小并排看站姿，缩小后要能看出肩线、头部倾斜、双手位置、发尾和神态的区别。检查发饰在转身后是否还在同一侧，阅读时有没有多出一双手，跑动时鞋子是否落地，眨眼时是否盖住刘海。对比制服和决胜服的身份特征，粗略的头部调色板距离只能帮助挑出需要人工复核的图。
+
 ## 只增加一个动作
 
 ```sh
