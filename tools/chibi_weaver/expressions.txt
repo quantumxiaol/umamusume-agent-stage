@@ -1,0 +1,111 @@
+# Height in art pixels, then left-eye X, right-eye X, left-eye Y and lip Y
+# for uniform and race. Coordinates on a 56px-high figure centred at (31.5,60).
+# l/r fringe hides left/right eye, w/v left/right wink, c closed, g glasses
+# t right eye two pixels higher. Directions are screen-relative.
+admire-groove 56 28 36 25 29 28 35 24 28
+agnes-digital 54 27 35 24 28 28 35 23 27
+agnes-tachyon 56 26 35 25 28 26 34 24 28
+air-groove 58 27 35 24 29 27 35 24 28 l
+air-messiah 56 26 34 24 28 26 34 23 27 g
+air-shakur 57 28 36 24 28 28 36 23 28 l
+bamboo-memory 56 31 39 24 28 31 39 24 28
+believe 55 27 35 24 28 27 35 24 28
+biko-pegasus 53 27 35 24 28 28 36 23 27
+biwa-hayahide 58 26 34 24 28 26 34 23 27 g
+bubble-gum-fellow 57 32 40 24 28 31 39 23 28
+buena-vista 55 26 33 24 28 26 33 23 28
+calstone-light-o 56 30 38 23 27 30 38 23 27 l
+cesario 56 28 36 24 27 28 36 24 27
+copano-rickey 55 28 35 24 27 28 36 24 27 c
+daiichi-ruby 54 26 34 23 27 26 34 23 27
+daitaku-helios 56 25 33 23 27 25 33 23 27 w
+dantsu-flame 55 29 37 24 27 29 37 24 27 v
+daring-heart 56 31 39 23 28 31 39 23 27
+daring-tact 57 27 35 23 27 27 35 23 27
+dream-journey 54 24 31 24 28 24 31 24 28 g
+duramente 58 26 35 23 28 26 35 23 28
+durandal 57 28 36 24 28 28 36 24 28
+eishin-flash 56 29 37 23 28 29 37 23 28
+el-condor-pasa 56 26 34 25 30 26 34 24 30 g
+epiphaneia 57 26 34 25 30 26 34 25 29
+espoir-city 55 27 35 25 29 27 35 24 29 v
+fenomeno 56 27 35 25 30 27 35 25 30
+fine-motion 56 23 31 24 28 23 31 24 28 c
+fuji-kiseki 57 27 35 25 30 27 35 25 29
+furioso 55 31 39 25 29 30 39 25 29
+fusaichi-pandora 56 30 38 25 30 29 37 25 30
+gold-city 57 25 33 25 29 25 33 25 29 v
+gold-ship 58 29 37 24 29 29 37 24 29
+gran-alegria 55 29 38 25 30 29 37 25 30
+haru-urara 53 26 34 25 29 26 34 25 29 c
+hishi-akebono 58 28 36 25 30 28 36 25 29 c
+hishi-amazon 58 28 37 24 29 28 37 24 29
+hishi-miracle 56 27 35 25 29 27 35 25 29
+hokko-tarumae 56 27 35 24 29 27 35 24 29
+ikuno-dictus 57 26 35 25 29 26 35 25 29 g
+inari-one 54 29 37 25 30 29 37 25 30 c
+ines-fujin 57 25 33 24 29 25 33 24 29
+jungle-pocket 55 26 34 25 29 26 34 25 29
+k-s-miracle 55 27 35 25 29 27 35 25 29 cr
+katsuragi-ace 57 29 37 26 30 29 37 26 30
+kawakami-princess 56 26 35 26 30 26 35 26 29 w
+king-halo 56 28 37 25 30 28 36 25 29
+kiseki 56 28 36 24 29 27 35 24 28
+lucky-lilac 57 25 33 26 31 25 33 26 31
+maruzensky 57 27 35 24 28 27 35 24 28 w
+marvelous-sunday 54 28 36 24 28 28 36 24 28
+matikane-fukukitaru 56 28 36 26 29 27 35 26 29 t
+matikane-tannhauser 55 26 34 25 29 27 35 25 28
+meisho-doto 56 30 38 25 29 29 37 25 29
+mejiro-ardan 57 28 36 25 29 28 36 25 29
+mejiro-bright 57 27 35 25 29 27 35 25 29
+mejiro-dober 55 28 36 25 30 28 36 25 29 l
+mejiro-palmer 57 30 38 26 29 30 38 25 29 c
+mejiro-ramonu 57 25 33 25 29 26 34 25 29
+mejiro-ryan 56 27 35 24 29 27 36 24 28
+mr-c-b 58 31 39 25 29 30 38 24 29
+nakayama-festa 55 26 35 24 29 27 35 24 29
+narita-brian 58 27 35 24 29 27 35 24 29
+narita-taishin 53 28 36 25 29 28 36 25 29 r
+narita-top-road 56 26 34 25 29 27 35 25 28
+nishino-flower 53 27 35 25 29 27 35 25 29
+no-reason 56 28 36 25 29 28 36 25 29
+north-flight 56 26 34 25 29 26 34 25 29 c
+oguri-cap 57 28 36 24 29 28 36 24 29
+orfevre 57 32 40 24 28 31 39 24 28 v
+phalaenopsis 56 27 36 24 29 27 35 24 28
+red-desire 56 28 36 26 30 28 36 25 29
+rhein-kraft 55 26 35 24 29 26 35 24 28
+rose-kingdom 56 29 37 24 28 28 36 23 28 l
+royce-and-royce 57 25 34 25 29 26 34 24 29 g
+rulership 58 26 34 25 30 26 34 24 29 l
+sakura-bakushin-o 55 21 29 23 27 21 28 23 26 c
+sakura-chiyono-o 54 28 37 24 29 28 36 23 27
+sakura-laurel 55 27 35 26 30 26 35 24 29
+satono-crown 56 33 41 24 28 32 41 23 27 t
+seeking-the-pearl 58 26 34 24 28 26 34 23 27 w
+seiun-sky 55 28 37 23 28 28 37 23 27
+shinko-windy 54 27 37 25 30 27 36 24 28
+sirius-symboli 57 28 37 25 29 28 36 24 28
+sounds-of-earth 58 33 41 26 30 33 41 24 28 c
+stay-gold 54 34 42 25 29 34 42 24 28
+super-creek 58 30 38 26 29 30 38 25 28 t
+sweep-tosho 53 28 35 26 31 27 35 25 30
+symboli-kris-s 58 27 36 25 30 28 36 24 29
+symboli-rudolf 57 27 35 24 29 27 35 24 28
+t-m-opera-o 56 28 36 24 28 28 36 24 28 w
+taiki-shuttle 58 26 34 23 27 26 34 23 27
+tamamo-cross 53 27 34 24 28 27 34 24 28
+tanino-gimlet 56 28 36 24 28 28 36 23 28 l
+tap-dance-city 58 30 39 23 28 29 37 22 27 w
+tosen-jordan 57 28 35 23 26 28 35 23 26
+transcend 55 27 34 22 26 27 34 22 26 g
+tsurumaru-tsuyoshi 56 27 34 23 27 27 34 23 27
+twin-turbo 53 28 36 23 26 28 36 23 26 c
+vodka 56 25 32 22 26 25 32 22 26 l
+winning-ticket 56 27 34 24 27 27 34 24 27 c
+wonder-acute 55 29 36 24 27 28 35 24 27
+yaeno-muteki 56 30 38 24 28 29 36 24 28
+yamanin-zephyr 55 28 35 24 28 27 34 24 28 t
+yukino-bijin 55 29 36 22 26 28 35 22 26
+zenno-rob-roy 54 28 35 23 27 27 33 23 27 g
