@@ -68,6 +68,8 @@ pnpm dev
 
 打开面板时游戏暂停。跟随时全校的时间继续推进，过夜会让所有身份进入次日。每个身份的进度保存在当前浏览器、当前站点的 localStorage，共用学园时钟。不同端口的存档互相独立。跑到一半的计时和未完成的移动会在刷新时停止。设置中的「重新开始整个学园」需要再次确认，确认后会清除所有身份和校园记录。
 
+按 **Esc → 学园存档** 可[导出和导入 JSON 备份](docs/living-campus.md#在浏览器之间搬家)。导入前先核对日期和角色，确认后会覆盖整个学园。备份中含有个人回忆和手动保存的对白摘录。
+
 ## 地图和实现
 
 [校园图册](docs/Tracen_Atlas.pdf) 和 [导览图](docs/Tracen_Map.png) 用作空间关系参考。地图朝上通往主楼，比例和道路宽度经过游戏化处理。宿舍分栋、校外连接和室内站位都带有推定。原有六地集章保持独立。手帐按 24 个区域统计探索足迹，寮内的走廊和寝室都归到所属寮。
@@ -102,6 +104,7 @@ pnpm dev
 游戏由 Phaser 和 TypeScript 驱动，采用固定正交视角与分层像素画。建筑使用预绘立面。角色按脚底坐标排序，遮住玩家的前景会淡化。136 位学生都有自己的床位、练习偏好和跨区日程。普通玩法可完全离线运行，自由交谈使用 Stage API，本机默认经过网关，正式站点直连指定的 Hugging Face Space。
 
 - [地图数据](src/game/world.ts) 定义坐标、设施占地、双向出口、人物路线和巡礼目标。[寻路](src/game/navigation.ts) 与手动移动共享碰撞网格。
+- [日程](src/game/schedule.ts)安排错峰出发和分组训练，[行走路线](src/game/traffic.ts)按门宽分道并协调步速。食堂和面包屋拥挤时，同学可以带餐到广场或大厅。
 - [模拟](src/game/simulation.ts) 处理游戏时钟、移动、对话和计时，独立于画面更新。[生活系统](src/game/life.ts) 定义存档、物品、好感和任务。
 - [宿舍与兴趣](src/game/residents.ts)、[自由活动与状态](src/game/pastimes.ts)、[自主选择](src/game/autonomy.ts)、[社交和记忆](src/game/community.ts)、[设施活动](src/game/venues.ts)和[人物面板](src/ui/people.ts)提供本机生活模拟和跟随视角。
 - [场边指导](src/game/coaching.ts)管理学员成绩和训练档案。[邀约解析](src/game/planner.ts)和[赴约结算](src/game/dates.ts)处理日程变更。[同行](src/game/company.ts)与[队伍活动](src/game/group.ts)管理跨区跟随和共同回忆。
