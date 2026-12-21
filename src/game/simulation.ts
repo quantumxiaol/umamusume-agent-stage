@@ -1,4 +1,5 @@
 import { freeTime, interruptFreeTime, openInvite } from "./autonomy";
+import { saveString } from "./archive";
 import { adjust, periods, periodsOfDay, visitMinutes } from "./pastimes";
 import { Formation, maxCompany, freeUntil } from "./company";
 import { groupBlock, groupDetails, groupActivity, type GroupActivity } from "./group";
@@ -78,6 +79,7 @@ export type Page =
   | "wardrobe"
   | "motions"
   | "options"
+  | "backup"
   | "clock"
   | "team"
   | "company"
@@ -196,6 +198,7 @@ export class Campus {
   }
   private lastSync = -1;
   private lastSave = 0;
+  private saveWarning = false;
   constructor(raw: string | null = null) {
     this.a = restore(raw);
     // Reload returns to direct control even when the last save was made in spectator mode.
@@ -635,7 +638,13 @@ export class Campus {
     advanceCommunity(this.a, this.a.minute, !!this.observing);
     this.checkCompany(true);
     this.lastSave = 0;
-    this.onSave(this.a);
+    try {
+      this.onSave(this.a);
+      this.saveWarning = false;
+    } catch {
+      if (!this.saveWarning) this.toast("无法保存，请检查浏览器存储空间和权限。");
+      this.saveWarning = true;
+    }
   }
   cancel() {
     this.groupGoal = undefined;
@@ -993,14 +1002,41 @@ export class Campus {
     this.onSound("reward");
   }
   reset() {
+    this.replaceCampus(fresh());
+    this.save();
+    this.toast("新学期开始了！");
+  }
+  importBackup(candidate: Progress) {
+    if (this.page !== "backup" || this.lap || this.coaching || this.observing) return false;
+    // Exercise the regular reload path on an isolated campus before changing
+    // storage. A failed schedule rebuild or write leaves both originals intact.
+    let next: Progress;
+    try {
+      next = new Campus(saveString(candidate)).a;
+      this.onSave(next);
+    } catch {
+      return false;
+    }
+    this.replaceCampus(next);
+    this.toast("已导入学园存档 · 春 " + next.day + " 日 · " + roster[next.player]);
+    return true;
+  }
+  private replaceCampus(next: Progress) {
+    this.cancel();
+    this.sprint = false;
     this.coaching = null;
     this.observing = null;
     this.playSpeed = this.watchSpeed = 1;
-    this.a = fresh();
+    this.meetingPartner = "";
+    this.lastSave = 0;
+    this.saveWarning = false;
+    this.a = next;
     this.music = false;
     this.lap = null;
+    interruptFreeTime(next, next.player);
     this.populate();
-    this.finish("新学期开始了！");
+    this.page = null;
+    this.refreshPage();
   }
   change(id: string, race?: boolean) {
     if (this.coaching || !Object.hasOwn(roster, id) || this.observing) return;

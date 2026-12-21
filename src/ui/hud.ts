@@ -21,6 +21,7 @@ import { PeoplePanel } from "./people";
 import { homeOf } from "../game/residents";
 import { TalkPanel } from "./conversation";
 import { bindClock, clockPanel, speedLabel } from "./clock";
+import { backupPanel, bindBackup } from "./backup";
 import {
   activities,
   pendingInvitation,
@@ -46,6 +47,7 @@ const titles: Record<Page, string> = {
   motions: "动作预览",
   people: "学园动态",
   options: "操作与设置",
+  backup: "学园存档",
   clock: "学园时钟",
   team: "担当与训练档案",
   planner: "当面邀约",
@@ -205,7 +207,7 @@ export class Hud {
         break;
       case "switchMap":
         this.wide = !this.wide;
-        g.open("map");
+        g.refreshPage();
         break;
       case "go":
         g.travel(value as Place);
@@ -265,7 +267,7 @@ export class Hud {
         break;
       case "reset":
         this.resetConfirm = true;
-        g.open("options");
+        g.refreshPage();
         break;
       case "restart":
         g.reset();
@@ -477,6 +479,7 @@ export class Hud {
     if (pg === "map") this.drawMap();
     if (pg === "planner") bindPlanner(this.overlay, g);
     if (pg === "clock") bindClock(this.overlay, g);
+    if (pg === "backup") bindBackup(this.overlay, g);
     if (pg === "motions") bindGallery(this.overlay);
     bindStudentFilter(this.overlay, query);
     if (pg === "people")
@@ -1004,6 +1007,8 @@ export class Hud {
             .join("") +
           "</div>"
         );
+      case "backup":
+        return backupPanel(g);
       case "options":
         return (
           "<p>点击地面走动，点击人物或设施会自动走近互动。点击右上角时钟可暂停计时、调速或快进。</p>" +
@@ -1017,6 +1022,7 @@ export class Hud {
           "</div><footer>" +
           button("sound", a.muted ? "开启声音" : "关闭声音") +
           button("wardrobe", "换装") +
+          button("backup", "学园存档") +
           "</footer>" +
           "<footer>" +
           button(

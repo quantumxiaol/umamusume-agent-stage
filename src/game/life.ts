@@ -191,7 +191,7 @@ function parseProfile(a: Progress) {
   return null;
 }
 
-function personal(a: Progress): Profile {
+export function personal(a: Progress): Profile {
   const { day, minute, muted, lives, town, companions, ...slot } = a;
   return slot;
 }

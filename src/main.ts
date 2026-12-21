@@ -59,15 +59,7 @@ class Academy extends Phaser.Scene {
       this.view.zoom = d === 0 ? 1 : clamp(this.view.zoom + d * 0.125, 0.75, 1.5);
       resize();
     };
-    let warned = false;
-    g.onSave = (a) => {
-      try {
-        localStorage.setItem(saveKey, saveString(a));
-      } catch {
-        if (!warned) g.toast("无法保存，请检查浏览器存储权限。");
-        warned = true;
-      }
-    };
+    g.onSave = (a) => localStorage.setItem(saveKey, saveString(a));
     g.onSound = (cue) => {
       if (!g.a.muted) this.soundtrack.cue(cue);
     };

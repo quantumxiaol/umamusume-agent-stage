@@ -468,6 +468,40 @@ p {
 .window .danger {
   color: #af3720;
 }
+.save-current,
+.save-preview {
+  padding: 10px 14px;
+  border: 2px solid #d49850;
+  border-radius: 7px;
+  background: #fff6d6;
+}
+.save-current,
+.save-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.save-actions button {
+  flex: 1;
+}
+.save-current .portrait {
+  flex: none;
+  margin: 0;
+  width: 60px;
+  height: 60px;
+}
+.backup small,
+.backup b {
+  display: block;
+}
+.backup small,
+.backup [role="status"] {
+  color: #8c4c28;
+  font-size: 14px;
+}
+.save-preview {
+  border-color: #be6237;
+}
 .window button:hover {
   background-color: #fff1c5;
   color: #6a3216;
