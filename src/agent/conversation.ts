@@ -5,11 +5,12 @@ import { acceptInvitation, summary } from "../game/invitations";
 import { dist, type Point } from "../game/world";
 import { StageError, type Transport } from "./client";
 import {
-  anchor, confirmedFacts, previewTurn, recoveryRequest, sessionRequest, supportsGameTurns, turnRequest,
+  anchor, prepareTurn, previewTurn, recoveryRequest, sessionRequest, supportsGameTurns,
   type ActionResult, type Preview, type StageSession,
 } from "./stage";
+import { sceneEvent, sceneFacts, type SceneContext } from "./scene";
 
-type Turn = ReturnType<typeof turnRequest>;
+type Prepared = ReturnType<typeof prepareTurn>;
 type Command = Extract<Preview, { type: "actor.face" | "actor.move_to" }>;
 type Proposal = Extract<Preview, { type: "activity.invite" }>;
 type Exchange = { question: string; reply: string; decision?: string; pinned?: boolean };
@@ -53,14 +54,22 @@ function parseSession(raw: unknown): StageSession {
   return s;
 }
 
-// Only the current partner and scene can own a live session. Changing the game,
-// player, partner, area or day discards all pending commands and transcript.
+// The server thread belongs to the pair. Only the currently open encounter
+// may move a walker, accept proposals or receive an in-flight reply.
+interface Thread {
+  session?: StageSession;
+  scene?: SceneContext;
+  receipts: ActionResult[];
+  history: Exchange[];
+}
+const recentLimit = 16;
+
 export class Conversation {
-  private session: StageSession | undefined;
+  private readonly recent = new Map<string, Thread>();
+  private thread: Thread = { receipts: [], history: [] };
   private caps: Capabilities | undefined;
   private request: AbortController | undefined;
-  private retry: { text: string; turn: Turn } | undefined;
-  private receipts: ActionResult[] = [];
+  private retry: { text: string; prepared: Prepared } | undefined;
   private commands: Command[] = [];
   private key = "";
   private save: Campus["a"] | undefined;
@@ -73,7 +82,6 @@ export class Conversation {
   proposal: Proposal | undefined;
   companyProposal: Extract<Preview, { type: "actor.follow" | "actor.stop_follow" }> | undefined;
   booked = false;
-  readonly history: Exchange[] = [];
   phase: "closed" | "checking" | "ready" | "waiting" | "walking" | "error" = "closed";
   hint = "";
   lastText = "";
@@ -83,6 +91,9 @@ export class Conversation {
     private api: Transport,
   ) {}
 
+  get history() {
+    return this.thread.history;
+  }
   get cooldown() {
     return Math.max(0, Math.ceil((this.until - Date.now()) / 1000));
   }
@@ -125,19 +136,25 @@ export class Conversation {
     );
   }
   private forget() {
-    this.session = undefined;
-    this.receipts = [];
+    delete this.thread.session;
+    delete this.thread.scene;
+    this.thread.receipts = [];
     this.retry = undefined;
+  }
+  private rememberPair(id: string) {
+    const pair = this.g.a.player + "/" + id;
+    this.recent.delete(pair);
+    this.recent.set(pair, this.thread);
+    if (this.recent.size > recentLimit) this.recent.delete(this.recent.keys().next().value!);
   }
   async open(w: Walker) {
     if (this.active || !this.g.walkers.includes(w) || !this.g.page || this.g.lap) return;
-    const key = this.context(w);
-    if (this.key !== key || this.save !== this.g.a) {
-      this.forget();
-      this.history.length = 0;
-      this.key = key;
-      this.save = this.g.a;
-    }
+    // Switching playable profiles retains the same town. Starting a new game
+    // replaces it, even when both participants and the date look identical.
+    if (this.save?.town !== this.g.a.town) this.recent.clear();
+    this.thread = this.recent.get(this.g.a.player + "/" + w.id) ?? { receipts: [], history: [] };
+    this.key = this.context(w);
+    this.save = this.g.a;
     this.pageRevision = this.g.revision;
     this.booked = false;
     this.start = { x: w.x, y: w.y };
@@ -197,22 +214,24 @@ export class Conversation {
     if (this.retry && this.retry.text !== text) this.forget();
     this.lastText = text;
     this.change("waiting", "正在想怎么回答…");
-    let submitted: Turn | undefined;
+    let submitted: Prepared | undefined;
     try {
       for (let attempt = 0; attempt < 2; attempt++) {
-        if (!this.session) {
-          const recover = attempt > 0 && caps.recovery;
+        if (!this.thread.session) {
+          const recover = attempt > 0 && caps.recovery ? { facts: sceneFacts(this.g, w.id) } : undefined;
           const body = recover
-            ? recoveryRequest(this.g, w.id, caps.raw, confirmedFacts(this.g, w.id))
+            ? recoveryRequest(this.g, w.id, caps.raw, sceneEvent(recover))
             : sessionRequest(this.g, w.id, caps.raw);
           const data = await this.api(recover ? "sessions/recover" : "sessions", signal, body);
           if (!this.current(w, run)) return;
-          this.session = parseSession(data);
+          this.thread.session = parseSession(data);
+          // Recovery appends confirmed_context to the server timeline itself.
+          if (recover) this.thread.scene = recover;
         }
-        const session = this.session;
-        const turn =
-          this.retry?.turn ??
-          turnRequest(
+        const session = this.thread.session;
+        submitted =
+          this.retry?.prepared ??
+          prepareTurn(
             this.g,
             session,
             w.id,
@@ -221,14 +240,15 @@ export class Conversation {
               ? {
                   client_turn_id: crypto.randomUUID(),
                   world_revision: ++this.revision,
-                  action_results: this.receipts,
+                  action_results: this.thread.receipts,
                   invites: caps.invites,
                   planner: caps.planner,
                   company: caps.company,
                 }
               : undefined,
+            this.thread.scene,
           );
-        submitted = turn;
+        const { turn, scene } = submitted;
         let result: unknown;
         try {
           result = await this.api("turn", signal, turn);
@@ -255,8 +275,10 @@ export class Conversation {
         const line = plan.find((a) => a.type === "dialogue.say");
         if (!line) throw new StageError(0, "没有收到适用于当前场景的对白，请重新发送。");
         session.turn_index++;
+        this.thread.scene = scene;
+        this.rememberPair(w.id);
         this.retry = undefined;
-        this.receipts = blocked;
+        this.thread.receipts = blocked;
         this.history.push({ question: text, reply: line.text });
         if (this.history.length > 12) this.history.shift();
         this.companyProposal = plan.find(
@@ -273,8 +295,11 @@ export class Conversation {
       }
     } catch (e) {
       if (!this.current(w, run)) return;
-      if (caps.extended && submitted && e instanceof StageError && (e.status >= 500 || e.status === 429))
-        this.retry = { text, turn: submitted };
+      // The rate limiter rejected the request before applying a turn. The
+      // last accepted context and pending receipts remain valid after cooldown.
+      if (e instanceof StageError && e.status === 429) return this.fail(e);
+      if (caps.extended && submitted && e instanceof StageError && e.status >= 500)
+        this.retry = { text, prepared: submitted };
       else this.forget();
       this.fail(e);
     } finally {
@@ -315,7 +340,7 @@ export class Conversation {
         : accept
           ? "日程发生变化，同行状态未改变"
           : "保持原状";
-      this.receipts.push({
+      this.thread.receipts.push({
         action_id: walk.action_id,
         status: ok ? "completed" : accept ? "blocked" : "interrupted",
         ...(!ok ? { reason: decision } : {}),
@@ -337,7 +362,7 @@ export class Conversation {
     const choice = summary(this.g.a.day, proposal.offer);
     const status = !accept ? "declined" : acceptInvitation(this.g.a, proposal.offer) ? "accepted" : "blocked";
     const label = { accepted: "已接受", declined: "已婉拒", blocked: "日程冲突，未预约" }[status];
-    this.receipts.push({ action_id: proposal.action_id, status });
+    this.thread.receipts.push({ action_id: proposal.action_id, status });
     this.history.at(-1)!.decision = label + " · " + choice;
     if (status === "accepted") {
       this.booked = true;
@@ -354,7 +379,7 @@ export class Conversation {
     );
   }
   private record(command: Command, status: ActionResult["status"]) {
-    if (command.action_id) this.receipts.push({ action_id: command.action_id, status });
+    if (command.action_id) this.thread.receipts.push({ action_id: command.action_id, status });
   }
   private advance(dt: number) {
     const w = this.walker!;
@@ -373,8 +398,8 @@ export class Conversation {
       this.record(command, "completed");
       this.commands.shift();
     }
-    const blocked = this.receipts.find((r) => r.status === "blocked");
-    this.change("ready", blocked?.reason ?? (this.receipts.length ? "动作已完成" : ""));
+    const blocked = this.thread.receipts.find((r) => r.status === "blocked");
+    this.change("ready", blocked?.reason ?? (this.thread.receipts.length ? "动作已完成" : ""));
   }
   tick(dt: number) {
     if (!this.walker) return;
@@ -397,7 +422,7 @@ export class Conversation {
     const w = this.walker;
     this.interrupt();
     if (this.companyProposal) {
-      this.receipts.push({
+      this.thread.receipts.push({
         action_id: this.companyProposal.action_id,
         status: "interrupted",
         reason: "玩家未确认同行",
@@ -405,7 +430,7 @@ export class Conversation {
       this.companyProposal = undefined;
     }
     if (this.proposal) {
-      this.receipts.push({
+      this.thread.receipts.push({
         action_id: this.proposal.action_id,
         status: "interrupted",
         reason: "玩家未确认邀约",

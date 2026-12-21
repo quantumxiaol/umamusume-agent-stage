@@ -1,15 +1,14 @@
 // Named character cards share the Agent wire type; campus roles stay local.
-import { isStaff, staffRoles } from "../game/roles";
 import { companyIntent, freeUntil } from "../game/company";
 import { planInvitations } from "../game/planner";
-import { personalHistory, sharedHistory } from "../game/community";
 import { clock, roster } from "../game/life";
-import {
-  practiceTime, availableInvitations, cancelledActivities, expired, isActivity, summary, type Invitation,
-} from "../game/invitations";
+import { availableInvitations, isActivity, summary, type Invitation } from "../game/invitations";
 import { path } from "../game/navigation";
 import type { Campus } from "../game/simulation";
-import { dist, names, round, type Facing, type Point, type Site } from "../game/world";
+import { dist, round, type Facing, type Point, type Site } from "../game/world";
+import { sceneFacts, sceneEvent, type SceneContext } from "./scene";
+
+export { confirmedFacts } from "./scene";
 
 export interface StageSession {
   schema_version: "agent_stage_session.v1";
@@ -58,17 +57,15 @@ export function sessionRequest(g: Campus, id: string, caps?: unknown) {
   const named = g.a.player !== "trainer";
   if (named && !supportsGameTurns(caps)) throw Error("当前服务只支持训练员身份");
   assertPair(g, id);
-  const name = names[g.a.place];
+
   return {
     ...(named ? { player_character_name: roster[g.a.player]! } : {}),
     character_names: [roster[id]!],
     custom_scene: {
-      name,
-      initial_state: {
-        location: name,
-        time: clock(g.a.minute),
-        props: [...new Set(g.zone.sites.map((s) => s.label))],
-      },
+      // This template is fixed for the whole session, including map changes.
+      name: "特雷森学园",
+      description: "时间、地点、设施和可邀约日程以各自最近的环境更新为准，未变内容沿用。",
+      initial_state: { location: "特雷森学园及府中周边" },
     },
   };
 }
@@ -123,60 +120,14 @@ export function stageSnapshot(g: Campus, id: string, invites = false, text?:stri
   };
 }
 
-export function confirmedFacts(g: Campus, id: string) {
-  const a = g.a;
-  const facts = [
-    "春 " + a.day + " 日 " + clock(a.minute) + "，" + names[a.place] + "。",
-  ];
-  if (isStaff(id)) {
-    facts.push("你是教职员，职务是" + staffRoles[id] + "，正在" + g.where(id).label + "。");
-    facts.push("玩家身份为" + (isStaff(a.player) ? staffRoles[a.player] : a.player === "trainer" ? "训练员" : "学生") + "。");
-    const next = g.today(id).find((slot) => slot.at > a.minute);
-    if (next) facts.push("你的下一站是 " + clock(next.at) + " 在" + names[next.place] + next.label + "。");
-    if (!isStaff(a.player)) {
-      if (id === "akikawa-yayoi")
-        facts.push(a.week.enrolled ? "玩家已报名本周校内赛。" : "玩家可在日常互动中点「报名校内赛」。");
-      else
-        facts.push(a.done.includes("staff:milk") ? "玩家今天已领过牛奶。" : "玩家可在日常互动中点「领取今日牛奶」。");
-    }
-  } else {
-    facts.push("学员可用体力 " + Math.floor(a.lives[id]?.stamina ?? 100) + "/100。");
-    if (isStaff(a.player)) facts.push("玩家是教职员，职务是" + staffRoles[a.player] + "，不参与带训或合练。");
-    else if (a.player === "trainer")
-      facts.push("玩家是场边指导和计时的训练员，学员自行跑圈，不要求训练员陪跑。已指导 " +
-        (a.partners[id] ?? 0) + " 次。" + (a.team.lead === id ? "你是这位训练员的担当。" : ""));
-    else facts.push("双方已合练 " + (a.partners[id] ?? 0) + " 次。");
-  }
-  if (a.companions.length)
-    facts.push(
-      "当前同行的学生：" +
-        a.companions.map((m) => roster[m.id] + "（至 " + clock(m.until) + "）").join("、") +
-        "。",
-    );
-  if (a.plan?.id === id) {
-    const {start,end}=practiceTime(a.plan);
-    const missed = a.minute >= end;
-    if(!missed && ["accepted","ready"].includes(a.plan.state))facts.push("约定时段 "+clock(start)+"–"+clock(end)+"，训练场看台。");
-    facts.push({
-      accepted: missed ? "今天错过了合练。" : "今天已约好放学后合练。",
-      ready: missed ? "今天错过了合练。" : "双方已准备开始合练。",
-      finished: a.player==="trainer"?"今天完成了训练员指导的跑圈。":"今天已经一起跑过一圈。", record: "今天学员刷新了个人纪录。",
-      declined: "今天婉拒了合练邀请。",
-    }[a.plan.state]);
-  }
-  if (a.outing === id) facts.push(a.done.includes("shared") ? "两人今天已一起野餐。" : "两人今天正一起出游。");
-  for (const date of a.bookings) {
-    if (date.id !== id) continue;
-    const state = expired(a, date) ? "已错过的约定" : date.together ? "正在同行" : "已确认的约定";
-    facts.push(state + "：" + summary(a.day, date) + "。");
-  }
-  for (const title of cancelledActivities(a, id)) facts.push("玩家后来在手帐取消了双方的" + title + "约定。");
-  if (a.done.includes("shopping:" + id)) facts.push("双方今天已经一起逛过街。");
-  if (a.done.includes("gift:" + id)) facts.push("今天玩家给对方送过一枝玫瑰。");
-  return facts.join("") + personalHistory(a, id) + sharedHistory(a, id);
-}
-
-export function turnRequest(g: Campus, session: StageSession, id: string, text: string, game?: GameTurn) {
+export function prepareTurn(
+  g: Campus,
+  session: StageSession,
+  id: string,
+  text: string,
+  game?: GameTurn,
+  previous?: SceneContext,
+) {
   const intent = companyIntent(text);
   const member = g.companion(id);
   let action: "actor.stop_follow" | "actor.follow" | undefined;
@@ -211,7 +162,6 @@ export function turnRequest(g: Campus, session: StageSession, id: string, text: 
   )
     throw Error("无效回合 ID 或世界版本");
   const options = live_stage.invitation_options;
-  const choices = options?.map((o) => o.summary).join("。");
   const walk =
     action === "actor.stop_follow"
       ? "你已在同行，可向玩家道别。"
@@ -220,17 +170,11 @@ export function turnRequest(g: Campus, session: StageSession, id: string, text: 
         : intent
           ? "现在无法改变同行状态。"
           : "";
-  const context =
-    confirmedFacts(g, id) +
-    walk +
-    (options
-      ? choices
-        ? "本轮可邀约日程：" + choices + "。双方确认后才记入手帐。"
-        : "当前没有空闲的邀约时段。"
-      : "");
+  const scene: SceneContext = { facts: sceneFacts(g, id), walk, options };
+  const context = sceneEvent(scene, previous);
   const content = text.trim();
   if (!content || [...content, ...context].length > 10000) throw Error("对白为空或超长");
-  return {
+  const turn = {
     ...(game
       ? {
           client_turn_id: game.client_turn_id,
@@ -238,7 +182,7 @@ export function turnRequest(g: Campus, session: StageSession, id: string, text: 
           allowed_actions: [
             ...supported,
             ...(action ? [action] : []),
-            ...(choices ? ["activity.invite"] : []),
+            ...(options?.length ? ["activity.invite"] : []),
           ],
           action_results: (game.action_results ?? []).map(({ action_id, status, reason }) => ({
             action_id,
@@ -251,12 +195,17 @@ export function turnRequest(g: Campus, session: StageSession, id: string, text: 
     user_uuid: session.user_uuid,
     generate_voice: false,
     events: [
-      { event_type: "scene_event", content: context },
+      ...(context ? [{ event_type: "scene_event", content: context }] : []),
       { event_type: "dialogue", content },
     ],
     actor_bindings: [{ agent_actor_id: who.actor_id, stage_actor_id: id, scene_id: g.a.place }] as const,
     live_stage,
   };
+  return { turn, scene };
+}
+
+export function turnRequest(...args: Parameters<typeof prepareTurn>) {
+  return prepareTurn(...args).turn;
 }
 
 export type Preview =
@@ -364,7 +313,12 @@ export function previewTurn(
     if (item.type === "activity.invite" && typeof action_id === "string" &&
         request.allowed_actions?.includes("activity.invite") && isActivity(item.kind)) {
       const option = request.live_stage.invitation_options?.find((o) => o.kind === item.kind);
-      const offer = (option?.operation ? planInvitations(g.a,id,request.events[1]!.content): availableInvitations(g.a, id)).find((o) => o.kind === item.kind);
+      const dialogue = request.events.find((event) => event.event_type === "dialogue");
+      if (!dialogue) continue;
+      const candidates = option?.operation
+        ? planInvitations(g.a, id, dialogue.content)
+        : availableInvitations(g.a, id);
+      const offer = candidates.find((o) => o.kind === item.kind);
       if (option && offer && option.summary === summary(g.a.day, offer) && !proposed) {
         result.push({ type: item.type, offer, action_id });
         proposed = true;

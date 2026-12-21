@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { expect, it } from "vitest";
 import {
+  prepareTurn,
   previewTurn,
   recoveryRequest,
   sessionRequest,
@@ -251,6 +252,47 @@ it("round-trips an invitation, keeps the original slot and conveys acceptance on
     { type: "dialogue.say", text: expect.stringContaining("晴见花铺") },
   ]);
   expect(g.a.bookings).toEqual([]);
+});
+
+it("omits unchanged scene events without removing live actors or losing the invitation's actual text", () => {
+  const { g } = pair();
+  const meta = { ...game, invites: true, planner: true };
+  const text = "明天中午十二点半一起去食堂吃饭吧？";
+  const first = prepareTurn(g, session, id, text, meta);
+  const next = turnRequest(g, session, id, text, { ...meta, client_turn_id: "talk-2" }, first.scene);
+  expect(next.events).toEqual([{ event_type: "dialogue", content: text }]);
+  expect(next).not.toHaveProperty("scene");
+  expect(next.live_stage).toEqual(first.turn.live_stage);
+  expect(next.live_stage.actors).toHaveLength(g.walkers.length + 1);
+  expect(next.live_stage.anchors).toHaveLength(g.zone.sites.length);
+  expect(next.allowed_actions).toContain("activity.invite");
+  const answer = {
+    ...response([
+      { type: "activity.invite", actor_id: id, action_id: "lunch", kind: "meal" },
+      { type: "dialogue.say", actor_id: id, text: "好，明天十二点半见。" },
+    ]),
+    client_turn_id: next.client_turn_id,
+    world_revision: next.world_revision,
+  };
+  expect(previewTurn(g, next, 1, answer, 4, meta.world_revision)[0]).toMatchObject({
+    type: "activity.invite", offer: { kind: "meal", day: 2, start: 750 },
+  });
+});
+
+it("reports a small change to invitation choices without copying the rest of the schedule", () => {
+  const { g } = pair();
+  const meta = { ...game, invites: true, planner: true };
+  const first = prepareTurn(g, session, id, "你好", meta);
+  const second = prepareTurn(g, session, id, "今天心情怎么样", meta, first.scene);
+  expect(first.turn.events[0]!.content).toContain("周末野餐");
+  expect(second.turn.events[0]!.content).toContain("移除周末野餐");
+  expect(second.turn.events[0]!.content).not.toMatch(/饱腹|室友|训练场看台|图书馆/);
+  expect(second.turn.live_stage.invitation_options).toEqual(
+    first.turn.live_stage.invitation_options?.filter((o) => o.kind !== "picnic"),
+  );
+  const again = prepareTurn(g, session, id, "嗯嗯", meta, second.scene);
+  expect(again.turn.events[0]!.content).toContain("周末野餐");
+  expect(again.turn.events[0]!.content).not.toContain("训练场看台");
 });
 
 it("round-trips planner candidates through Stage and applies only a reconfirmed edit", () => {

@@ -40,7 +40,10 @@ async def check(pair, root):
     request = pair["turn"]
     binding, = request["actor_bindings"]
     invite = "activity.invite" in request.get("allowed_actions", [])
-    if pair.get("company"):
+    if pair.get("revisit"):
+        action = {"type": "actor.face", "actor_id": binding["stage_actor_id"], "facing": "left"}
+        line = "我看看。"
+    elif pair.get("company"):
         action = {"type": "actor.follow", "actor_id": binding["stage_actor_id"],
                   "target_actor_id": request["live_stage"]["actors"][0]["actor_id"], "distance_tiles": 2}
         line = "嗯，我跟着你走。"
@@ -56,6 +59,8 @@ async def check(pair, root):
         completion({"action": "无", "dialogue": line}),
         completion({"stage_actions": [action]}),
         completion({"action": "无", "dialogue": "好，我们就在这里吧。"}),
+        completion({"stage_actions": []}),
+        completion({"action": "无", "dialogue": "这里是二楼走廊。"}),
         completion({"stage_actions": []}),
     ])
     llm = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=generate)))
@@ -87,6 +92,23 @@ async def check(pair, root):
             assert expected in generate.await_args_list[2].kwargs["messages"][-1]["content"]
             state = (await client.get("/stage/sessions/" + session["session_id"])).raise_for_status()
             assert state.json()["pending_actions"] == []
+            if revisit := pair.get("revisit"):
+                revisit.update(session_id=session["session_id"], user_uuid=session["user_uuid"])
+                reply = (await client.post("/stage/turn", json=revisit)).raise_for_status().json()
+                assert reply["turn_index"] == 3
+
+                def packet(index):
+                    return json.loads(generate.await_args_list[index].kwargs["messages"][-1]["content"])
+
+                # The character receives just the receipt and new dialogue in
+                # turn two. Only the server patches the director's live_stage.
+                assert "主楼大厅" in packet(0)["new_visible_events"][0]["text"]
+                assert "主楼大厅" not in str(packet(2)["new_visible_events"])
+                assert "二楼走廊" in str(packet(4)["new_visible_events"])
+                assert packet(1)["live_stage"]["scene_id"] == "main_lobby"
+                assert "live_stage" not in packet(3)
+                assert "actors_by_id" in packet(3)["live_stage_patch"]
+                assert packet(5)["live_stage"]["scene_id"] == "corridor"
         return {"caps": caps, "session": session, "result": result}
 
 

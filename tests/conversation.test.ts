@@ -1,12 +1,14 @@
+import { execFileSync } from "node:child_process";
 import { expect, it, vi } from "vitest";
 import { StageError, type Endpoint, type Transport } from "../src/agent/client";
 import { Conversation } from "../src/agent/conversation";
-import { type StageSession, type turnRequest } from "../src/agent/stage";
+import { stageSnapshot, type StageSession, type turnRequest } from "../src/agent/stage";
 import { removePin, sharedHistory } from "../src/game/community";
 import { roster } from "../src/game/life";
 import { free } from "../src/game/navigation";
 import { Campus } from "../src/game/simulation";
 import { dist, point, type Point } from "../src/game/world";
+import { go } from "./helpers";
 
 type Turn = ReturnType<typeof turnRequest>;
 const id = "silence-suzuka";
@@ -23,7 +25,7 @@ function result(turn: Turn, index: number, actions: unknown[] = []) {
     schema_version: "agent_stage_turn.v1", session_id: turn.session_id,
     client_turn_id: turn.client_turn_id, world_revision: turn.world_revision,
     turn_index: index,
-    stage_actions: [...actions, { type: "dialogue.say", actor_id: id, text: "去看看吧。" }],
+    stage_actions: [...actions, { type: "dialogue.say", actor_id: turn.actor_bindings[0].stage_actor_id, text: "去看看吧。" }],
   };
 }
 
@@ -47,6 +49,7 @@ function setup(respond: (turn: Turn, n: number) => unknown, legacy = false, comp
           ? { ...caps, action_types: ["actor.follow", "actor.stop_follow"] }
           : caps;
     if (route === "turn") return respond(body as Turn, ++n);
+    const name = (body as {character_names: string[]}).character_names[0]!;
     const session: StageSession = {
       schema_version: "agent_stage_session.v1",
       user_uuid: "abc",
@@ -55,12 +58,12 @@ function setup(respond: (turn: Turn, n: number) => unknown, legacy = false, comp
       participants: [
         {
           actor: {
-            actor_type: legacy ? "trainer" : "umamusume",
+            actor_type: g.a.player === "trainer" ? "trainer" : "umamusume",
             actor_id: "player",
             display_name: roster[g.a.player]!,
           },
         },
-        { actor: { actor_type: "umamusume", actor_id: "uma_suzuka", display_name: "无声铃鹿" } },
+        { actor: { actor_type: "umamusume", actor_id: name === roster[id] ? "uma_silence_suzuka" : "hayakawa_tazuna", display_name: name } },
       ],
     };
     return session;
@@ -71,6 +74,80 @@ function setup(respond: (turn: Turn, n: number) => unknown, legacy = false, comp
   return { g, w, chat, calls, requests, start };
 }
 function at(w: Point) { return point(w.x, w.y); }
+
+it("reuses a session across re-entry and map changes while always posting the complete live snapshot", async () => {
+  const { g, w, chat, calls, requests } = setup((t, n) => result(t, n, n === 1 ? [face] : []));
+  await chat.open(w);
+  await chat.send("看看旁边吧。");
+  chat.close();
+  g.open(null);
+  g.interact(w);
+  await chat.open(w);
+  await chat.send("看见了吗？");
+  expect(requests()[1]!.live_stage).toEqual(stageSnapshot(g, id));
+  expect(requests()[1]!.events).toEqual([{ event_type: "dialogue", content: "看见了吗？" }]);
+  expect(requests()[1]!.action_results).toEqual([{ action_id: face.action_id, status: "completed" }]);
+  chat.close();
+  g.open(null);
+  expect(g.join(id)).toBe(true);
+  go(g, "corridor");
+  const companion = g.walkers.find((a) => a.id === id)!;
+  g.interact(companion);
+  await chat.open(companion);
+  await chat.send("现在我们在哪儿？");
+  const [turn, followUp, revisit] = requests();
+  expect(revisit!.session_id).toEqual(turn!.session_id);
+  expect(revisit!.live_stage).toEqual(stageSnapshot(g, id));
+  expect(revisit!.actor_bindings[0].scene_id).toBe("corridor");
+  expect(revisit!.events[0]!.content).toContain("走廊");
+  expect(revisit!.events[0]!.content).not.toMatch(/主楼大厅|室友|饱腹/);
+  expect(revisit!.action_results).toEqual([]);
+  expect(calls.map((c) => c.route)).toEqual(["capabilities", "sessions", "turn", "turn", "turn"]);
+  const python = process.env.TRACEN_AGENT_PYTHON;
+  if (python) {
+    execFileSync(python, ["-B", "tools/check_stage_contract.py"], {
+      input: JSON.stringify({ create: calls[1]!.body, turn, followUp, revisit, expected: "已完成" }),
+      encoding: "utf8",
+    });
+  }
+});
+
+it("isolates each player/partner's history and receipts, and forgets every pair in a new game", async () => {
+  const indexes = new Map<string, number>();
+  const { g, chat, requests, calls } = setup((t) => {
+    const index = (indexes.get(t.session_id) ?? 0) + 1;
+    indexes.set(t.session_id, index);
+    return result(t, index, index === 1 && t.session_id === "session-1" ? [face] : []);
+  });
+  const speak = async (who: string, text: string) => {
+    if (g.a.place !== "main_lobby") go(g, "main_lobby");
+    const partner = g.walkers.find((npc) => npc.id === who)!;
+    g.interact(partner);
+    await chat.open(partner);
+    await chat.send(text);
+    expect(chat.phase).toBe("ready");
+    chat.close();
+    g.open(null);
+    return chat.history.map((h) => h.question);
+  };
+  await speak(id, "只告诉你");
+  expect(await speak("hayakawa-tazuna", "请问")).toEqual(["请问"]);
+  g.change("trainer");
+  expect(await speak(id, "早安")).toEqual(["早安"]);
+  g.change("special-week");
+  expect(await speak(id, "继续")).toEqual(["只告诉你", "继续"]);
+  g.nextDay();
+  g.waitUntil(480);
+  await speak(id, "新的一天");
+  expect(requests()[4]!.events[0]!.content).toContain("春 2 日");
+  g.reset();
+  g.change("special-week");
+  expect(await speak(id, "重新开始")).toEqual(["重新开始"]);
+  expect(requests().map((r) => r.session_id)).toEqual([1,2,3,1,1,4].map((n) => "session-" + n));
+  expect(requests().map((r) => r.action_results?.length)).toEqual([0,0,0,1,0,0]);
+  expect(calls.filter((c) => c.route === "sessions/recover")).toHaveLength(0);
+  expect(JSON.stringify(g.a)).not.toMatch(/session_id|只告诉你/);
+});
 
 it("moves around students with the clock paused, confirms results and rejoins the schedule on foot", async () => {
   const { g, w, chat, calls, requests, start } = setup((turn, n) => result(turn, n, n === 1 ? [move, face] : []));
@@ -172,6 +249,8 @@ it("retries a timeout with exactly the same body and rebuilds an expired session
   expect(chat.history).toHaveLength(2);
   expect(requests()[3]!.session_id).toBe("session-2");
   expect(requests()[3]!.action_results).toEqual([]);
+  expect(requests()[3]!.events).toEqual([{ event_type: "dialogue", content: "第二句" }]);
+  expect(calls.map((c) => c.route)).toEqual(["capabilities", "sessions", "turn", "turn", "turn", "sessions/recover", "turn"]);
   const recovery = calls.find((c) => c.route === "sessions/recover")!;
   expect(recovery.body).toMatchObject({ player_character_name: "特别周", confirmed_context: expect.stringContaining("主楼大厅") });
   expect(JSON.stringify(recovery.body)).not.toMatch(/第一句|第二句|session_id|coins|action_id|bag/);
@@ -214,6 +293,29 @@ it("honors the cooldown and rejects mismatched IDs even if a reply contains a mo
   } finally { vi.useRealTimers(); }
 });
 
+it("does not recreate a rate-limited session or lose its unacknowledged action receipt", async () => {
+  const { chat, w, calls, requests } = setup((turn, n) => {
+    if (n === 2) throw new StageError(429, "慢一点", 5);
+    return result(turn, n === 1 ? 1 : 2, n === 1 ? [face] : []);
+  });
+  vi.useFakeTimers();
+  try {
+    await chat.open(w);
+    await chat.send("向左看");
+    await chat.send("等等");
+    chat.close();
+    vi.advanceTimersByTime(5000);
+    await chat.open(w);
+    await chat.send("好啦");
+    expect(chat.phase).toBe("ready");
+    expect(calls.filter((c) => c.route === "sessions")).toHaveLength(1);
+    expect(requests()[2]!.action_results).toEqual([{action_id: face.action_id, status: "completed"}]);
+    expect(requests()[2]!.events).toEqual([{event_type: "dialogue", content: "好啦"}]);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("pins a clipped conversation only on request and removes both copies without leaking it to other roles", async () => {
   const { g, w, chat, requests } = setup((turn, n) => result(turn, n));
   await chat.open(w);
@@ -223,6 +325,8 @@ it("pins a clipped conversation only on request and removes both copies without 
   chat.pin(0);
   await chat.send("还记得吗");
   expect(requests()[1]!.events[0]!.content).toContain("小秘密");
+  await chat.send("接着聊吧");
+  expect(requests()[2]!.events).toEqual([{event_type: "dialogue", content: "接着聊吧"}]);
   chat.close();
   const after = new Campus(JSON.stringify(g.a));
   const notes = after.a.town.books[id]!.events.filter((e) => e.kind === "pin");
