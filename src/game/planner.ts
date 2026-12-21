@@ -64,12 +64,12 @@ function timeOf(text: string, defaultStart: number) {
   const part = match[2] ?? match[3];
   const minute = !part ? 0 : part === "半" ? 30 : part === "一刻" ? 15 : part === "三刻" ? 45 : numeral(part);
   if (minute >= 60 || h >= 24) return NaN;
-  if (
-    h < 12 &&
-    (/下午|晚上|今晚|明晚|傍晚|中午/.test(text) ||
-      (!match[2] && !/早|上午/.test(text) && h < 7 && defaultStart >= 720))
-  )
-    h += 12;
+  // 中午十一点 is still 11:00. Only the hours just after noon wrap to the afternoon.
+  const afternoon = /中午/.test(text)
+    ? h >= 1 && h <= 3
+    : /下午|晚上|今晚|明晚|傍晚/.test(text) ||
+      (!match[2] && !/早|上午/.test(text) && h < 7 && defaultStart >= 720);
+  if (h < 12 && afternoon) h += 12;
   return h * 60 + minute;
 }
 function requestedPlace(text: string, kind: Activity): Place | undefined {

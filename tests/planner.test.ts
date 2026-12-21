@@ -21,6 +21,21 @@ const one = (g: Campus, phrase: string) => {
 };
 const accept = (g: Campus, offer: Invitation) => expect(acceptInvitation(g.a, offer)).toBe(true);
 
+it.each([
+  ["中午 11:00 吃饭", 1, 660],
+  ["明天中午十一点半去食堂吃饭", 2, 690],
+  ["中午十二点吃饭", 1, 720],
+  ["中午一点吃饭", 1, 780],
+  ["中午 1：30 吃饭", 1, 810],
+  ["晚上十一点吃饭", 1, 1380],
+] as const)("keeps the requested meal time for %s", (text, day, start) => {
+  const g = new Campus();
+  const invite = one(g, text);
+  expect(invite).toMatchObject({ kind: "meal", day, start });
+  accept(g, invite);
+  expect(reload(g).a.bookings[0]).toMatchObject({ day, start });
+});
+
 it("parses Chinese dates, disjoint plans and atomic edits with a stale approval guard", () => {
   let g = new Campus();
   const lunch = one(g, "明天中午十二点半去食堂吃午饭吧");
