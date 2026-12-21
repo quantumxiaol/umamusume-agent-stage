@@ -1,60 +1,19 @@
 import { pastimes, periods, periodsOfDay, type Choices, type DailyLife, type Period } from "./pastimes";
-import { free, isExit, path, reachable, route } from "./navigation";
+import { free, isExit, reachable } from "./navigation";
+import { journey, type Stop } from "./traffic";
 import { homeOf, interests } from "./residents";
-import { residents, staffIds, walkers, type StaffId } from "./roles";
+import { residents, staffIds, type StaffId } from "./roles";
 import { weekend } from "./calendar";
 import { dist, point, world, type EventId, type Place, type Point, type Facing } from "./world";
 
 export const meetStart = 15 * 60;
 export const meetEnd = 18 * 60;
 export const meeting = point(78, 78);
-type Stop = { place: Place; pos: Point };
-type Step = Stop & { at: number };
-type Leg = { start: number; end: number; steps: Step[] };
-
-// Hallways and paths between doors are shared by many students. Only the
-// geometry is shared. Each plan computes its own departure and arrival times.
-const segments = new Map<string, Point[]>();
-function segment(from: Stop, to: Point, door?: (typeof world)[Place]["exits"][number]) {
-  const key = [from.place, from.pos.x, from.pos.y, to.x, to.y, door?.to].join("/");
-  let points = segments.get(key);
-  if (!points) {
-    const steps = path(world[from.place], from.pos, to, 0, door);
-    if (!steps) throw Error("Route blocked in " + from.place + " " + key);
-    points = steps;
-    segments.set(key, steps);
-  }
-  return points;
-}
-
-// Precompute walkable steps once. A loaded scene samples the same itinerary as an unloaded one.
-function walk(start: number, end: number, from: Stop, to: Stop): Leg {
-  let distance = 0;
-  const steps: Step[] = [{ ...from, at: 0 }];
-  const add = (place: Place, pos: Point) => {
-    const prev = steps.at(-1)!;
-    distance += prev.place === place ? dist(prev.pos, pos) : 1;
-    steps.push({ place, pos, at: distance });
-  };
-  let here = from;
-  for (const door of route(from.place, to.place)) {
-    const points = segment(here, door, door);
-    for (const p of points) add(here.place, p);
-    here = { place: door.to, pos: world[door.to].exits.find((e) => e.to === here.place)!.spawn };
-    add(here.place, here.pos);
-  }
-  const points = segment(here, to.pos);
-  if (!distance && !points.length) throw Error("Invalid stop in " + to.place);
-  for (const p of points) add(to.place, p);
-  for (const step of steps) step.at = start + (step.at / distance) * (end - start);
-  return { start, end, steps };
-}
-
 // Keep a shortlist for the journal's direct practice invitations.
 export const scheduled = ["silence-suzuka", "tokai-teio", "mejiro-mcqueen"];
 export type Stroll = [host: string, guest: string];
 type Slot = Stop & { at: number; leave: number; label: string; fixed?: boolean; period?: Period };
-type Plan = { slots: Slot[]; legs: (Leg | undefined)[] };
+type Plan = { slots: Slot[]; priority: boolean };
 export type Posture = Stop & { moving: boolean; facing: Facing; label: string };
 const cache = new Map<number, Map<string, Plan>>();
 const eveningPlans = new WeakMap<Stroll[], Map<string, Plan>>();
@@ -81,16 +40,38 @@ function workday(id: StaffId, day: number): Slot[] {
   ];
 }
 
+// Preserve a specialty session each rotation. Other groups alternate field
+// work and classroom/indoor practice. They meet in small clusters within a site.
+const field = ["training_ground", "riverbank", "academy_gate", "racecourse"] as const;
+const indoor = ["gym", "pool", "clubroom", "classroom", "library"] as const;
+function practiceGroup(i: number, day: number, favorite: Place) {
+  const phase = (i + day + (weekend(day) ? 1 : 0)) % 3;
+  const group = Math.floor(i / 3);
+  if (phase === 0) return { place: favorite, label: "专项练习" };
+  const venues = phase === 1 ? field : indoor;
+  const other = venues.filter((v) => v !== favorite);
+  return { place: other[group % other.length]!, label: phase === 1 ? "分组外训" : "分组研修" };
+}
+
 function makePlans(day: number) {
   const plans = new Map<string, Plan>();
   const used = new Map<Place, Pick<Slot, "at" | "leave" | "pos">[]>();
-  function seat(place: Place, at: number, leave: number, fixed?: Point) {
+  function seat(place: Place, at: number, leave: number, fixed?: Point, practice = false) {
     const zone = world[place];
     const taken = used.get(place) ?? [];
     used.set(place, taken);
     if (fixed) {
       taken.push({ at, leave, pos: fixed });
       return fixed;
+    }
+    if (practice) {
+      const pos = spots(place).find((p) =>
+        taken.every((t) => t.leave < at || t.at > leave || dist(t.pos, p) >= 4),
+      );
+      if (pos) {
+        taken.push({ at, leave, pos });
+        return pos;
+      }
     }
     const center =
       place === "training_ground" ? point(80, 75) : place === "goddess_plaza" ? point(40, 42) : zone.start;
@@ -123,7 +104,7 @@ function makePlans(day: number) {
   for (const id of staffIds) {
     const slots = workday(id, day);
     for (const s of slots) seat(s.place, s.at, s.leave, s.pos);
-    plans.set(id, { slots, legs: [] });
+    plans.set(id, { slots, priority: true });
   }
   // Rotate small groups through theory, training and practical lessons.
   const classes: Place[][] = weekend(day)
@@ -141,15 +122,22 @@ function makePlans(day: number) {
     const home = homeOf(id);
     const [morning, training, evening] = interests[id as keyof typeof interests];
     const slots: Slot[] = [];
-    const add = (at: number, leave: number, place: Place, label: string, pos?: Point, fixed = false) => {
-      slots.push({ at, leave, place, label, pos: seat(place, at, leave, pos), fixed });
-    };
     const core = i < 3;
+    const group = practiceGroup(i, day, training);
+    const wave = (factor: number, count: number) => (i * factor + (day % 3) * 7) % count;
+    const practiceWave = wave(19, 39);
+    const trainingStart = core ? meetStart : 880 + practiceWave;
+    const add = (at: number, leave: number, place: Place, label: string, pos?: Point, fixed = false) => {
+      slots.push({ at, leave, place, label, pos: seat(place, at, leave, pos, at === trainingStart), fixed });
+    };
     const shift = (i + day) % 3;
-    add(0, 420 + (i % 5) * 3, home.place, "起床整理", home.pos);
+    const morningWave = wave(13, 25);
+    const eveningWave = wave(11, 29);
+    const returnWave = wave(17, 37);
+    add(0, 420 + morningWave, home.place, "起床整理", home.pos);
     add(
-      475,
-      core ? [870, 720, 690][i]! : 535 + (i % 6),
+      core ? 475 : 454 + morningWave,
+      core ? [870, 720, 690][i]! : 512 + wave(17, 42),
       morning,
       core ? ["晨间自习", "战术课", "晨间阅读"][i]! : "朝会前的自由时间",
       core ? [point(21, 29), point(16, 19), point(29, 19)][i] : undefined,
@@ -157,39 +145,46 @@ function makePlans(day: number) {
     );
     if (!core) {
       const study = classes[Math.floor(i / 3) % classes.length]![shift]!;
-      add(585, 680 + (i % 9), study, weekend(day) ? "周末出游" : "上午研修", undefined, !weekend(day));
+      add(
+        weekend(day) ? 564 + wave(19, 43) : 585,
+        662 + wave(13, 32),
+        study,
+        weekend(day) ? "周末出游" : "上午研修",
+        undefined,
+        !weekend(day),
+      );
       add(
         735,
-        830 + (i % 12),
+        800 + practiceWave,
         (["cafeteria", "goddess_plaza", "main_lobby"] as const)[(i + day) % 3]!,
         "午休",
       );
     } else if (i === 1) add(732, 858, "corridor", "课间休息", point(19, 15));
     else if (i === 2) add(710, 880, "goddess_plaza", "午间散步", point(48, 34));
     add(
-      meetStart,
-      meetEnd,
-      training,
-      "放学后的练习",
+      trainingStart,
+      core ? meetEnd : meetEnd + eveningWave,
+      core ? training : group.place,
+      core ? "放学后的练习" : group.label,
       core ? [meeting, point(82, 78), point(75, 78)][i] : undefined,
       true,
     );
     add(
-      core ? [1170, 1105, 1150][i]! : 1160,
-      1240 + (i % 10),
+      core ? [1170, 1105, 1150][i]! : 1142 + eveningWave,
+      1224 + returnWave,
       evening,
       "傍晚散步",
       core ? [point(41, 30), point(48, 34), point(47, 24)][i] : undefined,
     );
-    add(1330, 1440, home.place, "回寮休息", home.pos, true);
-    plans.set(id, { slots, legs: [] });
+    add(1294 + returnWave, 1440, home.place, "回寮休息", home.pos, true);
+    plans.set(id, { slots, priority: core });
   }
   return plans;
 }
 // An evening visit only changes the guest's last two walks. Leave the six
 // reusable timetable patterns untouched when another save has different friends.
 function visits(base: Map<string, Plan>, pairs: Stroll[]) {
-  const changed = new Map<string, Plan>();
+  const changed = new Map(base);
   const taken = [...base.values()].map((p) => p.slots.at(-2)!);
   for (const [host, guest] of pairs) {
     const visit = base.get(host)!.slots.at(-2)!;
@@ -223,20 +218,19 @@ function visits(base: Map<string, Plan>, pairs: Stroll[]) {
     const date = { ...slots.at(-2)!, place: visit.place, pos, label: "结伴散步" };
     slots[slots.length - 2] = date;
     taken.push(date);
-    changed.set(guest, { slots, legs: guestPlan.legs.slice(0, slots.length - 2) });
+    changed.set(guest, { ...guestPlan, slots });
   }
   return changed;
 }
-function basePlan(id: string, day: number, pairs?: Stroll[]) {
+function basePlans(day: number, pairs?: Stroll[]) {
   const pattern = (day % 3) + (weekend(day) ? 3 : 0);
   if (!cache.has(pattern)) cache.set(pattern, makePlans(day));
   const base = cache.get(pattern)!;
   if (pairs?.length) {
     if (!eveningPlans.has(pairs)) eveningPlans.set(pairs, visits(base, pairs));
-    const visit = eveningPlans.get(pairs)!.get(id);
-    if (visit) return visit;
+    return eveningPlans.get(pairs)!;
   }
-  return base.get(id)!;
+  return base;
 }
 
 // A decision changes one free period only. Never mutate the six shared weekday
@@ -249,8 +243,9 @@ function dayPlans(day: number, pairs: Stroll[] | undefined, life: DailyLife) {
   const cached = revised.get(life);
   if (cached && cached.noon === life.noon && cached.evening === life.evening && cached.pairs === pairs)
     return cached.plans;
-  const plans = new Map<string, Plan>();
-  for (const id of walkers) plans.set(id, basePlan(id, day, pairs));
+  const base = basePlans(day, pairs);
+  if (!Object.keys(life.noon).length && !Object.keys(life.evening).length) return base;
+  const plans = new Map(base);
   for (const period of periodsOfDay) {
     const choices = life[period];
     if (!Object.keys(choices).length) continue;
@@ -280,7 +275,8 @@ function dayPlans(day: number, pairs: Stroll[] | undefined, life: DailyLife) {
             occupied.every((q) => (q.x - p.x) ** 2 + (q.y - p.y) ** 2 >= gap * gap),
         );
       const pos =
-        (near && (available(2.6, near) || available(2, near))) ||
+        (near && (available(3.8, near) || available(2.6, near) || available(2, near))) ||
+        available(3.8) ||
         available(2.6) ||
         available(2) ||
         available(1);
@@ -304,8 +300,10 @@ function dayPlans(day: number, pairs: Stroll[] | undefined, life: DailyLife) {
           { ...morning, at: 860, label: "回大厅整理笔记" },
         );
       }
-      slots[index] = { at, leave: slots[index]!.leave, place, pos, label: activity.title, period };
-      plans.set(id, { slots, legs: [] });
+      const arrival = c.invited || scheduled.includes(id) ? at
+        : period === "evening" ? slots[index]!.at : slots[index - 1]!.leave + 42;
+      slots[index] = { at: arrival, leave: slots[index]!.leave, place, pos, label: activity.title, period };
+      plans.set(id, { ...plans.get(id)!, slots });
       if (c.peer && !placed.has(c.peer) && choices[c.peer]?.peer === id) assign(c.peer, pos);
     }
     // Seat pairs first, while adjacent places are still available.
@@ -317,7 +315,11 @@ function dayPlans(day: number, pairs: Stroll[] | undefined, life: DailyLife) {
 }
 
 const landmarks: Partial<Record<Place, EventId>> = {
-  library: "research",
+  library: "read",
+  gym: "strength",
+  pool: "swim",
+  academy_gate: "rest",
+  main_lobby: "rest",
   clubroom: "review",
   bakery_shop: "bread",
   infirmary: "care",
@@ -337,25 +339,33 @@ function spots(place: Place) {
   const options = reachable(zone).filter(
     (p) => dist(center, p) >= 2 && !zone.exits.some((e) => isExit(e, p)),
   );
-  const targets = zone.sites.filter((s) => s.event === landmarks[place]);
+  const targets: Point[] = zone.sites.filter((s) => s.event === landmarks[place]);
+  if (place === "training_ground" || place === "racecourse")
+    targets.push(point(40, 72), point(119, 73), point(28, 46), point(136, 42), point(80, 12));
+  if (place === "clubroom" || place === "bakery_shop")
+    targets.push(...zone.props.filter((o) => o.kind === "table" || o.kind === "sofa"));
+  if (place === "main_lobby" || place === "classroom")
+    targets.push(...zone.props.filter((o) => o.kind === "desk" || o.kind === "sofa"));
   const score = (p: Point) =>
     (targets.length
-      ? Math.min(...targets.map((s) => dist(s, p))) + dist(center, p) * 0.22
+      ? Math.min(...targets.map((s) => dist(s, p))) + dist(center, p) * 0.035
       : dist(center, p)) +
+    (zone.exits.some((e) => dist(e, p) < 4) ? 25 : 0) +
     (zone.props.some((o) => o.y > p.y && o.y - p.y <= 4 && Math.abs(o.x - p.x) < o.width / 2 + 1) ? 9 : 0);
   const scores = new Map(options.map((p) => [p, score(p)]));
   options.sort((a, b) => scores.get(a)! - scores.get(b)!);
   openSpots.set(place, options);
   return options;
 }
-function planFor(id: string, day: number, pairs?: Stroll[], life?: DailyLife) {
-  return life?.day === day ? dayPlans(day, pairs, life).get(id)! : basePlan(id, day, pairs);
+function plansFor(day: number, pairs?: Stroll[], life?: DailyLife) {
+  return life?.day === day ? dayPlans(day, pairs, life) : basePlans(day, pairs);
 }
 export function agenda(id: string, day: number, pairs?: Stroll[], life?: DailyLife) {
-  return planFor(id, day, pairs, life).slots;
+  return plansFor(day, pairs, life).get(id)!.slots;
 }
 export function studentAt(id: string, minute: number, day = 1, pairs?: Stroll[], life?: DailyLife): Posture {
-  const { slots, legs } = planFor(id, day, pairs, life);
+  const plans = plansFor(day, pairs, life);
+  const { slots } = plans.get(id)!;
   const index = slots.findIndex((s) => minute <= s.leave);
   const to = slots[index] ?? slots.at(-1)!;
   if (minute >= to.at || index < 1)
@@ -363,16 +373,16 @@ export function studentAt(id: string, minute: number, day = 1, pairs?: Stroll[],
   const from = slots[index - 1]!;
   if (from.place === to.place && dist(from.pos, to.pos) === 0)
     return { place: from.place, pos: from.pos, moving: false, facing: "down", label: from.label };
-  const leg = (legs[index] ??= walk(from.leave, to.at, from, to));
+  const steps = journey(plans, to, day);
   let lo = 1,
-    hi = leg.steps.length - 1;
+    hi = steps.length - 1;
   while (lo < hi) {
     const mid = (lo + hi) >> 1;
-    if (leg.steps[mid]!.at > minute) hi = mid;
+    if (steps[mid]!.at > minute) hi = mid;
     else lo = mid + 1;
   }
-  const a = leg.steps[lo - 1]!,
-    b = leg.steps[lo]!;
+  const a = steps[lo - 1]!,
+    b = steps[lo]!;
   const ratio = (minute - a.at) / (b.at - a.at);
   const dx = b.pos.x - a.pos.x,
     dy = b.pos.y - a.pos.y;

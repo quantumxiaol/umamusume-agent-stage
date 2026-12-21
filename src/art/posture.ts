@@ -83,6 +83,8 @@ export function posture(
             return "read";
           case "meal":
           case "bread":
+          case "bento":
+          case "sandwich":
             return "eat";
           case "rest":
           case "fountain":

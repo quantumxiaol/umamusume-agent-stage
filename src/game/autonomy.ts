@@ -17,7 +17,7 @@ import {
 import { favorite, interests, residents } from "./residents";
 import { agenda, studentAt } from "./schedule";
 import students from "./students.json";
-import { names } from "./world";
+import { names, type Place } from "./world";
 
 const people: Record<string, string> = students;
 export { favorite };
@@ -69,6 +69,55 @@ function canShare(c: Choice, kind: Pastime) {
   if (c.reason === "hungry") return kind === "meal" || kind === "bread";
   if (c.reason === "comfort") return pastimes[kind].effect[2] >= 14;
   return true;
+}
+
+// Soft limits on the whole venue, including friends already there. Exhausting
+// all food options must never turn a meal into an unrelated activity.
+const capacity: Partial<Record<Place, number>> = {
+  bakery_shop: 16, cafeteria: 26, main_lobby: 22, goddess_plaza: 28,
+  library: 20, clubroom: 18, park: 22, shrine: 18, riverbank: 24, shopping_street: 18,
+};
+const alternatives: Partial<Record<Pastime, Pastime[]>> = {
+  bread: ["sandwich", "bento", "meal"],
+  meal: ["bento", "sandwich", "bread"],
+  study: ["tactics"], tactics: ["study"],
+  park: ["river", "flowers", "shrine"], river: ["park", "fountain"],
+  fountain: ["park", "river"], flowers: ["park", "shrine"], shrine: ["river", "fountain"],
+};
+function distribute(a: Progress, period: Period, choices: Choices) {
+  const load = new Map<Place, number>();
+  const reserve = (place: Place, n: number) => load.set(place, (load.get(place) ?? 0) + n);
+  const at = periods[period].arrive;
+  for (const id of residents) {
+    if (choices[id] || id === a.player) continue;
+    const stop = agenda(id, a.day, a.town.walks).find((s) => s.at <= at && s.leave >= at);
+    if (stop) reserve(stop.place, 1);
+  }
+  if (period === "noon") reserve("cafeteria", 2);
+  const ids = Object.keys(choices);
+  const offset = (a.day * 37 + at) % Math.max(ids.length, 1);
+  const priority = (id: string) => choices[id]!.invited ? 0 : choices[id]!.peer ? 1 : 2;
+  const order = ids.slice(offset).concat(ids.slice(0, offset)).sort((x,y) => priority(x) - priority(y));
+  const seated = new Set<string>();
+  for (const id of order) {
+    if (seated.has(id)) continue;
+    const { kind, peer } = choices[id]!;
+    const group = peer ? [id, peer] : [id];
+    const fill = (option: Pastime) => {
+      const place = pastimes[option].place;
+      return ((load.get(place) ?? 0) + group.length) / (capacity[place] ?? Infinity);
+    };
+    const options = [kind, ...(alternatives[kind] ?? [])];
+    const selected = options.find((k) => fill(k) <= 1) ??
+      options.reduce((best, k) => fill(k) < fill(best) ? k : best);
+    reserve(pastimes[selected].place, group.length);
+    for (const member of group) {
+      const c = choices[member]!;
+      if (kind !== selected && c.reason !== "friend" && c.reason !== "invited") c.reason = "quieter";
+      c.kind = selected;
+      seated.add(member);
+    }
+  }
 }
 
 // Make the decision once. Friends can accept an invitation if it still
@@ -140,6 +189,7 @@ export function decideFreeTime(a: Progress, period: Period, watching: boolean, b
       .sort((x, y) => score(y) - score(x))[0];
     if (host) choices[host]!.invited = a.player;
   }
+  distribute(a, period, choices);
   a.town.life[period] = choices;
 }
 

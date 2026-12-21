@@ -38,6 +38,10 @@ const projects: Partial<Record<Place, string>> = {
   pool: "换气节奏",
   library: "赛事研究",
   clubroom: "团队战术",
+  classroom: "分段数据分析",
+  riverbank: "河堤耐力练习",
+  racecourse: "草地赛道踏勘",
+  academy_gate: "林荫道热身",
 };
 export function project(id: string) {
   const training = interests[id as keyof typeof interests]?.[1];
