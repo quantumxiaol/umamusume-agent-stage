@@ -7,6 +7,7 @@ import { bundles } from "../src/game/life";
 
 const key = "silence-suzuka-uniform";
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -66,12 +67,14 @@ it("plays run in four directions, wraps on time and never mirrors one-sided art"
 });
 
 it("keeps the base frame on missing, pending, invalid or failed downloads and caches valid clips", () => {
+  const time = vi.spyOn(Date, "now").mockReturnValue(1000);
   const requests: FakeImage[] = [];
   class FakeImage {
     src = "";
     naturalWidth = 64;
     naturalHeight = 128;
     onload = () => {};
+    onerror = () => {};
     constructor() {
       requests.push(this);
     }
@@ -92,4 +95,21 @@ it("keeps the base frame on missing, pending, invalid or failed downloads and ca
   expect(bank.frame(key, "run", "left", 2)).toBeUndefined();
   for (let i = 0; i < 10; i++) expect(bank.frame(key, "eat", "down", i)).toBeUndefined();
   expect(requests).toHaveLength(3);
+  requests[2]!.onerror();
+  time.mockReturnValue(15_999);
+  for (let i = 0; i < 50; i++) {
+    bank.frame(key, "run", "left", i);
+    bank.frame(key, "eat", "down", i);
+  }
+  expect(requests).toHaveLength(3);
+  time.mockReturnValue(16_000);
+  for (let i = 0; i < 50; i++) bank.frame(key, "eat", "down", i);
+  expect(requests).toHaveLength(4);
+  requests[3]!.onload();
+  expect(bank.frame(key, "eat", "down", 0)?.image).toBe(requests[3]);
+  bank.frame(key, "run", "left", 0);
+  expect(requests).toHaveLength(5);
+  Object.assign(requests[4]!, { naturalWidth: 256, naturalHeight: 256 }).onload();
+  expect(bank.frame(key, "run", "left", 0)?.image).toBe(requests[4]);
+  expect(bank.frame(key, "sit", "down", 0)?.image).toBe(first);
 });

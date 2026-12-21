@@ -12,24 +12,37 @@ export function actorURL(key: string) {
   return "./characters/" + key + "/atlas.png";
 }
 
+// Loaded sheet, in-flight request (null), or the earliest retry time.
+// Only retry on demand so off-screen characters never start background timers.
+export class SpriteSheets {
+  private entries = new Map<string, HTMLImageElement | null | number>();
+  seed(url: string, image: HTMLImageElement) {
+    this.entries.set(url, image);
+  }
+  get(url: string, width: number, height: number) {
+    const entry = this.entries.get(url);
+    if (entry === null || (typeof entry === "number" && entry > Date.now())) return;
+    if (typeof entry === "object") return entry;
+    this.entries.set(url, null);
+    const image = new Image();
+    const failed = () => {
+      this.entries.set(url, Date.now() + 15_000);
+    };
+    image.onerror = failed;
+    image.onload = () => {
+      if (image.naturalWidth === width && image.naturalHeight === height) this.entries.set(url, image);
+      else failed();
+    };
+    image.src = url;
+  }
+}
+
 export class ActorBank {
-  private images = new Map<string, HTMLImageElement>();
-  private failedUntil = new Map<string, number>();
+  private sheets = new SpriteSheets();
   constructor(initial: string, image: HTMLImageElement) {
-    this.images.set(initial, image);
+    if (image.naturalWidth === 320 && image.naturalHeight === 256) this.sheets.seed(actorURL(initial), image);
   }
   get(key: string) {
-    let image = this.images.get(key);
-    if (!image) {
-      if ((this.failedUntil.get(key) ?? 0) > Date.now()) return;
-      image = new Image();
-      this.images.set(key, image);
-      image.onerror = () => {
-        this.images.delete(key);
-        this.failedUntil.set(key, Date.now() + 15000);
-      };
-      image.src = actorURL(key);
-    }
-    if (image.complete && image.naturalWidth === 320 && image.naturalHeight === 256) return image;
+    return this.sheets.get(actorURL(key), 320, 256);
   }
 }

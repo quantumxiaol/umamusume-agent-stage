@@ -1,5 +1,6 @@
 import catalog from "virtual:tracen-motions";
 import specs from "./motions.json";
+import { SpriteSheets } from "./actors";
 import type { Facing } from "../game/world";
 
 export type Motion = keyof typeof specs;
@@ -22,23 +23,14 @@ export function clipFrame(motion: Motion, face: Facing, seconds: number) {
 }
 
 export class MotionBank {
-  // null records an in-flight or invalid sheet. Never retry every draw tick.
-  private images = new Map<string, HTMLImageElement | null>();
+  private sheets = new SpriteSheets();
   frame(bundle: string, motion: Motion, face: Facing, seconds: number) {
     const url = clipURL(bundle, motion);
     if (!url) return;
     const cell = clipFrame(motion, face, seconds);
     if (!cell) return;
-    const loaded = this.images.get(url);
-    if (loaded) return { image: loaded, ...cell };
-    if (loaded === null) return;
-    this.images.set(url, null);
-    const img = new Image();
     const spec = specs[motion];
-    img.onload = () => {
-      if (img.naturalWidth === 64 * spec.directions.length && img.naturalHeight === 64 * spec.frame_count)
-        this.images.set(url, img);
-    };
-    img.src = url;
+    const image = this.sheets.get(url, 64 * spec.directions.length, 64 * spec.frame_count);
+    if (image) return { image, ...cell };
   }
 }
