@@ -15,7 +15,7 @@ export function matchesStudent(id: string, query: string) {
 }
 
 // Keep filtering local to the open panel. No profile or schedule changes.
-export function bindStudentFilter(panel: HTMLElement) {
+export function bindStudentFilter(panel: HTMLElement, query = "") {
   const grid = panel.querySelector<HTMLElement>(".cast, .people-list");
   const select = panel.querySelector<HTMLSelectElement>(".gallery-student select");
   if (!grid && !select) return;
@@ -35,7 +35,7 @@ export function bindStudentFilter(panel: HTMLElement) {
   message.textContent = "没有找到这位角色";
   if (grid) grid.prepend(message);
   else panel.querySelector(".gallery-tools")!.before(message);
-  field.oninput = () => {
+  const filter = () => {
     let count = 0;
     for (const button of buttons) {
       const id = button.dataset.do!.split("/")[1]!;
@@ -57,4 +57,9 @@ export function bindStudentFilter(panel: HTMLElement) {
     }
     message.hidden = count > 0;
   };
+  field.oninput = filter;
+  if (query) {
+    field.value = query;
+    filter();
+  }
 }

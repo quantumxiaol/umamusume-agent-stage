@@ -652,9 +652,13 @@ export class Campus {
     if (page === "clock") this.moving = false;
     else if (this.page !== "clock" || page !== null) this.cancel();
     this.page = page;
+    this.refreshPage();
+    this.save();
+  }
+  // Navigation within a paused menu changes only the view.
+  refreshPage() {
     this.revision++;
     this.onSound("click");
-    this.save();
   }
   private finish(message: string) {
     if (this.a.minute >= 1440) return this.nextDay();

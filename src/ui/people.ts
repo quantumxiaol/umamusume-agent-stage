@@ -176,7 +176,9 @@ export class PeoplePanel {
       default:
         return false;
     }
-    g.open("people");
+    if (g.page === "people" && (cmd === "person" || cmd === "panel" || cmd === "mine"))
+      g.refreshPage();
+    else g.open("people");
     return true;
   }
   update() {
@@ -224,7 +226,21 @@ export class PeoplePanel {
       button("unwatch", "退出跟随", "leave-watch") +
       "</div>";
   }
-  render() {
+  // Leave the existing search input, filtered buttons and both scroll axes
+  // alone while switching people or tabs on the same paused directory.
+  refresh(panel: HTMLElement) {
+    const info = panel.querySelector<HTMLElement>(".people .person-info");
+    if (!info) return false;
+    const selected = panel.querySelector<HTMLButtonElement>(`.people-list [data-do="person/${this.selected}"]`);
+    if (selected && !selected.classList.contains("chosen")) {
+      panel.querySelector(".people-list .chosen")?.classList.remove("chosen");
+      selected.classList.add("chosen");
+      if (!selected.hidden) selected.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+    info.innerHTML = this.details();
+    return true;
+  }
+  private details() {
     const g = this.g,
       a = g.a,
       id = this.selected;
@@ -351,24 +367,8 @@ export class PeoplePanel {
         detail += "<p>训练员可以自由安排时间。在办公室制订计划、查看学员动态，或在值班沙发休息过夜。</p>";
       detail += '<p class="quiet">跟随时校园时间会继续流逝，按 Esc 回到原角色。日常社交在本机运行。</p>';
     }
-    const list = directory
-      .map((key) =>
-        button(
-          "person/" + key,
-          avatar(key) +
-            "<span>" +
-            roster[key] +
-            "<small>" +
-            (key === a.player ? "当前身份" : names[key === "trainer" ? "office" : g.where(key).place]) +
-            "</small></span>",
-          id === key ? "chosen" : "",
-        ),
-      )
-      .join("");
     return (
-      '<div class="directory"><div class="people-list">' +
-      list +
-      '</div><div class="person-info"><div class="person-head">' +
+      '<div class="person-head">' +
       avatar(id) +
       "<div><b>" +
       roster[id] +
@@ -394,7 +394,30 @@ export class PeoplePanel {
         .join("") +
       '</nav><div class="entries">' +
       detail +
-      "</div></div></div>"
+      "</div>"
+    );
+  }
+  render() {
+    const list = directory
+      .map((key) =>
+        button(
+          "person/" + key,
+          avatar(key) +
+            "<span>" +
+            roster[key] +
+            "<small>" +
+            (key === this.g.a.player ? "当前身份" : names[key === "trainer" ? "office" : this.g.where(key).place]) +
+            "</small></span>",
+          this.selected === key ? "chosen" : "",
+        ),
+      )
+      .join("");
+    return (
+      '<div class="directory"><div class="people-list">' +
+      list +
+      '</div><div class="person-info">' +
+      this.details() +
+      "</div></div>"
     );
   }
 }

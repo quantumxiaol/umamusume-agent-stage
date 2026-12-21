@@ -458,8 +458,10 @@ export class Hud {
       return;
     }
     const pg = g.page;
+    if (pg === "people" && this.people.refresh(this.overlay)) return;
     const title = typeof pg === "string" ? titles[pg] : pg.title;
     const panel = typeof pg === "string" ? pg : "dialogue";
+    const query = this.overlay.querySelector<HTMLInputElement>(".window." + panel + " .student-filter")?.value;
     this.overlay.innerHTML =
       '<section role="dialog" aria-modal="true" aria-label="' +
       title +
@@ -476,7 +478,7 @@ export class Hud {
     if (pg === "planner") bindPlanner(this.overlay, g);
     if (pg === "clock") bindClock(this.overlay, g);
     if (pg === "motions") bindGallery(this.overlay);
-    bindStudentFilter(this.overlay);
+    bindStudentFilter(this.overlay, query);
     if (pg === "people")
       this.overlay
         .querySelector(".people-list .chosen")
