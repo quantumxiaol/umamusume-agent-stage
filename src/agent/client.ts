@@ -12,7 +12,7 @@ export type Transport = (route: Endpoint, signal: AbortSignal, data?: unknown) =
 const errors: Record<number, string> = {
   401: "交谈服务的访问码未通过验证，请稍后重试。",
   403: "当前地址不能使用交谈服务，仍可使用日常互动。",
-  404: "没有找到这位同学或会话。",
+  404: "没有找到这位角色或会话。",
   409: "场景已经改变，请重新发起交谈。",
   413: "这段话太长了，请分成几句。",
   422: "服务没有接受这次交谈，请换个说法。",

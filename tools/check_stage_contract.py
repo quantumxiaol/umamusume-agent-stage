@@ -48,9 +48,10 @@ async def check(pair, root):
         action = {"type": "activity.invite", "actor_id": binding["stage_actor_id"], "kind": pair.get("kind", "shopping")}
         line = pair.get("line", "今天下午四点在晴见花铺见，一起逛街吧？")
     else:
-        anchor = next(a for a in request["live_stage"]["anchors"] if "read" in a["tags"])
+        tag = pair.get("anchor", "read")
+        anchor = next(a for a in request["live_stage"]["anchors"] if tag in a["tags"])
         action = {"type": "actor.move_to", "actor_id": binding["stage_actor_id"], "anchor_id": anchor["id"]}
-        line = "一起看书吧。"
+        line = pair.get("line", "一起看书吧。")
     generate = AsyncMock(side_effect=[
         completion({"action": "无", "dialogue": line}),
         completion({"stage_actions": [action]}),

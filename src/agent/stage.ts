@@ -1,4 +1,5 @@
-// Wire format and local validation for a player and one student.
+// Named character cards share the Agent wire type; campus roles stay local.
+import { isStaff, staffRoles } from "../game/roles";
 import { companyIntent, freeUntil } from "../game/company";
 import { planInvitations } from "../game/planner";
 import { personalHistory, sharedHistory } from "../game/community";
@@ -54,12 +55,12 @@ function assertPair(g: Campus, id: string) {
   if (id === g.a.player || !g.walkers.some((w) => w.id === id)) throw Error("对话角色不在当前区域");
 }
 export function sessionRequest(g: Campus, id: string, caps?: unknown) {
-  const student = g.a.player !== "trainer";
-  if (student && !supportsGameTurns(caps)) throw Error("当前服务只支持训练员身份");
+  const named = g.a.player !== "trainer";
+  if (named && !supportsGameTurns(caps)) throw Error("当前服务只支持训练员身份");
   assertPair(g, id);
   const name = names[g.a.place];
   return {
-    ...(student ? { player_character_name: roster[g.a.player]! } : {}),
+    ...(named ? { player_character_name: roster[g.a.player]! } : {}),
     character_names: [roster[id]!],
     custom_scene: {
       name,
@@ -125,10 +126,27 @@ export function stageSnapshot(g: Campus, id: string, invites = false, text?:stri
 export function confirmedFacts(g: Campus, id: string) {
   const a = g.a;
   const facts = [
-    "学员可用体力 "+Math.floor(a.lives[id]?.stamina??100)+"/100。",
     "春 " + a.day + " 日 " + clock(a.minute) + "，" + names[a.place] + "。",
-    a.player==="trainer" ? "玩家是场边指导和计时的训练员，学员自行跑圈，不要求训练员陪跑。已指导 "+ (a.partners[id]??0)+" 次。"+(a.team.lead===id?"你是这位训练员的担当。":"") : "双方已合练 " + (a.partners[id] ?? 0) + " 次。",
   ];
+  if (isStaff(id)) {
+    facts.push("你是教职员，职务是" + staffRoles[id] + "，正在" + g.where(id).label + "。");
+    facts.push("玩家身份为" + (isStaff(a.player) ? staffRoles[a.player] : a.player === "trainer" ? "训练员" : "学生") + "。");
+    const next = g.today(id).find((slot) => slot.at > a.minute);
+    if (next) facts.push("你的下一站是 " + clock(next.at) + " 在" + names[next.place] + next.label + "。");
+    if (!isStaff(a.player)) {
+      if (id === "akikawa-yayoi")
+        facts.push(a.week.enrolled ? "玩家已报名本周校内赛。" : "玩家可在日常互动中点「报名校内赛」。");
+      else
+        facts.push(a.done.includes("staff:milk") ? "玩家今天已领过牛奶。" : "玩家可在日常互动中点「领取今日牛奶」。");
+    }
+  } else {
+    facts.push("学员可用体力 " + Math.floor(a.lives[id]?.stamina ?? 100) + "/100。");
+    if (isStaff(a.player)) facts.push("玩家是教职员，职务是" + staffRoles[a.player] + "，不参与带训或合练。");
+    else if (a.player === "trainer")
+      facts.push("玩家是场边指导和计时的训练员，学员自行跑圈，不要求训练员陪跑。已指导 " +
+        (a.partners[id] ?? 0) + " 次。" + (a.team.lead === id ? "你是这位训练员的担当。" : ""));
+    else facts.push("双方已合练 " + (a.partners[id] ?? 0) + " 次。");
+  }
   if (a.companions.length)
     facts.push(
       "当前同行的学生：" +
@@ -184,7 +202,7 @@ export function turnRequest(g: Campus, session: StageSession, id: string, text: 
     who.display_name !== roster[id]
   )
     throw Error("会话角色不匹配");
-  if (!game && g.a.player !== "trainer") throw Error("学生会话需要回合 ID 和世界版本");
+  if (!game && g.a.player !== "trainer") throw Error("角色会话需要回合 ID 和世界版本");
   if (
     game &&
     (!/^[a-zA-Z0-9._:-]{1,128}$/.test(game.client_turn_id) ||

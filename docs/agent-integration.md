@@ -1,10 +1,16 @@
 # V2.1 · 自由交谈、日程邀约与自主生活
 
-在游戏里靠近一位同学，选择「自由交谈」或按 **T**。当前支持同区一对一交谈。游戏管理地图、日程、碰撞、物品、奖励和存档。Agent 可以说话、转向、走到当前区域的设施旁，也可以主动邀请玩家一起活动。
+在游戏里靠近一位学生或教职员，选择「自由交谈」或按 **T**。当前支持同区一对一交谈。游戏管理地图、日程、碰撞、物品、奖励和存档。Agent 可以说话、转向、走到当前区域的设施旁，也可以主动邀请玩家一起活动。
 
 ## 在 GitHub Pages 试玩
 
-[打开线上学园](https://quantumxiaol.github.io/umamusume-agent-stage/)，进入主楼大厅，找到无声铃鹿并与她互动，按 **T** 打开「自由交谈」。训练员和学生都能使用。首次打开时浏览器会检查 [Agent Space](https://huggingface.co/spaces/quantumxiaol/umamusume-agent) 的能力。只有发送对白才会请求模型。线上存档与本机不同端口的存档互相独立。
+[打开线上学园](https://quantumxiaol.github.io/umamusume-agent-stage/)，进入主楼大厅，找到无声铃鹿并与她互动，按 **T** 打开「自由交谈」。训练员、学生和教职员都能使用。首次打开时浏览器会检查 [Agent Space](https://huggingface.co/spaces/quantumxiaol/umamusume-agent) 的能力。只有发送对白才会请求模型。线上存档与本机不同端口的存档互相独立。
+
+## 教职员交谈
+
+秋川理事长和骏川手纲既能当玩家，也能成为对话对象。比如早上扮演理事长，去大厅问手纲「你等会儿要去哪里？」。对方的职务、当前行程和下一站会随对白传给 Agent。校内赛报名和每日牛奶由日常互动按钮确认，聊天本身不会完成这些操作。
+
+两张角色卡沿用 Stage 的具名角色协议。扮演教职员时通过 `player_character_name` 传中文名，服务端仍用 `umamusume` 标识具名角色。游戏根据 [教职员名单](../src/game/staff.json)区分职务和学生身份。和教职员说话时不提供合练、邀约或同行指令。扮演教职员与学生交谈时，仍可提出喝咖啡等日常邀约。
 
 ## 自由时光与对话
 
@@ -28,7 +34,7 @@ pnpm dev:agent
 
 ## 两分钟试玩
 
-1. 使用默认身份训练员，或先按 **C** 选择特别周，上午按 **J** 选择无声铃鹿前往主楼大厅。也可以按 **M** 前往主楼大厅，再按 **M** 在「附近的同学」中选择无声铃鹿。
+1. 使用默认身份训练员，或先按 **C** 选择特别周，上午按 **J** 选择无声铃鹿前往主楼大厅。也可以按 **M** 前往主楼大厅，再按 **M** 在「附近的人物」中选择无声铃鹿。
 2. 点「自由交谈」，试试输入「我们去公告栏看看有什么比赛吧」，按 **Enter** 或点「发送」。等待期间游戏时钟暂停，仍可取消。
 3. 如果导演提议移动，镜头会跟随无声铃鹿。可点「停下」中断动作。输入「刚才走到哪里啦？」继续交谈，上一轮的执行结果会一并送达。模型可能只回答问题，具体动作取决于生成结果。
 4. 点「回看」查看本次交谈最近 12 轮。按 **Esc** 或点关闭按钮结束交谈。双方仍在近处时会返回原来的互动选项，仍可以约跑或送礼。同学会沿校道回到日程。
@@ -109,7 +115,7 @@ Agent 的 [限流中间件](https://github.com/quantumxiaol/umamusume-agent/blob
 | 路由 | 游戏行为 |
 | --- | --- |
 | `GET /api/stage/capabilities` | 协商协议、学生身份、动作上限、版本、回执和重试能力 |
-| `POST /api/stage/sessions` | 绑定逻辑玩家 `player` 与一名学生。使用服务返回的角色 ID，其他同学继续由游戏控制 |
+| `POST /api/stage/sessions` | 绑定逻辑玩家 `player` 与一位学生或教职员。使用服务返回的角色 ID，其他角色继续由游戏控制 |
 | `POST /api/stage/turn` | 发送玩家对白、时刻、地点、共同经历、角色、设施与可预约时段。允许 `dialogue.say`、`actor.face`、`actor.move_to`，协商后可用 `activity.invite`、`actor.follow`、`actor.stop_follow` |
 | `POST /api/stage/sessions/recover` | 扩展服务报告会话过期时，按游戏确认的事实重建短会话。旧动作和对白记录不会作为恢复指令导入 |
 
@@ -126,7 +132,7 @@ Agent 的 [限流中间件](https://github.com/quantumxiaol/umamusume-agent/blob
 
 ## 验证
 
-普通 `pnpm check` 使用离线响应，覆盖状态切换、重试、回执、寻路和网关检查。若同级目录里有装好依赖的 Agent，执行以下命令可额外使用真实 FastAPI 路由和角色卡验证两种玩家身份。
+普通 `pnpm check` 使用离线响应，覆盖状态切换、重试、回执、寻路和网关检查。若同级目录里有装好依赖的 Agent，执行以下命令可额外使用真实 FastAPI 路由和角色卡验证训练员、学生和教职员身份。
 
 ```sh
 TRACEN_AGENT_PYTHON=../umamusume-agent/.venv/bin/python pnpm check
