@@ -28,9 +28,12 @@ DRAWINGS = TOOL / "drawings"
 
 def read_keys(slug: str, slot: str, drawings=DRAWINGS):
     art = open_rgba(drawings / (slug + ".png"))
-    if art.size != (320, 128):
-        raise ValueError(f"Expected two rows of five keys for {slug}")
-    y = 64 * OUTFITS.index(slot)
+    slots = ("staff",) if slot == "staff" else OUTFITS
+    if art.size != (320, 64 * len(slots)):
+        raise ValueError(
+            f"Expected {len(slots)} row{'s' if len(slots) != 1 else ''} of five keys for {slug}"
+        )
+    y = 64 * slots.index(slot)
     frames = {}
     for i, direction in enumerate(KEY_COLUMNS):
         frame = art.crop((64 * i, y, 64 * i + 64, y + 64))
@@ -289,8 +292,14 @@ def frames_for(card: Design, slot: str, drawings=DRAWINGS):
     rest_flags = "".join(f for f in marks.flags if f in "lrg")
     rest = keys["rest"]
     relaxed = rig_for(card, race, rest, relaxed_marks(rest, rest_flags), rest_flags, native=True)
-    rest = catchlights(rest, relaxed, card.eye, rest_flags)
+    keys["rest"] = rest = catchlights(rest, relaxed, card.eye, rest_flags)
     keys["down"] = catchlights(front, rig, card.eye, marks.flags)
+    frames = base_poses(keys, relaxed.pose, card.eye)
+    return frames, Performance(rig, relaxed, rest, marks.flags)
+
+
+def base_poses(keys, pose, iris):
+    """Use the greeting for idle, but release handheld props to walk."""
     cells = {}
     for d in Direction:
         key = keys[d]
@@ -299,10 +308,10 @@ def frames_for(card: Design, slot: str, drawings=DRAWINGS):
         cells[f"idle/{d}/001"] = breathe(key)
         for phase in range(2):
             cells[f"walk/{d}/{phase:03d}"] = stride(
-                rest if d == "down" else key, relaxed.pose, d, phase
+                keys["rest"] if d == "down" else key, pose, d, phase
             )
-    locked = lock_shared_palette(cells.values(), 32, fixed_colors=[ImageColor.getrgb(card.eye)])
-    return dict(zip(cells, locked, strict=True)), Performance(rig, relaxed, rest, marks.flags)
+    locked = lock_shared_palette(cells.values(), 32, fixed_colors=[ImageColor.getrgb(iris)])
+    return dict(zip(cells, locked, strict=True))
 
 
 def perform(base, cast: Performance, action, direction, phase):

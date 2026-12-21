@@ -113,17 +113,23 @@ def silhouette_groups(poses: dict[str, Image.Image]) -> dict:
     }
 
 
+def staff_names(root: Path) -> dict[str, str]:
+    path = root / "src/game/staff.json"
+    return json.loads(path.read_bytes()) if path.exists() else {}
+
+
 def audit(root: Path, slug: str | None = None) -> dict:
     names = json.loads((root / "src/game/students.json").read_text(encoding="utf8"))
+    single = ["trainer", *staff_names(root)]
     folder = root / "content/characters"
-    if slug and slug != "trainer" and slug not in names:
-        raise ValueError(f"Unknown resident {slug}")
+    if slug and slug not in single and slug not in names:
+        raise ValueError(f"Unknown character {slug}")
     results = {}
     distances = {}
     portraits = {slot: {} for slot in OUTFITS}
-    for who in [slug] if slug else [*names, "trainer"]:
+    for who in [slug] if slug else [*names, *single]:
         poses = []
-        for key in ["trainer"] if who == "trainer" else [who + "-" + o for o in OUTFITS]:
+        for key in [who] if who in single else [who + "-" + o for o in OUTFITS]:
             try:
                 report, frames = check_base(folder / key)
                 results[key] = report

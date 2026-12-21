@@ -16,6 +16,21 @@ from .review import compare
 OUTPUT = TOOL / "output/intake"
 
 
+def export_base(files, root: Path, key: str, name: str, slot: str, frames):
+    for pose, frame in frames.items():
+        path = root / "poses" / (pose + ".png")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        frame.save(path)
+    bundle = root / "base"
+    export_actor_bundle(root / "poses", bundle, actor_id=key, display_name=name, outfit_id=slot)
+    report, base = check_base(bundle)
+    if not report["passed"] or report["warnings"]:
+        raise ValueError(f"{key}: {report['errors']} {report['warnings']}")
+    for filename in ("actor.json", "atlas.json", "atlas.png"):
+        files[STAGE / "content/characters" / key / filename] = (bundle / filename).read_bytes()
+    return base
+
+
 def build(card, folder: Path, preview=False, drawings=animation.DRAWINGS):
     files = {}
     profile = folder / (card.slug + ".yaml")
@@ -24,20 +39,7 @@ def build(card, folder: Path, preview=False, drawings=animation.DRAWINGS):
     for slot in OUTFITS:
         key = card.slug + "-" + slot
         frames, cast = animation.frames_for(card, slot, drawings)
-        root = folder / key
-        for pose, frame in frames.items():
-            path = root / "poses" / (pose + ".png")
-            path.parent.mkdir(parents=True, exist_ok=True)
-            frame.save(path)
-        bundle = root / "base"
-        export_actor_bundle(
-            root / "poses", bundle, actor_id=key, display_name=card.name, outfit_id=slot
-        )
-        report, base = check_base(bundle)
-        if not report["passed"] or report["warnings"]:
-            raise ValueError(f"{key}: {report['errors']} {report['warnings']}")
-        for name in ("actor.json", "atlas.json", "atlas.png"):
-            files[STAGE / "content/characters" / key / name] = (bundle / name).read_bytes()
+        base = export_base(files, folder / key, key, card.name, slot, frames)
         sheets = pilots.animate(base, cast, animation.perform, key)
         files.update(pilots.save_candidates(sheets, folder / "clips", key, preview))
     return files

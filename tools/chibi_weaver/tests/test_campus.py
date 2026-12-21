@@ -21,10 +21,14 @@ PROFILES = TOOL / "identities"
 
 def test_reusable_identity_library():
     names = json.loads((STAGE / "src/game/students.json").read_bytes())
+    staff = campus.staff_names(STAGE)
     for path in PROFILES.glob("*.yaml"):
         identity = load_yaml_model(path, Identity)
         assert identity.slug == path.stem
-        if path.stem != "trainer":
+        if path.stem in staff:
+            assert identity.name == staff[path.stem]
+            assert set(identity.outfits) == {"staff"}
+        elif path.stem != "trainer":
             assert names[identity.slug] == identity.name
             assert set(OUTFITS) <= set(identity.outfits)
         for key in identity.outfits:

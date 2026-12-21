@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 
 from pydantic import Field
 
-from .campus import OUTFITS, check_base, identity_distance
+from .campus import OUTFITS, check_base, identity_distance, staff_names
 from .schemas import StrictModel
 
 
@@ -69,7 +69,8 @@ def registration_files(root: Path, student: Student, *, replace=False) -> dict[P
     names = json.loads(roster.read_bytes())
     life = json.loads(campus.read_bytes())
     slug = student.slug
-    if slug in {"trainer", "constructor", "prototype"} or not student.name.strip():
+    staff = staff_names(root)
+    if slug in {"trainer", "constructor", "prototype", *staff} or not student.name.strip():
         raise ValueError("Reserved slug or blank display name")
     existing = slug in names
     if not existing and (
@@ -78,7 +79,9 @@ def registration_files(root: Path, student: Student, *, replace=False) -> dict[P
         raise ValueError("Room or schedule already registered")
     if existing and not replace:
         raise ValueError("Existing student. Use --replace for base art only.")
-    if any(v == student.name and k != slug for k, v in names.items()):
+    if student.name in staff.values() or any(
+        v == student.name and k != slug for k, v in names.items()
+    ):
         raise ValueError("Duplicate display name")
     routine = [student.morning, student.training, student.evening, student.pastime]
     # Start new residents with known, navigable scheduling destinations.
