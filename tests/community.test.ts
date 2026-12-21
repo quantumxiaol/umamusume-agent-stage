@@ -12,6 +12,7 @@ import { saveString } from "../src/game/archive";
 import { fresh, roster } from "../src/game/life";
 import { free, isExit } from "../src/game/navigation";
 import { homeOf, residents } from "../src/game/residents";
+import { isStudent, staffIds, walkers } from "../src/game/roles";
 import { agenda, studentAt } from "../src/game/schedule";
 import { Campus } from "../src/game/simulation";
 import { dist, world } from "../src/game/world";
@@ -42,7 +43,7 @@ it("keeps distinct playable saves under one clock, including outfits, crops and 
       planted: { ["plot" + i]: 1 },
       done: ["task" + i],
       hearts: { [suzuka]: i },
-      race: i % 2 === 1 && player !== "trainer",
+      race: i % 2 === 1 && isStudent(player),
     };
     Object.assign(g.a, fields);
     g.a.bag.carrot = i;
@@ -50,7 +51,7 @@ it("keeps distinct playable saves under one clock, including outfits, crops and 
   });
   g.waitUntil(650);
   g = reload(g);
-  expect(Object.keys(g.a.lives).sort()).toEqual([...residents].sort());
+  expect(Object.keys(g.a.lives).sort()).toEqual(ids.filter((id) => id !== g.a.player).sort());
   for (const goal of goals) {
     g.change(goal.player);
     expect(g.a).toMatchObject({ ...goal, minute: 650 });
@@ -185,7 +186,7 @@ it("keeps a bounded offline history with durable relationships after a year", { 
   const fetch = vi.spyOn(globalThis, "fetch").mockRejectedValue(Error("unexpected request"));
   try {
     const g = new Campus();
-    for (const id of residents) g.change(id);
+    for (const id of walkers) g.change(id);
     g.change("trainer");
     rememberMoment(g.a, "gift", rice);
     for (let i = 0; i < 365; i++) g.nextDay();
@@ -196,6 +197,10 @@ it("keeps a bounded offline history with durable relationships after a year", { 
     expect(sharedHistory(after.a, suzuka)).not.toContain("玫瑰");
     expect(after.a.town.news).toHaveLength(newsLimit);
     expect(after.a.town.books[rice]?.practiceDays).toBe(365);
+    for (const id of staffIds) {
+      expect(after.a.lives[id]?.place).toBe("office");
+      expect(after.a.town.books[id]?.practiceDays ?? 0).toBe(0);
+    }
     expect(after.a.town.books[rice]?.events.filter((e) => e.kind === "routine")).toHaveLength(4);
     const data = saveString(after.a);
     expect(data.length).toBeLessThan(500000);

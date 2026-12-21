@@ -4,7 +4,9 @@ import { describe, lines, liveMeeting, project, removePin } from "../game/commun
 import { portrait as avatar } from "./directory";
 import { clock, roster } from "../game/life";
 import { roommateOf } from "../game/dorms";
-import { homeOf, residents } from "../game/residents";
+import { homeOf } from "../game/residents";
+import { directory, isStaff, isStudent, walkers } from "../game/roles";
+import { duties } from "../game/staff";
 import type { Campus } from "../game/simulation";
 import { isExit } from "../game/navigation";
 import { names, round, world } from "../game/world";
@@ -141,7 +143,7 @@ export class PeoplePanel {
         break;
       }
       case "observe":
-        if (value && residents.includes(value)) g.watch(value);
+        if (value && walkers.includes(value)) g.watch(value);
         return true;
       case "unwatch":
         g.watch(null);
@@ -226,22 +228,21 @@ export class PeoplePanel {
     const g = this.g,
       a = g.a,
       id = this.selected;
-    const me = a.player === id,
-      student = id !== "trainer";
+    const me = a.player === id;
     const book = a.town.books[id];
     const roommate = roommateOf(id);
-    const current = student ? g.where(id) : null;
+    const current = id === "trainer" ? null : g.where(id);
     const slot = me ? a : a.lives[id];
     const area = me && !g.observing ? a.place : (current?.place ?? slot?.place ?? "office");
     const state = me && !g.observing ? "正在扮演" : (current?.label ?? "待命");
     const options =
-      (student && !g.lap
+      (current && !g.lap
         ? button("observe/" + id, g.observing === id ? "继续跟随" : "跟随视角", "primary")
         : "") +
       (!g.observing && !me && !g.lap
-        ? (student ? button("seek", "去找她") : "") + button("wear/" + id, "扮演")
+        ? (current ? button("seek", "去找她") : "") + button("wear/" + id, "扮演")
         : "") +
-      (!g.observing && student && a.player === "trainer" && !g.lap
+      (!g.observing && isStudent(id) && a.player === "trainer" && !g.lap
         ? button("lead/" + id, a.team.lead === id ? "训练档案" : "设为担当")
         : "") +
       (g.observing ? button("unwatch", "结束跟随") : "");
@@ -303,15 +304,15 @@ export class PeoplePanel {
               (me && e.kind === "pin" ? button("forget/" + i, "移除摘录") : "") +
               "</article>",
           )
-          .join("") || "<p>一起上课、送花、合练或结伴出游后，经历会留在这里。</p>";
+          .join("") || (isStaff(id) ? "<p>完成值勤、与来访者交谈后，经历会留在这里。</p>" : "<p>一起上课、送花、合练或结伴出游后，经历会留在这里。</p>");
     } else {
       detail =
         '<div class="person-summary">' +
         (slot
-          ? "个人存档 · " + slot.coins + " 金　体能 " + slot.fitness + "　学识 " + slot.knowledge
+          ? "个人存档 · " + slot.coins + " 金" + (isStudent(id) ? "　体能 " + slot.fitness : "") + "　学识 " + slot.knowledge
           : "尚未扮演 · 首次接手时从当前所在地开始") +
         "</div>";
-      if (student) {
+      if (isStudent(id)) {
         detail += dailySummary(g, id);
         detail +=
           '<div class="sites dorm-links">' +
@@ -321,9 +322,13 @@ export class PeoplePanel {
             : "") +
           "</div>";
         detail += "<small>自主练习 · " + project(id) + "　累计 " + (book?.practiceDays ?? 0) + " 天</small>";
+      } else if (isStaff(id)) {
+        detail += "<p>教职员 · " + duties[id].map((d) => d.title).join("、") + "。扮演后按 J 查看值勤。</p>";
+      }
+      if (current) {
         detail +=
-          "<h2>日常作息</h2>" +
-          (a.minute < periods.evening.decide
+          (isStaff(id) ? "<h2>值班行程</h2>" : "<h2>日常作息</h2>") +
+          (isStudent(id) && a.minute < periods.evening.decide
             ? "<small>午休和放学后的地点可能调整，已确认的约定优先。</small>"
             : "") +
           g
@@ -346,7 +351,7 @@ export class PeoplePanel {
         detail += "<p>训练员可以自由安排时间。在办公室制订计划、查看学员动态，或在值班沙发休息过夜。</p>";
       detail += '<p class="quiet">跟随时校园时间会继续流逝，按 Esc 回到原角色。日常社交在本机运行。</p>';
     }
-    const list = ["trainer", ...residents]
+    const list = directory
       .map((key) =>
         button(
           "person/" + key,

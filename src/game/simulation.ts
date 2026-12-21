@@ -6,7 +6,9 @@ import { finishDate, scenes } from "./dates";
 import { Coaching, coachBlock, drills, settleCoaching, type Drill } from "./coaching";
 import { advanceCommunity, greeting, liveMeeting, missedPractices, rememberMoment } from "./community";
 import { isRoom, occupants, nameplate } from "./dorms";
-import { homeOf, residents } from "./residents";
+import { homeOf } from "./residents";
+import { isStaff, walkers, staffRoles } from "./roles";
+import { dutyAt, meetStaff, staffStation } from "./staff";
 import { venue } from "./venues";
 import { finishOuting, outdoors } from "./outings";
 import { eligible, finishRace, raceGoal, recap, weekend, weeklyGoal, weekNumber } from "./calendar";
@@ -94,12 +96,12 @@ export interface Walker extends Point {
   returning?: { wait: number; steps: Point[]; destination: Point };
 }
 export type Focus = Site | Exit | Walker;
-export const labelOf = (t: Focus) =>
+export const labelOf = (t: Focus, a: Progress) =>
   "id" in t
     ? "和" + roster[t.id] + "交谈"
     : "to" in t
       ? "前往" + names[t.to] + (isRoom(t.to) ? " · " + nameplate(t.to) : "")
-      : t.label;
+      : (dutyAt(a, t.event)?.title ?? t.label);
 const reach = (t: Focus) => ("id" in t ? 2.3 : "to" in t ? 2 : t.radius);
 const direction = (x: number, y: number): Facing =>
   Math.abs(x) > Math.abs(y) ? (x < 0 ? "left" : "right") : y < 0 ? "up" : "down";
@@ -405,7 +407,7 @@ export class Campus {
   }
   watch(id: string | null) {
     if (this.coaching) return;
-    if (id && (!residents.includes(id) || this.lap || this.stageFocus)) return;
+    if (id && (!walkers.includes(id) || this.lap || this.stageFocus)) return;
     if (id) this.leave();
     else if (this.observing) interruptFreeTime(this.a, this.a.player);
     this.observing = id;
@@ -422,6 +424,7 @@ export class Campus {
   get nextStop() {
     if (!this.observing) return;
     const next = this.today(this.observing).find((s) => s.at > this.a.minute);
+    if (isStaff(this.observing)) return next;
     // A long morning stop may turn into a lunch trip. Let N pause at the decision
     // instead of silently jumping across a destination that didn't exist yet.
     for (const key of periodsOfDay) {
@@ -561,7 +564,7 @@ export class Campus {
       (p) => p.outing || p.bookings.length || activePlan(p),
     );
     const scene = this.zone.id;
-    for (const id of residents) {
+    for (const id of walkers) {
       if (!this.observing && id === this.a.player) continue;
       const state = this.where(id, profiles);
       if (this.lap?.partner === id) {
@@ -683,7 +686,7 @@ export class Campus {
     if (this.coaching || this.observing) return;
     this.open(null);
     const exit = route(this.a.place, to)[0];
-    this.moveTo(exit ?? goal, exit);
+    this.moveTo(exit ?? goal, exit ?? this.zone.sites.find((s) => s === goal));
     if (this.steps.length) {
       this.trip = to;
       this.destination = goal;
@@ -766,7 +769,7 @@ export class Campus {
         if (!w || openInvite(this.a)?.id !== visiting) return this.toast("她已经有别的安排了。");
         return this.moveTo(w, w);
       }
-      this.moveTo(next ?? goal ?? this.zone.start, next);
+      this.moveTo(next ?? goal ?? this.zone.start, next ?? this.zone.sites.find((s) => s === goal));
       this.visiting = visiting;
       if (this.a.companions.length) this.groupGoal = group;
       if (this.steps.length) {
@@ -1021,8 +1024,9 @@ export class Campus {
       this.a.pos = { ...(area.exits.find((e) => isExit(e, s.pos))?.spawn ?? s.pos) };
       this.a.visited = [s.place];
     }
-    if (race !== undefined) this.a.race = race && id !== "trainer";
+    if (race !== undefined) this.a.race = race && isStudent(id);
     this.populate();
+    if (isStaff(id)) return this.finish(staffRoles[id] + " · 按 J 查看今日值勤");
     this.finish(roster[id] + " · " + (this.a.race ? "决胜服" : "日常装"));
   }
   use(item: Item) {
@@ -1031,6 +1035,7 @@ export class Campus {
   }
   coachingMenu(kind: "practice" | "long_run" | "tokyo", partner?: string) {
     const a = this.a;
+    if (a.player !== "trainer") return;
     const id = partner ?? a.team.lead;
     if (!id) return this.open("team");
     const start = (drill: Drill) => {
@@ -1071,7 +1076,7 @@ export class Campus {
     if (this.coaching || this.observing) return;
     this.cancel();
     if (!target) {
-      this.toast("靠近同学或设施后再互动。");
+      this.toast("靠近人物或设施后再互动。");
       return;
     }
     if ("to" in target) {
@@ -1085,8 +1090,14 @@ export class Campus {
     if ("id" in target) {
       const id = target.id;
       if (!a.done.includes("talk:" + id)) rememberMoment(a, "greeting", id);
-      const bonus = bond(a, id),
-        reward = complete(a, "talk");
+      const bonus = bond(a, id);
+      if (isStaff(id)) {
+        const visit = meetStaff(this, target, id);
+        if (bonus) visit.body += "　好感 +" + bonus;
+        if (this.lap) delete visit.contact;
+        return this.open(visit);
+      }
+      const reward = complete(a, "talk");
       const actions = [{ label: "回头见", run: close }];
       if (!this.lap)
         actions.unshift({
@@ -1245,6 +1256,8 @@ export class Campus {
       });
       return;
     }
+    const station = staffStation(this, target.event);
+    if (station) return this.open(station);
     const title = target.label;
     const dialog = (body: string, label: string, run: () => void) =>
       this.open({
@@ -1403,7 +1416,7 @@ export class Campus {
                 "可以回" +
                 home.label +
                 "休息。",
-              a.player === "trainer" ? "回办公室" : "回自己的床",
+              isStudent(a.player) ? "回自己的床" : "回办公室",
               () => this.travel(home.place, home.pos),
             );
           }

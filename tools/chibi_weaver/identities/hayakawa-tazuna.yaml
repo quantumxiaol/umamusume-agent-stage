@@ -1,0 +1,30 @@
+slug: hayakawa-tazuna
+name: 骏川手纲
+identity:
+  body: chibi_secretary
+  skin: {color: '#FFE3CF'}
+  hair: {style: brown sidelocks and a low ponytail, base: '#593642', highlight: '#926567'}
+  eyes: {style: gentle, iris: '#45943C'}
+  ears: {shape: concealed_by_hat, accessory: none}
+  tail: {style: none_visible}
+outfits:
+  staff:
+    outfit:
+      outfit_id: staff
+      top: green double breasted jacket, gold necktie and navy cuffs
+      bottom: green pencil skirt with a navy sash
+      tights: charcoal tights
+      shoes: green pumps with gold bows
+      palette: {stockings: '#403846', shoes: '#568A30'}
+    signature_features:
+      - green cloche with navy band and a gold pin on the character's right
+      - welcoming gesture with the left hand
+      - gold buttons and a gold ribbon at the nape
+    identity_invariants:
+      - hair tied low under the hat
+      - no visible horse ears or tail
+    reference_images:
+      - role: turnaround
+        path: drawings/staff/hayakawa-tazuna.png
+    notes:
+      - Front from JSF-Hayakawa-Tazuna.png. Profile and rear inferred.

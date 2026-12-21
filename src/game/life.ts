@@ -4,20 +4,14 @@ import { readCompany, type Companion } from "./company";
 import { readTeam, type Team } from "./coaching";
 import { newWeek, validWeek, type Week } from "./calendar";
 import { remember, validSocial, type DatePlan, type Memory } from "./friendship";
-import { isStudent, slotFor, validBookings, type Booking } from "./invitations";
-import students from "./students.json";
+import { slotFor, validBookings, type Booking } from "./invitations";
+import { isStaff, isStudent, roster } from "./roles";
 import { emptyTown, planStrolls, readTown, type Town } from "./community";
 import { homeOf } from "./residents";
 import { clamp, formerHall, places, stamps, tour, world, type Facing, type Place, type Point } from "./world";
 import { free, isExit } from "./navigation";
 
-export const roster: Record<string, string> = { ...students, trainer: "训练员" };
-export const bundles = Object.keys(students)
-  .flatMap((id) => [id + "-uniform", id + "-race-outfit"])
-  .concat("trainer");
-export function bundle(id: string, race = false) {
-  return id === "trainer" ? id : id + (race ? "-race-outfit" : "-uniform");
-}
+export { bundle, bundles, roster } from "./roles";
 
 export const items = {
   carrot: { name: "胡萝卜", price: 20, energy: 12 },
@@ -135,7 +129,14 @@ function parseProfile(a: Progress) {
     a.bookings ??= [];
     a.outing ??= null;
     a.riverStep ??= -1;
-    if (a.player === "trainer") a.riverStep = -1;
+    if (!isStudent(a.player)) {
+      a.riverStep = -1;
+      a.race = false;
+    }
+    if (isStaff(a.player)) {
+      a.outing = a.plan = null;
+      a.team = readTeam();
+    }
     a.bag.bento ??= 0;
     a.memory ??= null;
     a.partners ??= {};
@@ -287,7 +288,8 @@ export function visit(a: Profile, place: Place) {
 export function purchase(a: Progress, item: Item) {
   if (item === "bento") return "在面包屋用胡萝卜和面包制作。";
   const price = items[item].price;
-  if (a.coins < price) return "金币不足，去训练场完成一次计时训练赚些金币吧。";
+  if (a.coins < price)
+    return isStaff(a.player) ? "金币不足，完成今日值勤可以领取津贴。" : "金币不足，去训练场完成一次计时训练赚些金币吧。";
   a.coins -= price;
   a.bag[item]++;
   return items[item].name + " +1";

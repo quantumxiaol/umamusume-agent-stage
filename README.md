@@ -1,18 +1,20 @@
 # 特雷森学园 · 春日物语
 
-一款可以在浏览器里自由漫步的单人像素校园 RPG。新学期从三女神广场开始，默认扮演训练员。按 **C** 可以换成任意一位学生，按 **V** 可以跟着她从早晨起床走到晚上回寮。
+一款可以在浏览器里自由漫步的单人像素校园 RPG。新学期从三女神广场开始，默认扮演训练员。按 **C** 可以扮演学生或教职员，按 **V** 可以跟着她们度过学园的一天。
 
 **[136 位学生](docs/student-catalog.md)**　按 [**C → 动作预览**](docs/motions.png)，输入「小栗帽」或 `oguri_cap`，就能对比她穿制服和决胜服时的 13 种动作。按 **V** 跟随东海帝皇，上午能看到她在教室读书。想看室友入睡，可以跟随无声铃鹿，把时间快进到 **22:45**，去栗东寮 101 室看看。
 
+**[教职员值勤](docs/living-campus.md#教职员值勤)**　早上八点，在三女神广场找秋川理事长报名校内赛，或去大厅找骏川手纲查日程、领牛奶。也可以按 **C** 扮演她们，按 **J** 选择今天要办的事。
+
 **马娘自主生活**　每天 11:00 和 18:00，同学们会根据精力、饱腹、心情和朋友关系安排空闲时间。有人去食堂，有人想去河堤吹风，还可能主动约你见面。点击右上角的时钟快进到 11:00，按 **V → 自由时光** 就能看到今天的选择。
 
-训练员和 136 位学生各有个人进度。你可以带上最多三位同学穿过校园，一起自习、用餐或看比赛。到了训练场，训练员在场边指导，学生自己跑圈。日常生活在本机运行，无需模型。详见[个人存档与学园动态](docs/living-campus.md)、[一周试玩路线](docs/roadmap.md)和 [Agent 交谈指南](docs/agent-integration.md)。
+训练员、两位教职员和 136 位学生各有个人进度。你可以带上最多三位同学穿过校园，一起自习、用餐或看比赛。到了训练场，训练员在场边指导，学生自己跑圈。日常生活在本机运行，无需模型。详见[个人存档与学园动态](docs/living-campus.md)、[一周试玩路线](docs/roadmap.md)和 [Agent 交谈指南](docs/agent-integration.md)。
 
 ![三女神广场实机画面](docs/gameplay.png)
 
 ## 运行
 
-使用 Node.js 24 和 pnpm 11。项目自带地图和 273 套角色图集，无需后端、API 密钥或 Python 即可运行。
+使用 Node.js 24 和 pnpm 11。项目自带地图和 275 套角色图集，无需后端、API 密钥或 Python 即可运行。
 
 ```sh
 pnpm install --frozen-lockfile
@@ -23,7 +25,7 @@ pnpm dev
 
 ### 可选的自由交谈
 
-[直接在 GitHub Pages 试玩](https://quantumxiaol.github.io/umamusume-agent-stage/)。靠近同学互动，按 **T** 打开「自由交谈」。正式站点连接 Hugging Face 的 Agent 服务，支持训练员和学生两种身份。
+[直接在 GitHub Pages 试玩](https://quantumxiaol.github.io/umamusume-agent-stage/)。靠近学生或教职员互动，按 **T** 打开「自由交谈」。正式站点连接 Hugging Face 的 Agent 服务。
 
 如果同级目录有已配置模型的新版 [`umamusume-agent`](https://github.com/quantumxiaol/umamusume-agent)，运行 `pnpm dev:agent` 会同时启动游戏与 Agent。打开终端打印的地址，默认 [127.0.0.1:4180](http://127.0.0.1:4180/)。上午去大厅找无声铃鹿，按 **T**，问「放学后想一起做点什么？」。也可以点「一起逛街」填入邀约，再按 **Enter** 发送。收到邀约卡后点「接受邀约」，按 **Esc** 结束交谈，再按 **J** 查看安排、等到见面时间或前往约定地点。
 
@@ -51,11 +53,11 @@ pnpm dev
 | --- | --- |
 | 步行与奔跑 | WASD 或方向键，按住 Shift 奔跑，也可以点地面 |
 | 互动与确认 | E、空格或点击人物、设施和按钮 |
-| 自由交谈 | 同学互动时按 T，Enter 发送，Esc 退出 |
+| 自由交谈 | 与角色互动时按 T，Enter 发送，Esc 退出 |
 | 学园地图、学园手帐 | M、J 或点击左上角地图、底栏红色手帐 |
 | 背包、角色与服装 | B、C 或点击背包进入，可按中文名或英文编号搜索并预览动作 |
 | 同行队伍 | P 或点击左上角「同行」，选活动、交谈、道别或全员解散 |
-| 学园动态 | V 搜索学生，查看全员行程、自由时光、个人回忆和校园见闻，选择「跟随视角」 |
+| 学园动态 | V 搜索学生或教职员，查看全员行程、自由时光、个人回忆和校园见闻，选择「跟随视角」 |
 | 跟随时 | 空格切换 1、5、20 倍速，N 到下一站，V 换人，Esc 退出 |
 | 快捷栏 | 数字 1–7 或点物品。前三格可直接进食 |
 | 镜头缩放 | `+` 或 `=` 放大，`-` 缩小，`0` 恢复默认缩放。跟随时也可用 |
@@ -106,7 +108,7 @@ pnpm dev
 - [作息](src/game/schedule.ts)、[邀约](src/game/invitations.ts)、[合练](src/game/friendship.ts)、[校历](src/game/calendar.ts)和[出游](src/game/outings.ts)管理跨区域、跨日与跨周活动。
 - [地面](src/art/ground.ts)、[场景物件](src/art/scenery.ts)、[镜头与绘制](src/art/view.ts)、[全景导览](src/art/guide.ts) 共同构成地图。场景美术及原始提示词见 [制作记录](docs/scenery.md)。
 - [角色造型前后对照](docs/character-art.png)展示了微光飞驹、黄金船等九位学生的制服和决胜服。按 **C** 可以在选角界面查看站姿。
-- [ChibiWeaver 2.2](tools/chibi_weaver/README.md) 提供[制作技能](tools/chibi_weaver/skills/chibi-sprite/SKILL.md)、137 份身份档案、动图预览和安装工具。基础包放在 [content/characters](content/characters)，[扩展动作](src/art/motions)按需加载。游戏启动时预载当前身份的基础图集和动作清单。其他学生进入画面或出现在名单时按需加载图集，触发动作或打开预览时才请求动作图。
+- [ChibiWeaver 2.2](tools/chibi_weaver/README.md) 提供[制作技能](tools/chibi_weaver/skills/chibi-sprite/SKILL.md)、139 份身份档案、动图预览和安装工具。基础包放在 [content/characters](content/characters)，[扩展动作](src/art/motions)按需加载。游戏启动时预载当前身份的基础图集和动作清单。其他角色进入画面或出现在名单时按需加载图集，触发动作或打开预览时才请求动作图。
 
 ## 声明
 

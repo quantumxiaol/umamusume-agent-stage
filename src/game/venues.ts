@@ -1,6 +1,7 @@
 import { rememberMoment } from "./community";
 import { roster, studentSlot, type Progress } from "./life";
 import { reserved } from "./invitations";
+import { isStaff, isStudent } from "./roles";
 import type { EventId } from "./world";
 
 // minutes, stamina change, coins, knowledge and fitness. All paid activities require confirmation.
@@ -17,13 +18,14 @@ const services = {
   lot: ["抽签", "从竹筒摇出今日的签，附赠一包种子。", 5, 0, -10, 0, 0],
 } as const;
 export function venue(a: Progress, event: EventId) {
+  if (isStaff(a.player) && (event === "strength" || event === "swim")) return;
   if (!Object.hasOwn(services, event)) return;
   const id = event as keyof typeof services;
   const [label, intro, time, energy, coins, study, fitness] = services[id];
   const sign = (n: number) => (n > 0 ? "+" + n : String(n));
   const guiding = a.player === "trainer" && (id === "strength" || id === "swim");
   const trainee = guiding ? a.team.lead : null;
-  const gain = a.player === "trainer" && !guiding ? 0 : fitness;
+  const gain = isStudent(a.player) || guiding ? fitness : 0;
   const effects = [
     time + " 分钟",
     energy && "体力 " + sign(energy),

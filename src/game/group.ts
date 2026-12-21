@@ -2,7 +2,7 @@ import { freeUntil } from "./company";
 import { attend } from "./pastimes";
 import { advanceCommunity, rememberMoment } from "./community";
 import { scenes } from "./dates";
-import { activities } from "./invitations";
+import { activities, canParticipate } from "./invitations";
 import { clock, roster, studentSlot, type Progress } from "./life";
 import { dist } from "./world";
 
@@ -41,6 +41,7 @@ export function groupDetails(a: Progress, kind: GroupActivity) {
 }
 
 export function groupBlock(a: Progress, kind: GroupActivity) {
+  if (!canParticipate(a.player, kind)) return "教职员不参加训练。";
   if (!a.companions.length) return "请先邀请一位同伴。";
   if (a.done.includes("group:" + kind)) return "今天已经一起参加过这项活动了。";
   const { scene, cost, trainee } = groupDetails(a, kind);

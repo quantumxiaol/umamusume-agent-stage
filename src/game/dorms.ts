@@ -69,7 +69,7 @@ export function addressOf(id: string) {
   return address;
 }
 export function roommateOf(id: string) {
-  if (id === "trainer") return;
+  if (!addresses.has(id)) return;
   const { place } = addressOf(id);
   return rooms[place].find((other) => other !== id);
 }

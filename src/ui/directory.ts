@@ -1,5 +1,6 @@
 import { actorURL } from "../art/actors";
 import { bundle, roster } from "../game/life";
+import { isStaff, staffRoles } from "../game/roles";
 
 export function portrait(id: string, race = false) {
   const url = actorURL(bundle(id, race));
@@ -9,7 +10,8 @@ export function portrait(id: string, race = false) {
 const normalize = (s: string) => s.toLowerCase().replace(/[\s.'_-]+/g, "");
 export function matchesStudent(id: string, query: string) {
   const key = normalize(query);
-  return normalize(id).includes(key) || (roster[id] ?? "").includes(key);
+  const role = isStaff(id) ? "教职员" + staffRoles[id] + (id === "akikawa-yayoi" ? "秋川弥生" : "") : "";
+  return normalize(id).includes(key) || (roster[id] ?? "").includes(key) || role.includes(key);
 }
 
 // Keep filtering local to the open panel. No profile or schedule changes.

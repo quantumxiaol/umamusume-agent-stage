@@ -1,5 +1,6 @@
 import type { Activity } from "./invitations";
 import students from "./students.json";
+import { isStaff } from "./roles";
 import { clamp, type Place } from "./world";
 
 export const visitMinutes = 15;
@@ -176,7 +177,7 @@ export function readLife(raw: DailyLife | undefined, day: number) {
         continue;
       const choice: Choice = { kind: c.kind, reason: c.reason };
       if (student(c.peer) && c.peer !== id) choice.peer = c.peer;
-      if (!choice.peer && (student(c.invited) || c.invited === "trainer") && c.invited !== id)
+      if (!choice.peer && (student(c.invited) || isStaff(c.invited) || c.invited === "trainer") && c.invited !== id)
         choice.invited = c.invited;
       if (choice.invited && (c.reply === "joined" || c.reply === "declined")) choice.reply = c.reply;
       if (c.result === "done" || c.result === "missed") choice.result = c.result;

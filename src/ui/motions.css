@@ -73,6 +73,23 @@
   image-rendering: pixelated;
   animation: play-pose infinite;
 }
+.staff-look {
+  align-self: center;
+  color: var(--ink);
+}
+.gallery-looks [hidden] {
+  display: none;
+}
+.poses .staff-pose {
+  width: 500%;
+  animation: staff-step steps(1) infinite;
+}
+@keyframes staff-step {
+  50% {
+    left: var(--next-x);
+    top: var(--next-y);
+  }
+}
 @keyframes play-pose {
   to {
     transform: translateY(-100%);
@@ -102,7 +119,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .poses img {
+  .poses img,
+  .poses .staff-pose {
     animation: none;
   }
 }

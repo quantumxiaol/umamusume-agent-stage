@@ -1,0 +1,34 @@
+slug: akikawa-yayoi
+name: 秋川理事长
+identity:
+  body: chibi_petite_director
+  skin: {color: '#FFE1D0'}
+  hair:
+    style: long loose peach hair with blunt bangs
+    base: '#F49369'
+    highlight: '#FFCA98'
+    front_streak: ivory lock on character left
+  eyes: {style: bright, iris: '#588FD9'}
+  ears: {shape: concealed_by_hat, accessory: none}
+  tail: {style: none_visible}
+outfits:
+  staff:
+    outfit:
+      outfit_id: staff
+      top: dark periwinkle bolero with pink piping and a white pleated cravat
+      bottom: white bell dress with pale blue diagonal stripes
+      tights: white ankle socks
+      shoes: blue Mary Janes
+      palette: {stockings: '#F5E9FC', shoes: '#48417C'}
+    signature_features:
+      - black and white kitten asleep on a wide white hat
+      - blue rose at the character's right temple
+      - open paper fan in her right hand when greeting visitors
+    identity_invariants:
+      - keep the kitten on the hat in every direction
+      - no visible horse ears or tail
+    reference_images:
+      - role: turnaround
+        path: drawings/staff/akikawa-yayoi.png
+    notes:
+      - Front from ZF_Akikawa-Yayoi.png. Profile and rear inferred. Fan folded away to walk.

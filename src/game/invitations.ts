@@ -1,7 +1,7 @@
 import { clock, weekend } from "./calendar";
 import type { Profile, Progress } from "./life";
 import { meetEnd, meetStart, scheduled, studentAt } from "./schedule";
-import students from "./students.json";
+import { isStudent, isStaff } from "./roles";
 import { point, type Place } from "./world";
 import { homeOf, interests } from "./residents";
 
@@ -93,7 +93,12 @@ export type TimeSlot = { start?: number; end?: number };
 export type Appointment = TimeSlot & { kind: Activity; id: string; day: number; place?: Place };
 export type Invitation = Appointment & { operation?: "move" | "cancel"; previous?: string };
 export type Booking = Appointment & { together: boolean };
-export const isStudent = (id: unknown): id is string => typeof id === "string" && Object.hasOwn(students, id);
+export { isStudent };
+export function canParticipate(player: string, kind: Activity) {
+  if (kind === "interview") return player === "trainer";
+  // The weekend picnic includes the river run. Staff can attend the other outings.
+  return !isStaff(player) || !["practice", "swim", "strength", "picnic", "home", "visit"].includes(kind);
+}
 export const isActivity = (key: unknown): key is Activity =>
   typeof key === "string" && Object.hasOwn(activities, key);
 export const promisedPractice = (a: Profile) =>
@@ -202,6 +207,7 @@ export function validBookings(a: Progress) {
     a.bookings.every(
       (b) =>
         validSlot(b, a.day) &&
+        canParticipate(a.player, b.kind) &&
         b.id !== a.player &&
         typeof b.together === "boolean" &&
         (!b.together ||
@@ -248,7 +254,7 @@ export function canSchedule(a: Progress, b: Invitation) {
   if (b.operation === "cancel") return fingerprint(b) === b.previous;
   if (b.operation === "move" && fingerprint(b) === b.previous) return false;
   const slot = slotFor(b);
-  if (b.kind === "interview" && a.player !== "trainer") return false;
+  if (!canParticipate(a.player, b.kind)) return false;
   if (b.kind === "practice" && b.day === a.day && a.plan && previous?.kind !== "practice") return false;
   if (b.day === a.day) {
     if (a.outing || a.minute >= slot.end - 30 || (b.start !== undefined && b.start <= a.minute)) return false;

@@ -2,7 +2,9 @@ import { groupActivities, groupDetails, isGroupActivity } from "../game/group";
 import { maxCompany } from "../game/company";
 import { drills } from "../game/coaching";
 import { plannerPanel, bindPlanner } from "./planner";
-import { isStudent, slotFor, practiceTime } from "../game/invitations";
+import { canParticipate, slotFor, practiceTime } from "../game/invitations";
+import { directory, isStaff, isStudent, staffRoles, type StaffId } from "../game/roles";
+import { duties, dutyAt, dutySite, onRecord, shiftMinutes, shiftPay } from "../game/staff";
 import { raceGoal, recap, weekend, weekNumber } from "../game/calendar";
 import { activePlan, inviting } from "../game/friendship";
 import { scheduled } from "../game/schedule";
@@ -208,6 +210,13 @@ export class Hud {
       case "go":
         g.travel(value as Place);
         break;
+      case "shift": {
+        const id = g.a.player;
+        if (!isStaff(id)) return;
+        const task = duties[id].find((d) => d.event === value);
+        if (task) g.travel(task.place, dutySite(task));
+        break;
+      }
       case "find": {
         const walker = g.walkers.find((w) => w.id === value);
         if (walker) {
@@ -410,6 +419,7 @@ export class Hud {
       groupActivities.find((kind) => {
         const slot = activities[kind];
         return (
+          canParticipate(a.player, kind) &&
           slot.place === a.place &&
           Math.hypot(slot.pos.x - a.pos.x, slot.pos.y - a.pos.y) < 4 &&
           !a.done.includes("group:" + kind)
@@ -422,7 +432,7 @@ export class Hud {
           ? button("run", "<kbd>E</kbd> 跑向计时点 <span id='split'></span>") + button("stop", "×")
           : g.trip
             ? button("cancel", "前往" + names[g.trip] + "　×")
-            : (target && !g.moving ? button("act", "<kbd>E</kbd> " + labelOf(target)) : "") +
+            : (target && !g.moving ? button("act", "<kbd>E</kbd> " + labelOf(target, a)) : "") +
               (nearbyActivity
                 ? button("group/" + nearbyActivity, "同行 · " + activities[nearbyActivity].title)
                 : "") +
@@ -680,6 +690,24 @@ export class Hud {
       "</details>"
     );
   }
+  private staffJournal(id: StaffId) {
+    const a = this.g.a;
+    const work = duties[id];
+    const done = work.filter((d) => onRecord(a, d)).length;
+    const cards = work.map((task) => {
+      const finished = onRecord(a, task);
+      const status = finished ? "已完成" : shiftMinutes + " 分钟";
+      return button(
+        "shift/" + task.event,
+        (finished ? "✓ " : "◇ ") + task.title + "<small>" + names[task.place] + " · " + status + "</small>",
+      );
+    });
+    const hint = done === work.length
+      ? "今天的值勤都完成了，辛苦了！"
+      : "点选工作，自动前往值勤地点。每项津贴 " + shiftPay + " 金。";
+    return `<h2>今日值勤　${done} / ${work.length}</h2><div class="tasks">${cards.join("")}</div>
+      <p>${hint}　学识 ${a.knowledge}</p>`;
+  }
   private render(page: Page) {
     const g = this.g,
       a = g.a;
@@ -701,7 +729,7 @@ export class Hud {
               "</div>",
           )
           .join("");
-        const candidates = g.walkers.filter((w) => !g.companion(w.id));
+        const candidates = g.walkers.filter((w) => isStudent(w.id) && !g.companion(w.id));
         if (!members.length)
           return (
             "<p>和身边的同学交谈，选择「邀请同行」。最多可邀请三人。已有约定、上课或归寝时会自动离队。</p>" +
@@ -714,7 +742,7 @@ export class Hud {
               : button("people", "去学园动态找同学"))
           );
         const options = groupActivities
-          .filter((kind) => !a.done.includes("group:" + kind))
+          .filter((kind) => canParticipate(a.player, kind) && !a.done.includes("group:" + kind))
           .map((kind) => {
             const slot = activities[kind];
             return button(
@@ -796,7 +824,7 @@ export class Hud {
         const z = g.zone;
         return (
           '<div class="mapbody"><div class="local"><canvas></canvas><div class="switch"><p>' +
-          (this.wide ? "点击地名步行" : "红点是你 · 蓝点是同学") +
+          (this.wide ? "点击地名步行" : "红点是你 · 蓝点是其他人") +
           "</p>" +
           button("switchMap", this.wide ? "本区详情" : "学园全景") +
           '</div></div><div class="routes">' +
@@ -823,11 +851,14 @@ export class Hud {
           names[z.id] +
           ' · 自动寻路</h2><div class="sites">' +
           z.sites
-            .map((s, i) => button("locate/" + i, s.label))
+            .map((s, i) => {
+              const task = dutyAt(a, s.event);
+              return button("locate/" + i, task ? task.title : s.label);
+            })
             .filter((_, i) => z.sites.findIndex((s) => s.label === z.sites[i]!.label) === i)
             .join("") +
           "</div>" +
-          '<h2>附近的同学</h2><div class="sites">' +
+          '<h2>附近的人物</h2><div class="sites">' +
           (g.walkers.map((w) => button("find/" + w.id, roster[w.id]!)).join("") ||
             "<small>此刻四周很安静。</small>") +
           "</div>"
@@ -867,7 +898,7 @@ export class Hud {
           " · " +
           homeOf(a.player).label +
           "</b>" +
-          (!g.lap ? button("home", a.player === "trainer" ? "回办公室" : "回寝室") : "") +
+          (!g.lap ? button("home", isStudent(a.player) ? "回寝室" : "回办公室") : "") +
           button("mine", "个人回忆") +
           "</div>" +
           (a.player === "trainer"
@@ -880,11 +911,11 @@ export class Hud {
               "</div>"
             : "") +
           (a.tokyoBest ? "<p>东京赛场 · 个人最佳 " + a.tokyoBest.toFixed(1) + " 秒</p>" : "") +
-          (a.player === "trainer" ? "<p>本周指导 " + a.week.laps + " 圈" : "<p>体能 " + a.fitness) +
-          "　学识 " +
-          a.knowledge +
-          (a.player === "trainer" ? "" : "　最佳圈速 " + (a.record ? a.record.toFixed(1) + " 秒" : "—")) +
-          '</p><div class="tour"><h2>迎新巡礼　' +
+          (isStaff(a.player) ? this.staffJournal(a.player) :
+            "<p>" + (a.player === "trainer" ? "本周指导 " + a.week.laps + " 圈" : "体能 " + a.fitness) +
+            "　学识 " + a.knowledge +
+            (isStudent(a.player) ? "　最佳圈速 " + (a.record ? a.record.toFixed(1) + " 秒" : "—") : "") + "</p>") +
+          '<div class="tour"><h2>迎新巡礼　' +
           Math.max(0, a.tourStep) +
           " / 7</h2><p>从两寮之间出发，经过正门、林荫大道、拱廊和喷泉，走进钟楼大厅。</p>" +
           (a.tourStep === tour.length
@@ -894,14 +925,14 @@ export class Hud {
                 a.tourStep < 0 ? "出发去宿舍" : "继续前往" + tour[a.tourStep]!.label,
                 "primary",
               )) +
-          `</div><h2>今日课程</h2><div class="tasks">${button("go/classroom", weekend(a.day) ? "周末休课 · 前往教室" : a.done.includes("lesson") ? "✓ 上午课已完成" : a.minute < 720 ? "战术教室 · 中午前听课" : "明早开课 · 查看教室")}${button("home", a.player === "trainer" ? "返回办公室" : "返回寝室")}</div>` +
+          "</div>" +
+          (isStaff(a.player) ? "" : `<h2>今日课程</h2><div class="tasks">${button("go/classroom", weekend(a.day) ? "周末休课 · 前往教室" : a.done.includes("lesson") ? "✓ 上午课已完成" : a.minute < 720 ? "战术教室 · 中午前听课" : "明早开课 · 查看教室")}${button("home", a.player === "trainer" ? "返回办公室" : "返回寝室")}</div>`) +
           a.bookings.map((b) => this.datePlan(b)).join("") +
           (a.done.includes("shopping") ? "<h2>✓ 今天已结伴逛完商店街</h2>" : "") +
-          this.appointment() +
-          this.calendar() +
-          this.outing() +
+          (isStaff(a.player) ? "" : this.appointment() + this.calendar() + this.outing()) +
           '<h2>今日安排</h2><div class="tasks">' +
           tasks
+            .filter((t) => !isStaff(a.player) || t.flag !== "practice")
             .map((t) =>
               button(
                 "go/" + t.place,
@@ -942,16 +973,16 @@ export class Hud {
           '<div class="switch"><b>' +
           roster[a.player] +
           " · " +
-          (a.race ? "决胜服" : "日常装") +
+          (isStaff(a.player) ? staffRoles[a.player] + " · 工作装" : a.race ? "决胜服" : "日常装") +
           "</b>" +
           button("motions", "动作预览") +
-          (a.player !== "trainer" ? button("change", "换上" + (a.race ? "制服" : "决胜服")) : "") +
+          (isStudent(a.player) ? button("change", "换上" + (a.race ? "制服" : "决胜服")) : "") +
           "</div>" +
           '<div class="switch"><p>每个身份独立保存，日期与时间共享。</p>' +
           button("people", "跟随视角 · V") +
           "</div>" +
           '<div class="cast">' +
-          ["trainer", ...Object.keys(roster).filter((k) => k !== "trainer")]
+          directory
             .map((k) =>
               button(
                 "wear/" + k,
@@ -963,7 +994,7 @@ export class Hud {
                     ? "当前身份"
                     : a.lives[k]
                       ? names[a.lives[k]!.place] + " · 继续"
-                      : "开始扮演") +
+                      : isStaff(k) ? "教职员 · 扮演" : "开始扮演") +
                   "</small>",
                 k === a.player ? "primary" : "",
               ),
@@ -973,7 +1004,7 @@ export class Hud {
         );
       case "options":
         return (
-          "<p>点击地面走动，点击同学或设施会自动走近互动。点击右上角时钟可暂停计时、调速或快进。</p>" +
+          "<p>点击地面走动，点击人物或设施会自动走近互动。点击右上角时钟可暂停计时、调速或快进。</p>" +
           "<dl><dt>W A S D / 方向键</dt><dd>移动　Shift 奔跑</dd><dt>E / 空格</dt><dd>互动或确认</dd><dt>M / J</dt><dd>地图 / 手帐</dd><dt>B / C</dt><dd>背包 / 扮演与换装</dd><dt>V</dt><dd>日程、回忆、跟随视角</dd><dt>Esc</dt><dd>返回或停止寻路</dd></dl>" +
           '<div class="switch zoom-controls"><output class="zoom" aria-label="镜头缩放">' +
           this.view.zoom * 100 +

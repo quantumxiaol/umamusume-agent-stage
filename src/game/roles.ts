@@ -1,0 +1,23 @@
+import staff from "./staff.json";
+import students from "./students.json";
+
+export type StaffId = keyof typeof staff;
+export const isStaff = (id: unknown): id is StaffId => typeof id === "string" && Object.hasOwn(staff, id);
+export const isStudent = (id: unknown): id is keyof typeof students =>
+  typeof id === "string" && Object.hasOwn(students, id);
+
+// Keep bed assignments, student training and leisure simulation scoped to students.
+export const residents = Object.keys(students);
+export const staffIds = Object.keys(staff) as StaffId[];
+export const walkers = [...residents, ...staffIds];
+export const roster: Record<string, string> = { ...students, ...staff, trainer: "训练员" };
+export const directory = ["trainer", ...staffIds, ...residents];
+export const staffRoles: Record<StaffId, string> = {
+  "akikawa-yayoi": "学园理事长",
+  "hayakawa-tazuna": "理事长秘书",
+};
+
+export function bundle(id: string, race = false) {
+  return isStudent(id) ? id + (race ? "-race-outfit" : "-uniform") : id;
+}
+export const bundles = residents.flatMap((id) => [bundle(id), bundle(id, true)]).concat("trainer", staffIds);

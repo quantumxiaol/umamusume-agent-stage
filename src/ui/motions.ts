@@ -1,4 +1,6 @@
 import { animated, clipURL, motions, specification, type Motion } from "../art/animation";
+import { actorURL, baseFrame } from "../art/actors";
+import { isStaff, residents, staffIds, staffRoles, type StaffId } from "../game/roles";
 import { bundle, roster } from "../game/life";
 import "./motions.css";
 
@@ -19,23 +21,47 @@ const labels: Record<Motion, string> = {
 };
 const facings: Record<string, string> = { down: "正面", left: "向左", right: "向右", up: "背面" };
 
-const students = Object.keys(roster).filter(
-  (id) => id !== "trainer" && (animated.has(bundle(id)) || animated.has(bundle(id, true))),
-);
+const subjects = [...staffIds, ...residents.filter((id) => animated.has(bundle(id)) || animated.has(bundle(id, true)))];
+
+function showStaff(grid: HTMLElement, id: StaffId) {
+  for (const moving of [false, true]) {
+    for (const face of ["down", "left", "right", "up"] as const) {
+      const figure = document.createElement("figure");
+      const crop = document.createElement("div");
+      const image = new Image();
+      image.alt = "";
+      image.src = actorURL(bundle(id));
+      image.className = "staff-pose";
+      const first = baseFrame(face, moving, 0);
+      const second = baseFrame(face, moving, 1);
+      // A pair of frames can wrap from the last column to the next atlas row.
+      image.style.left = -100 * first.x / 64 + "%";
+      image.style.top = -100 * first.y / 64 + "%";
+      image.style.setProperty("--next-x", -100 * second.x / 64 + "%");
+      image.style.setProperty("--next-y", -100 * second.y / 64 + "%");
+      image.style.animationDuration = moving ? "0.4s" : "1.6s";
+      const label = document.createElement("figcaption");
+      label.textContent = (moving ? "步行" : "待机") + " · " + facings[face];
+      crop.append(image);
+      figure.append(crop, label);
+      grid.append(figure);
+    }
+  }
+}
 
 export function motionGallery(player: string, race: boolean) {
-  if (!students.length) return '<p>暂无可预览的学生动作。</p><button data-do="wardrobe">返回换装</button>';
-  const current = students.includes(player) ? player : "silence-suzuka";
-  const options = students
+  const current = subjects.includes(player) ? player : "silence-suzuka";
+  const options = subjects
     .map((id) => `<option value="${id}"${id === current ? " selected" : ""}>${roster[id]}</option>`)
     .join("");
   return `<div class="gallery-tools">
     <div class="gallery-student">
-      <button type="button" data-step="-1" aria-label="上一位学生">‹</button>
+      <button type="button" data-step="-1" aria-label="上一位角色">‹</button>
       <select aria-label="预览角色">${options}</select>
-      <button type="button" data-step="1" aria-label="下一位学生">›</button>
+      <button type="button" data-step="1" aria-label="下一位角色">›</button>
     </div>
     <div class="gallery-looks" role="group" aria-label="预览服装">
+      <span class="staff-look" hidden></span>
       <button type="button" data-look="uniform" aria-pressed="${!race}">制服</button>
       <button type="button" data-look="race-outfit" aria-pressed="${race}">决胜服</button>
     </div>
@@ -52,6 +78,14 @@ export function bindGallery(panel: HTMLElement) {
 
   const show = () => {
     const id = select.value;
+    grid.replaceChildren();
+    const staffLook = panel.querySelector<HTMLElement>(".staff-look")!;
+    staffLook.hidden = !isStaff(id);
+    for (const look of looks) look.hidden = isStaff(id);
+    if (isStaff(id)) {
+      staffLook.textContent = staffRoles[id] + " · 工作装";
+      return showStaff(grid, id);
+    }
     if (!animated.has(bundle(id, race))) race = !race;
     const key = bundle(id, race);
     for (const button of looks) {
@@ -60,7 +94,6 @@ export function bindGallery(panel: HTMLElement) {
       button.classList.toggle("primary", isRace === race);
       button.setAttribute("aria-pressed", String(isRace === race));
     }
-    grid.replaceChildren();
     for (const motion of motions) {
       const url = clipURL(key, motion);
       if (!url) continue;

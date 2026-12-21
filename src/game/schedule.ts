@@ -1,6 +1,7 @@
 import { pastimes, periods, periodsOfDay, type Choices, type DailyLife, type Period } from "./pastimes";
 import { free, isExit, path, reachable, route } from "./navigation";
-import { homeOf, interests, residents } from "./residents";
+import { homeOf, interests } from "./residents";
+import { residents, staffIds, walkers, type StaffId } from "./roles";
 import { weekend } from "./calendar";
 import { dist, point, world, type EventId, type Place, type Point, type Facing } from "./world";
 
@@ -58,6 +59,28 @@ export type Posture = Stop & { moving: boolean; facing: Facing; label: string };
 const cache = new Map<number, Map<string, Plan>>();
 const eveningPlans = new WeakMap<Stroll[], Map<string, Plan>>();
 
+// Work stops use the same doors, walking grid and clock as the students. The
+// office seats are on-duty bases, not assignments in either student residence.
+function workday(id: StaffId, day: number): Slot[] {
+  const director = id === "akikawa-yayoi";
+  const desk = homeOf(id);
+  return [
+    { at: 0, leave: 435, ...desk, label: director ? "审阅提案" : "整理日程" },
+    director
+      ? { at: 475, leave: 565, place: "goddess_plaza", pos: point(44, 39), label: "晨间巡视" }
+      : { at: 475, leave: 565, place: "main_lobby", pos: point(35, 30), label: "迎接来访者" },
+    director
+      ? { at: 600, leave: 690, place: "council", pos: point(27, 19), label: "听取学生会提案" }
+      : { at: 600, leave: 690, ...desk, label: "核对值班表" },
+    { at: 735, leave: 820, place: "cafeteria", pos: point(director ? 23 : 31, 22), label: "午间休息" },
+    director
+      ? { at: 900, leave: 1080, place: "training_ground", pos: point(84, 74),
+          label: weekend(day) ? "为校内赛加油" : "巡视训练场" }
+      : { at: 900, leave: 1080, place: "main_lobby", pos: point(36, 21), label: "更新公告栏" },
+    { at: 1140, leave: 1440, ...desk, label: director ? "批阅校务" : "归档与值班" },
+  ];
+}
+
 function makePlans(day: number) {
   const plans = new Map<string, Plan>();
   const used = new Map<Place, Pick<Slot, "at" | "leave" | "pos">[]>();
@@ -79,6 +102,8 @@ function makePlans(day: number) {
         center.y + (row % 2 ? -1 : 1) * Math.ceil(row / 2) * 4 + ((col + row * 2) % 3) - 1,
       );
       if (
+        // Keep an aisle from the reception desk to the noticeboard during the morning rush.
+        (place === "main_lobby" && at < 565 && p.x === 35 && p.y >= 20 && p.y <= 30) ||
         dist(center, p) < 2.5 ||
         !free(zone, p.x, p.y) ||
         zone.exits.some((e) => isExit(e, p)) ||
@@ -94,6 +119,11 @@ function makePlans(day: number) {
     if (!overflow) throw Error("No open spot in " + place);
     taken.push({ at, leave, pos: overflow });
     return overflow;
+  }
+  for (const id of staffIds) {
+    const slots = workday(id, day);
+    for (const s of slots) seat(s.place, s.at, s.leave, s.pos);
+    plans.set(id, { slots, legs: [] });
   }
   // Rotate small groups through theory, training and practical lessons.
   const classes: Place[][] = weekend(day)
@@ -220,7 +250,7 @@ function dayPlans(day: number, pairs: Stroll[] | undefined, life: DailyLife) {
   if (cached && cached.noon === life.noon && cached.evening === life.evening && cached.pairs === pairs)
     return cached.plans;
   const plans = new Map<string, Plan>();
-  for (const id of residents) plans.set(id, basePlan(id, day, pairs));
+  for (const id of walkers) plans.set(id, basePlan(id, day, pairs));
   for (const period of periodsOfDay) {
     const choices = life[period];
     if (!Object.keys(choices).length) continue;

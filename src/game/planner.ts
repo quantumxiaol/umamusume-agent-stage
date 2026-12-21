@@ -6,6 +6,7 @@ import {
   canSchedule,
   expired,
   fingerprint,
+  isStudent,
   preference,
   slotFor,
   type Activity,
@@ -90,6 +91,7 @@ const lengths: Partial<Record<Activity, number>> = {
   home: 90,
 };
 export function planInvitations(a: Progress, id: string, raw: string): Invitation[] {
+  if (!isStudent(id)) return [];
   const text = raw.normalize("NFKC").replace(/\s+/g, "");
   if (/不想|不要取消|不取消|别取消|不用取消|别改|不要改|不改了|不去.*[？?]$/.test(text)) return [];
   const cancel = /取消|不约了|不去[了啦]|不练了|改天再/.test(text);

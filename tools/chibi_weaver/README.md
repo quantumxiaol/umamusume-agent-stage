@@ -15,6 +15,10 @@ uv run chibiweaver motion-spec run -o output/work/run.yaml
 
 [安装说明](skills/chibi-sprite/references/stage.md)包含双服装预检、房间日程和单动作安装。命令默认预检，加 `--apply` 才写入。通用输出见[运行时](docs/runtime.md)。
 
+## 教职员工作装
+
+[秋川理事长和骏川手纲](docs/staff-art.md)各有一套工作装，使用独立的四向基础图集。在本目录运行 `uv run python staff.py` 可从 [五格原稿](drawings/staff)重建并预览，输出在 `output/staff/staff.gif`。确认后用 `uv run python staff.py --apply --replace` 安装。两人登记在 [staff.json](../../src/game/staff.json)，无需学生床位、爱好或第二套服装。
+
 ## 从个人原稿制作学生
 
 用 `chibiweaver cast` 制作学园角色。先画制服正面，缩到选角列表大小检查轮廓、表情和姿势。满意后再换装、补转向、做动作。命令只在本机准备参考、提示词、切图和动画，绘制新图时由创作者或内置图像生成工具完成。
@@ -76,6 +80,6 @@ uv run python catalog.py
 uv run python catalog.py --source ../../../umamusume-anime/characters --output ../../docs/student-catalog.md
 ```
 
-[核对脚本](catalog.py)默认读取与 Stage 并列的 `umamusume-anime/characters`，不写入该仓库。每个角色只计一次，单独列出非学生和无图目录。缺少立绘、登记、作息、床位或动作时，报告中会列出待核对项并返回失败状态。只有这个步骤需要参考目录。
+[核对脚本](catalog.py)默认读取与 Stage 并列的 `umamusume-anime/characters`，不写入该仓库。每个角色只计一次，分列学生、教职员和其他目录。核对学生的立绘、登记、作息、床位和动作，另查教职员的原图、单套身份和基础图集。缺项或误分配床位时，报告中会列出待核对项并返回失败状态。重建已收录的角色无需参考目录。
 
 本工具与示例属于非官方、非商业粉丝项目。示例角色和作品相关权利归原权利人所有，参见项目根目录声明。

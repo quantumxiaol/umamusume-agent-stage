@@ -16,11 +16,10 @@ import { homeOf, interests, residents } from "./residents";
 import { scheduled, studentAt, type Stroll } from "./schedule";
 import { dist, formerHall, names, places, type Place } from "./world";
 import { practiceTime, busyStudents, reserved } from "./invitations";
-import students from "./students.json";
+import { roster as people } from "./roles";
 
 // Keep a bounded diary for each resident and cumulative relationship summaries.
 // All labels and lines are local. No request is made by the simulation.
-const people: Record<string, string> = { ...students, trainer: "训练员" };
 const common = [
   ["聊起了放学后的计划", "放学后打算做什么？", "想先去练习，再散散步。"],
   ["分享了胡萝卜面包", "这个面包还热着呢。", "谢谢，分你一半吧！"],
@@ -67,6 +66,7 @@ export const moments = {
   river: "一起完成河堤折返跑",
   missed: "错过了合练",
   duty: "在学生会整理了报名表",
+  shift: "完成学园值勤",
   research: "查阅了比赛年鉴",
   review: "参加团队复盘",
   meal: "在食堂吃了套餐",
@@ -205,6 +205,7 @@ export function lines(e: Pick<Meeting, "place" | "variant" | "pastime">) {
   return common[e.variant] ?? scenes[e.place] ?? common[0];
 }
 export function describe(e: Entry) {
+  if (e.kind === "shift" && e.note) return "值勤 · " + e.note;
   if (e.kind === "leisure" && e.pastime) return "自由活动 · " + pastimes[e.pastime].title;
   if (e.kind === "routine") return "自主练习 · " + (projects[e.place] ?? names[e.place]);
   if (e.kind === "pin") return e.note ?? "";

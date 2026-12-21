@@ -2,6 +2,10 @@
 
 所有命令从 `tools/chibi_weaver` 执行。安装命令默认仅列出变更。审核输出后，在需要写入时追加 `--apply`。目标已存在还需明确 `--replace`。所有候选先留在 `output/`。
 
+## 教职员单套工作装
+
+先核对 `../../src/game/staff.json` 和 `identities/<slug>.yaml` 中的姓名及 `staff` 槽，再按[工作装说明](../../../docs/staff-art.md)预览和重建。角色包直接使用 `<slug>`，无服装后缀。检查 `uv run chibiweaver audit-stage --slug hayakawa-tazuna` 和游戏内 **C → 动作预览**。教职员的值勤点与日程由游戏维护，不在学生作息表、寝室或扩展动作名单中登记。
+
 ## 学园个人原稿
 
 默认按[个人原稿流程](cast.md)制作和验收。一次生成两套基础包及其动作。在校生使用 `cast build --job output/pair --apply --replace`。新生用单人任务，追加下方格式的 `--student output/student.yaml`。身份、两套原稿、动作、床位和日程一同写入，失败时回滚。使用这条路径时无需再次执行 `install-stage`。

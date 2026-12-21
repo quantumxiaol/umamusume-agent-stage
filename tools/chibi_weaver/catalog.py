@@ -8,7 +8,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from chibi_weaver.campus import OUTFITS, STAGE, TOOL
+from chibi_weaver.campus import OUTFITS, STAGE, TOOL, check_base, staff_names
 from chibi_weaver.cast import pilots, roster
 from chibi_weaver.motions import specs
 from chibi_weaver.schemas import Identity, load_yaml_model
@@ -17,8 +17,6 @@ DEFAULT = STAGE.parent / "umamusume-anime/characters"
 EXTRA = {
     "Trainer": "训练员（已有可扮演身份）",
     "admire_vega_sister": "爱慕织姬的妹妹（剧情插图）",
-    "akikawa_yayoi": "秋川理事长（教职员）",
-    "hayakawa_tazuna": "骏川手纲（教职员）",
 }
 
 
@@ -28,6 +26,7 @@ def load(path: Path):
 
 def scan(source: Path):
     students, excluded = {}, []
+    staff = staff_names(STAGE)
     for folder in sorted(source.iterdir()):
         if not folder.is_dir() or folder.name.startswith("."):
             continue
@@ -36,13 +35,19 @@ def scan(source: Path):
         ]
         config = folder / "config.json"
         name = load(config).get("name_zh") if config.exists() else ""
+        slug = re.sub(r"[._]+", "-", folder.name.lower())
+        if slug in staff:
+            if files:
+                with Image.open(files[0]) as image:
+                    image.verify()
+            excluded.append((folder.name, name, "教职员" if files else "无图"))
+            continue
         if not files:
             excluded.append((folder.name, name or "—", "无图"))
             continue
         if folder.name in EXTRA:
             excluded.append((folder.name, EXTRA[folder.name], "非在校学生"))
             continue
-        slug = re.sub(r"[._]+", "-", folder.name.lower())
         if slug in students:
             raise ValueError(f"Duplicate source ID: {slug}")
         missing = []
@@ -71,6 +76,33 @@ def report(source: Path):
         if key.endswith("-uniform")
     }
     old, added, pending = [], [], []
+    staff = staff_names(STAGE)
+    staff_rows = []
+    for slug, name in staff.items():
+        folder = slug.replace("-", "_")
+        profile = TOOL / "identities" / f"{slug}.yaml"
+        bundle = STAGE / "content/characters" / slug
+        try:
+            identity = load_yaml_model(profile, Identity)
+            actor = load(bundle / "actor.json")
+            checked, _ = check_base(bundle)
+            valid = (
+                (folder, name, "教职员") in excluded
+                and not beds[slug]
+                and slug not in campus["routines"]
+                and slug not in names
+                and (identity.slug, identity.name, set(identity.outfits)) == (slug, name, {"staff"})
+                and (actor["actor_id"], actor["outfit_id"]) == (slug, "staff")
+                and checked["passed"]
+            )
+        except (OSError, ValueError, KeyError):
+            valid = False
+        if valid:
+            staff_rows.append(f"| {name} | `{folder}` | 工作装 | 四向站立、待机、步行 |")
+        else:
+            pending.append(f"- {name}（`{folder}`）　核对教职员立绘、登记和单套图集")
+    total = len(students) + len(excluded)
+    excluded = [row for row in excluded if row[0].replace("_", "-") not in staff]
     for slug, (name, folder, issues) in students.items():
         if not name or names.get(slug) != name:
             issues.append("核对登记姓名")
@@ -110,15 +142,24 @@ def report(source: Path):
     for slug in sorted(names.keys() - students.keys()):
         pending.append(f"- {names[slug]}（`{slug}`）　学园已有，未找到对应的学生立绘目录")
 
-    n = len(students)
     lines = [
-        "# 特雷森学园学生对照表",
+        "# 特雷森学园学生与教职员对照表",
         "",
         (
-            f"对照 `umamusume-anime/characters` 下的 {n + len(excluded)} 个目录，"
-            f"原有 **{len(old)} 位**，本次新增 **{len(added)} 位**，"
-            f"待核对 **{len(pending)} 位**，另有 {len(excluded)} 个目录不计入学生。"
+            f"对照 `umamusume-anime/characters` 下的 {total} 个目录，"
+            f"已收录 **{len(old) + len(added)} 位学生** 和 **{len(staff_rows)} 位教职员**，"
+            f"待核对 **{len(pending)} 位**。训练员另计。"
         ),
+        "",
+        "## 教职员",
+        "",
+        "| 姓名 | 立绘目录 | 服装 | 基础动作 |",
+        "| --- | --- | --- | --- |",
+        *staff_rows,
+        "",
+        "按 **C** 扮演，**J** 查看值勤，**V** 找人或跟随。两人在办公室值班，不分配学生床位。",
+        "",
+        "## 学生",
         "",
         (
             "按 **C** 搜索中文名或原目录名切换身份，点「动作预览」可比较两套服装。"
@@ -149,7 +190,7 @@ def report(source: Path):
             "",
             *(pending or ["有立绘的在校学生已全部收录。"]),
             "",
-            "## 未计入学生的目录",
+            "## 其他目录",
             "",
             "| 目录 | 角色 | 原因 |",
             "| --- | --- | --- |",
