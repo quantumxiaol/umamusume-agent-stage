@@ -213,11 +213,12 @@ export function describe(e: Entry) {
   if (e.kind === "leisure" && e.pastime) return "自由活动 · " + pastimes[e.pastime].title;
   if (e.kind === "routine") return "自主练习 · " + (projects[e.place] ?? names[e.place]);
   if (e.kind === "pin") return e.note ?? "";
-  if (e.kind === "activity") return "和" + people[e.other!] + " · " + (e.note ?? "一起活动");
-  if (e.kind === "coaching")
-    return (
-      (e.other === "trainer" ? "接受训练员指导" : "指导" + people[e.other!]) + " · " + (e.note ?? "训练完成")
-    );
+  if (e.kind === "activity")
+    return (e.other ? "和" + people[e.other] + " · " : "") + (e.note ?? "一起活动");
+  if (e.kind === "coaching") {
+    if (!e.other) return e.note ?? "训练完成";
+    return (e.other === "trainer" ? "接受训练员指导" : "指导" + people[e.other]) + " · " + (e.note ?? "训练完成");
+  }
   const who = e.other ? "和" + people[e.other] : "";
   return who + (e.kind === "social" ? lines({ ...e, variant: e.variant ?? 0 })[0] : moments[e.kind]);
 }

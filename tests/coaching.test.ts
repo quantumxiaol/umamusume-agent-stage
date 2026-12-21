@@ -44,6 +44,9 @@ it("assigns the lap, stamina and growth to the athlete, even before her first pl
   watchRace(g);
   expect(g.a).toMatchObject({ stamina, record: 0, fitness: 0, knowledge: 1, team: { lead: id } });
   expect(g.a.lives[id]).toMatchObject({ stamina: 85, fitness: 1, knowledge: 1 });
+  expect(g.a.lives[id]?.partners.trainer).toBe(1);
+  expect(g.a.lives[id]?.hearts.trainer).toBe(10);
+  expect(g.a.hearts[id]).toBe(15);
   expect(g.a.lives[id]!.record).toBeGreaterThan(30);
   expect(confirmedFacts(g, id)).toContain("场边");
   expect(g.a.town.books[id]!.events.at(-1)).toMatchObject({ other: "trainer", kind: "coaching" });

@@ -1,7 +1,7 @@
 import { eligible, finishRace, weeklyGoal } from "./calendar";
 import { rememberMoment } from "./community";
 import { isStudent, reserved } from "./invitations";
-import { complete, roster, studentSlot, type Progress } from "./life";
+import { complete, roster, shareBond, studentSlot, type Progress } from "./life";
 import { dist, lane, point, riverCourse, type Facing, type Point } from "./world";
 
 export const drills = {
@@ -159,8 +159,8 @@ export function settleCoaching(a: Progress, run: Coaching) {
   }
   a.knowledge++;
   a.partners[id] = (a.partners[id] ?? 0) + 1;
-  a.hearts[id] = Math.min(100, (a.hearts[id] ?? 0) + (river ? 8 : 10));
-  athlete.hearts.trainer = Math.min(100, (athlete.hearts.trainer ?? 0) + 5);
+  athlete.partners[a.player] = (athlete.partners[a.player] ?? 0) + 1;
+  shareBond(a, id, river ? 8 : 10, 5);
   const line = drills[drill] + " · " + seconds.toFixed(2) + " 秒";
   a.team.history.push({ id, day: a.day, drill, seconds, cues });
   a.team.history = a.team.history.slice(-24);

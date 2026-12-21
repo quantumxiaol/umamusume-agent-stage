@@ -174,7 +174,8 @@ it("blocks arrival effects without consent and settles a shared meal exactly onc
   expect(a.coins).toBe(coins - 105);
   for (const [i, id] of group.entries()) {
     expect(a.hearts[id]).toBe(bonds[i]! + 4);
-    expect(a.lives[id]!.hearts.trainer).toBe(4);
+    expect(bonds[i]).toBe(5); // the greeting when joining the group
+    expect(a.lives[id]!.hearts.trainer).toBe(9);
     expect(reload(g).a.town.books[id]?.events.at(-1)).toMatchObject({
       other: "trainer",
       kind: "activity",

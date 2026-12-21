@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { Campus } from "../src/game/simulation";
 import { cook } from "../src/game/outings";
-import { eat, fresh, purchase } from "../src/game/life";
+import { eat, fresh, purchase, studentSlot } from "../src/game/life";
 import { choose, go, reload, visit, walk } from "./helpers";
 
 it("bakes a harvest into a picnic, joins a friend on Saturday and finishes three stretches only once", () => {
@@ -22,8 +22,11 @@ it("bakes a harvest into a picnic, joins a friend on Saturday and finishes three
   g.change("mejiro-mcqueen");
   expect(g.a.player).toBe("special-week");
   visit(g, "park", "picnic");
+  const peer = studentSlot(g.a, "mejiro-mcqueen");
+  peer.stamina = 19;
   choose(g, "开始野餐");
   expect(g.a.bag.bento).toBe(0);
+  expect(peer.stamina).toBe(89);
   visit(g, "riverbank", "long_run");
   choose(g, "开始折返跑");
   for (let i = 0; i < 3; i++) {
@@ -35,6 +38,9 @@ it("bakes a harvest into a picnic, joins a friend on Saturday and finishes three
   expect(g.a.fitness).toBe(2);
   expect(g.a.outing).toBeNull();
   expect(g.a.hearts["mejiro-mcqueen"]).toBe(20);
+  expect(g.a.lives["mejiro-mcqueen"]).toMatchObject({
+    stamina: 69, fitness: 2, hearts: { "special-week": 20 }, coins: 300,
+  });
   visit(g, "riverbank", "long_run");
   expect(g.page).toBeNull();
   expect(g.a.fitness).toBe(2);

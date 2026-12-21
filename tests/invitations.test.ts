@@ -122,8 +122,12 @@ it("brings a rotating student to practice, runs a joint lap, and stores the resu
   choose(after, "一起去起点");
   walk(after);
   choose(after, "开始合练");
+  expect(after.a.lives[partner]).toMatchObject({ stamina: 85, fitness: 0 });
   lap(after);
   expect(after.a.partners[partner]).toBe(1);
+  expect(reload(after).a.lives[partner]).toMatchObject({
+    stamina: 85, fitness: 1, coins: 300, partners: { "special-week": 1 }, hearts: { "special-week": 15 },
+  });
   after.nextDay();
   expect(reload(after).a.memory?.id).toBe(partner);
 });
@@ -176,6 +180,7 @@ it("walks to the cafe together without charging the player or awarding a second 
   choose(after, "一起坐坐");
   expect(after.a.bookings).toEqual([]);
   expect(after.a.hearts[npc]).toBe(before + 6);
+  expect(reload(after).a.lives[npc]?.hearts["special-week"]).toBe(before + 6);
   expect(after.a.coins).toBe(coins);
   expect(after.a.done).toContain("shopping:" + npc);
   expect(availableInvitations(after.a, npc).some((o) => o.kind === "shopping")).toBe(false);

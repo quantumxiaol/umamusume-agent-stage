@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest";
 import {
   advanceCommunity,
+  describe,
   gatherings,
   newsLimit,
   greeting,
@@ -9,7 +10,7 @@ import {
 } from "../src/game/community";
 import { acceptInvitation, availableInvitations } from "../src/game/invitations";
 import { saveString } from "../src/game/archive";
-import { fresh, roster } from "../src/game/life";
+import { bond, fresh, roster } from "../src/game/life";
 import { free, isExit } from "../src/game/navigation";
 import { homeOf, residents } from "../src/game/residents";
 import { isStudent, staffIds, walkers } from "../src/game/roles";
@@ -20,6 +21,35 @@ import { reload } from "./helpers";
 
 const rice = "rice-shower",
   suzuka = "silence-suzuka";
+
+it("shares greetings once per pair and flowers once per sender, without moving a first-time player home", () => {
+  let g = new Campus();
+  g.change("special-week");
+  expect(bond(g.a, suzuka)).toBe(5);
+  expect(bond(g.a, suzuka, true)).toBe(15);
+  g = new Campus(saveString(g.a));
+  const at = g.where(suzuka);
+  g.change(suzuka);
+  expect(g.a.place).toBe(at.place);
+  expect(g.a.pos).toEqual(at.pos);
+  expect(g.a.hearts["special-week"]).toBe(20);
+  expect(g.a.bag.rose).toBe(2);
+  expect(bond(g.a, "special-week")).toBe(0);
+  expect(bond(g.a, "special-week", true)).toBe(15);
+  expect(bond(g.a, "special-week", true)).toBe(0);
+  expect(g.a.lives["special-week"]?.hearts[suzuka]).toBe(35);
+  g.nextDay();
+  expect(bond(g.a, "special-week")).toBe(5);
+  expect(g.a.lives["special-week"]?.hearts[suzuka]).toBe(40);
+});
+
+it("preserves readable notes on older activities with a missing peer", () => {
+  const a = fresh();
+  rememberMoment(a, "activity", undefined, "在图书馆");
+  rememberMoment(a, "coaching");
+  const next = new Campus(saveString(a));
+  expect(next.a.town.books.trainer?.events.map(describe)).toEqual(["在图书馆", "训练完成"]);
+});
 
 it("keeps distinct playable saves under one clock, including outfits, crops and resources", () => {
   let g = new Campus();

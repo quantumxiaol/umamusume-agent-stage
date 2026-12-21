@@ -36,6 +36,24 @@ it.each([0, 100])("runs a joint lap from a saved invitation with previous best %
   expect(choose(g, "一起跑吧")).toContain(best ? "新的纪录" : "逆风");
   expect(g.a.plan?.state).toBe("accepted");
 });
+it("checks both students before charging for a joint lap", () => {
+  const g = invite();
+  choose(g, "一起跑吧");
+  go(g, "training_ground");
+  g.waitUntil(900);
+  talk(g);
+  choose(g, "一起去起点");
+  walk(g);
+  const stamina = g.a.stamina;
+  const peer = g.a.lives["silence-suzuka"]!;
+  peer.stamina = 14;
+  choose(g, "开始合练");
+  expect(g.lap).toBeNull();
+  expect(g.notice).toContain("体力不足");
+  expect(g.a.stamina).toBe(stamina);
+  expect(peer.stamina).toBe(14);
+  expect(peer.partners).toEqual({});
+});
 it("distinguishes a missed appointment from turning one down", () => {
   for (const missed of [true, false]) {
     const g = invite();

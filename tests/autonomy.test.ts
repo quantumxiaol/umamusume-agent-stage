@@ -327,7 +327,7 @@ it("travels through doors to a paid invitation, requires an explicit choice and 
   expect(g.a.coins).toBe(coins - offer.activity.price);
   expect(g.a.minute).toBeCloseTo(time + 15);
   expect(g.a.hearts[id]).toBe(affinity + 4);
-  expect(g.a.lives[id]?.hearts.trainer).toBe(4);
+  expect(g.a.lives[id]?.hearts.trainer).toBe(affinity + 4);
   for (const actor of [id, "trainer"])
     expect(g.a.town.books[actor]?.events.at(-1)?.note).toContain(offer.activity.title);
   const saved = reload(g);

@@ -3,7 +3,7 @@ import { attend } from "./pastimes";
 import { advanceCommunity, rememberMoment } from "./community";
 import { scenes } from "./dates";
 import { activities, canParticipate } from "./invitations";
-import { clock, roster, studentSlot, type Progress } from "./life";
+import { clock, roster, shareBond, type Progress } from "./life";
 import { dist } from "./world";
 
 export const groupActivities = [
@@ -68,7 +68,7 @@ export function groupActivity(a: Progress, kind: GroupActivity) {
   const ids = a.companions.map((m) => m.id);
   for (const id of [a.player, ...ids]) {
     attend(a.town.life, id, kind);
-    const p = id === a.player ? a : studentSlot(a, id);
+    const p = id === a.player ? a : shareBond(a, id, 4);
     const energy = scene.energy ?? 0;
     if (energy < 0 && id === "trainer") p.knowledge++;
     else {
@@ -77,8 +77,6 @@ export function groupActivity(a: Progress, kind: GroupActivity) {
       p.knowledge += scene.study ?? 0;
     }
     if (id !== a.player) {
-      a.hearts[id] = Math.min(100, (a.hearts[id] ?? 0) + 4);
-      p.hearts[a.player] = Math.min(100, (p.hearts[a.player] ?? 0) + 4);
       const peers = ids.filter((other) => other !== id);
       rememberMoment(
         a,

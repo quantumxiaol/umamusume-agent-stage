@@ -2,7 +2,7 @@ import { weekend } from "./calendar";
 import { activePlan } from "./friendship";
 import { bookingToday, meetingNow, reserved } from "./invitations";
 import { rememberMoment } from "./community";
-import { roster, type Progress } from "./life";
+import { roster, shareBond, studentSlot, type Progress } from "./life";
 import { scheduled } from "./schedule";
 import type { PopUp } from "./simulation";
 import type { Site } from "./world";
@@ -32,7 +32,8 @@ export function picnic(a: Progress) {
   a.minute += 20;
   if (!a.outing) return "在花亭享用了便当，恢复了体力。";
   const id = a.outing;
-  a.hearts[id] = Math.min(100, (a.hearts[id] ?? 0) + 12);
+  const peer = shareBond(a, id, 12);
+  peer.stamina = Math.min(100, peer.stamina + 70);
   a.done.push("shared");
   rememberMoment(a, "picnic", id);
   return "和" + roster[id] + "分享了午餐，感情加深了。去河堤散步吧！";
@@ -111,10 +112,13 @@ export function outdoors(
       if (a.riverStep >= 0) return "按 E 继续跑向下一面旗。";
       if (a.outing && !a.done.includes("shared")) return "先去滑梯公园花亭，和同学一起吃便当吧。";
       if (a.stamina < 20) return "需要 20 点体力，先在长椅上歇一会儿。";
+      if (a.outing && (a.lives[a.outing]?.stamina ?? 100) < 20)
+        return roster[a.outing] + "体力不足，折返跑需要双方各有 20 点体力。";
       return confirm(
-        "从中央向西，折返向东，再回到中央。消耗 20 体力，完成可增加 2 点体能。",
+        "从中央向西，折返向东，再回到中央。" + (a.outing ? "双方各" : "") + "消耗 20 体力，完成可增加 2 点体能。",
         "开始折返跑",
         () => {
+          if (a.outing) studentSlot(a, a.outing).stamina -= 20;
           a.stamina -= 20;
           a.riverStep = 0;
           return "沿着河堤跑向西边的旗帜 · 按 E 自动前往";
@@ -130,7 +134,8 @@ export function finishOuting(a: Progress) {
   a.fitness += 2;
   const id = a.outing;
   if (id && a.done.includes("shared")) {
-    a.hearts[id] = Math.min(100, (a.hearts[id] ?? 0) + 8);
+    const peer = shareBond(a, id, 8);
+    peer.fitness += 2;
     a.done.push("outing");
     a.outing = null;
     rememberMoment(a, "river", id);

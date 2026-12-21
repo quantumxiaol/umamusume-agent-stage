@@ -23,6 +23,7 @@ import {
   purchase,
   restore,
   roster,
+  shareBond,
   sleep,
   studentSlot,
   switchProfile,
@@ -253,9 +254,7 @@ export class Campus {
     a.coins -= activity.price;
     a.minute += visitMinutes;
     advanceCommunity(a, a.minute, false, { visiting: id });
-    const guest = studentSlot(a, id);
-    a.hearts[id] = Math.min(100, (a.hearts[id] ?? 0) + 4);
-    guest.hearts[a.player] = Math.min(100, (guest.hearts[a.player] ?? 0) + 4);
+    shareBond(a, id, 4);
     if (choice.kind === "study" || choice.kind === "tactics") a.knowledge++;
     else a.stamina = Math.min(100, a.stamina + (activity.price ? 20 : 10));
     const needs = a.town.life.needs[a.player];
@@ -927,9 +926,11 @@ export class Campus {
         const result = competition ? finishRace(a, seconds) : "";
         if (partner && a.plan?.id === partner && a.plan.state === "ready") {
           rememberMoment(a, "practice", partner);
+          const peer = shareBond(a, partner, 10);
+          peer.fitness++;
+          peer.partners[a.player] = (peer.partners[a.player] ?? 0) + 1;
           a.partners[partner] = (a.partners[partner] ?? 0) + 1;
           a.plan.state = improved ? "record" : "finished";
-          a.hearts[partner] = Math.min(100, (a.hearts[partner] ?? 0) + 10);
           this.open({
             title: roster[partner]!,
             portrait: partner,
@@ -1014,7 +1015,8 @@ export class Campus {
       )
         return this.finish("这位同学已经接受了邀约，暂时不能切换。");
     }
-    const first = id !== this.a.player && !this.a.lives[id] && id !== "trainer";
+    const slot = this.a.lives[id];
+    const first = id !== this.a.player && (!slot || slot.unplayed) && id !== "trainer";
     this.a = switchProfile(this.a, id);
     interruptFreeTime(this.a, id);
     if (first) {
@@ -1443,6 +1445,11 @@ export class Campus {
         if (a.stamina < 15) return this.finish("训练需要 15 点体力，先去看台歇会儿吧。");
         const partner = a.plan?.state === "ready" && rendezvous(a, a.plan.id) ? a.plan.id : null;
         const start = (competition: boolean) => {
+          if (partner && !competition) {
+            const peer = studentSlot(a, partner);
+            if (peer.stamina < 15) return this.finish(roster[partner] + "体力不足，合练需要双方各有 15 点体力。");
+            peer.stamina -= 15;
+          }
           this.leave();
           a.stamina -= 15;
           this.lap = {
@@ -1471,8 +1478,9 @@ export class Campus {
           actions,
           body:
             (eligible(a) ? "周末校内赛 · 目标 " + raceGoal(a.day) + " 秒。 " : "") +
-            (partner ? "与" + roster[partner] + "合练。 " : "") +
-            "逆时针通过 6 个计时点。按 E 或点计时条沿跑道跑一段，也可以自己跑。离开跑道按三倍计时。消耗 15 体力，完赛奖励 60 金。",
+            (partner ? "与" + roster[partner] + "合练，双方各消耗 15 体力。 " : "") +
+            "逆时针通过 6 个计时点。按 E 或点计时条沿跑道跑一段，也可以自己跑。离开跑道按三倍计时。" +
+            (partner ? "" : "消耗 15 体力，") + "完赛奖励 60 金。",
         });
       }
       case "garden": {
@@ -1497,7 +1505,7 @@ export class Campus {
               if (a.done.includes("shopping") || meetingNow(a) !== date) return;
               rememberMoment(a, "shopping", date.id);
               a.done.push("shopping", "shopping:" + date.id);
-              a.hearts[date.id] = Math.min(100, (a.hearts[date.id] ?? 0) + 6);
+              shareBond(a, date.id, 6);
               a.minute += 20;
               a.bookings = a.bookings.filter((other) => other !== date);
               this.onSound("reward");

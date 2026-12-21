@@ -992,7 +992,7 @@ export class Hud {
                   "</span><small>" +
                   (k === a.player
                     ? "当前身份"
-                    : a.lives[k]
+                    : a.lives[k] && !a.lives[k]!.unplayed
                       ? names[a.lives[k]!.place] + " · 继续"
                       : isStaff(k) ? "教职员 · 扮演" : "开始扮演") +
                   "</small>",

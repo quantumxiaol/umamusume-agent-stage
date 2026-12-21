@@ -23,6 +23,8 @@ export const items = {
 };
 export type Item = keyof typeof items;
 export type Profile = {
+  // A friend can gain progress before the player ever takes control of them.
+  unplayed?: true;
   team: Team;
   stamina: number;
   coins: number;
@@ -146,6 +148,7 @@ function parseProfile(a: Progress) {
     if (!validBookings(a)) a.bookings = [];
     else a.bookings.sort((x, y) => x.day - y.day || slotFor(x).start - slotFor(y).start);
     if (
+      (a.unplayed === undefined || a.unplayed === true) &&
       validSocial(a) &&
       (a.outing === null || (isStudent(a.outing) && a.outing !== a.player)) &&
       Number.isInteger(a.riverStep) &&
@@ -193,15 +196,21 @@ function personal(a: Progress): Profile {
   return slot;
 }
 
-// Coaching a student before her first playable session creates her own persistent slot.
-export function studentSlot(a: Progress, id: string) {
-  if (!isStudent(id)) throw Error("Unknown student");
+function profileSlot(a: Progress, id: string) {
+  if (!Object.hasOwn(roster, id)) throw Error("Unknown character");
   if (a.player === id) return a;
   if (!a.lives[id]) {
     const home = homeOf(id);
-    a.lives[id] = { ...personal(fresh(id)), place: home.place, pos: { ...home.pos }, visited: [home.place] };
+    a.lives[id] = {
+      ...personal(fresh(id)), unplayed: true,
+      place: home.place, pos: { ...home.pos }, visited: [home.place],
+    };
   }
   return a.lives[id];
+}
+export function studentSlot(a: Progress, id: string) {
+  if (!isStudent(id)) throw Error("Unknown student");
+  return profileSlot(a, id);
 }
 export function restore(raw: string | null) {
   if (!raw) return fresh();
@@ -233,6 +242,7 @@ export function restore(raw: string | null) {
 export function switchProfile(a: Progress, id: string) {
   if (!Object.hasOwn(roster, id) || id === a.player) return a;
   const slot = a.lives[id] ?? personal(fresh(id));
+  delete slot.unplayed;
   a.lives[a.player] = personal(a);
   delete a.lives[id];
   return {
@@ -322,15 +332,24 @@ export function garden(a: Progress, p: Point) {
   a.planted[key] = a.day;
   return "播种完成，明天就能收获了。";
 }
+export function shareBond(a: Progress, id: string, gain: number, peerGain = gain) {
+  const peer = profileSlot(a, id);
+  a.hearts[id] = clamp((a.hearts[id] ?? 0) + gain, 0, 100);
+  peer.hearts[a.player] = clamp((peer.hearts[a.player] ?? 0) + peerGain, 0, 100);
+  return peer;
+}
 export function bond(a: Progress, id: string, gift = false) {
+  if (id === a.player || !Object.hasOwn(roster, id)) return 0;
   const flag = (gift ? "gift:" : "talk:") + id;
   if (a.done.includes(flag)) return 0;
   if (gift && !a.bag.rose) return 0;
   if (gift) a.bag.rose--;
   a.done.push(flag);
   const old = a.hearts[id] ?? 0;
-  a.hearts[id] = clamp(old + (gift ? 15 : 5), 0, 100);
-  return a.hearts[id] - old;
+  const peer = shareBond(a, id, gift ? 15 : 5);
+  // A greeting is shared once a day. Each person can still give their own flower.
+  if (!gift) peer.done.push("talk:" + a.player);
+  return a.hearts[id]! - old;
 }
 
 export const tasks = [

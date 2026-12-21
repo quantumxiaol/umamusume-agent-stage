@@ -2,7 +2,7 @@ import { attend } from "./pastimes";
 import { interruptFreeTime } from "./autonomy";
 import { advanceCommunity, rememberMoment } from "./community";
 import { meetingNow, slotFor, type Activity, type Booking } from "./invitations";
-import { roster, studentSlot, type Progress } from "./life";
+import { roster, shareBond, type Progress } from "./life";
 import { dist } from "./world";
 
 type Scene = {
@@ -73,7 +73,7 @@ export function finishDate(a: Progress, b: Booking) {
   const ownEnergy = training && trainer ? 0 : energy;
   if (a.stamina + ownEnergy < 0 || (a.lives[b.id]?.stamina ?? 100) + energy < 0)
     return "体力不足，请休息后再来。";
-  const guest = studentSlot(a, b.id);
+  const guest = shareBond(a, b.id, 6);
   a.coins -= price;
   a.stamina = Math.min(100, a.stamina + ownEnergy);
   guest.stamina = Math.min(100, guest.stamina + energy);
@@ -92,8 +92,6 @@ export function finishDate(a: Progress, b: Booking) {
   attend(a.town.life, a.player, b.kind);
   attend(a.town.life, b.id, b.kind);
   a.done.push("date:" + b.kind);
-  a.hearts[b.id] = Math.min(100, (a.hearts[b.id] ?? 0) + 6);
-  guest.hearts[a.player] = Math.min(100, (guest.hearts[a.player] ?? 0) + 6);
   a.bookings = a.bookings.filter((other) => other !== b);
   rememberMoment(a, "activity", b.id, slot.title);
   return "和" + roster[b.id] + "完成「" + slot.title + "」 · 好感 +6";
