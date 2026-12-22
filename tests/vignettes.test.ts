@@ -1,6 +1,7 @@
 import { it, expect } from "vitest";
 import { sceneEvent, sceneFacts } from "../src/agent/scene";
 import { exportBackup, readBackup } from "../src/game/backup";
+import { homeOf } from "../src/game/residents";
 import { Campus } from "../src/game/simulation";
 import { addNote, drawLot, manageNote, mealNote, noticeNote } from "../src/game/vignettes";
 import { notesPanel } from "../src/ui/vignettes";
@@ -45,4 +46,19 @@ it("keeps meal totals and lucky draws, locks by default and never overwrites a f
   expect(a.notebook!.entries.every(n => !n.open)).toBe(true);
   g.change(id);
   expect(g.a.notebook).toBeUndefined();
+});
+
+it.each(["trainer", "akikawa-yayoi", "hayakawa-tazuna", id])("keeps %s's open notebook on its own desk", player => {
+  const g = new Campus();
+  if (player !== "trainer") g.change(player);
+  const a = g.a, visitor = player === "akikawa-yayoi" ? "hayakawa-tazuna" : "akikawa-yayoi";
+  addNote(a, a.day, "manual", undefined, "只留在我的桌上");
+  manageNote(a, a.notebook!.entries[0]!, "open");
+  a.place = player === id ? "office" : homeOf(id).place;
+  expect(noticeNote(a, visitor)).toBe("");
+  expect(sceneFacts(g, visitor).desk).toBe("");
+  expect(a.done).not.toContain("note:visitor");
+  a.place = homeOf(player).place;
+  expect(noticeNote(a, visitor)).toBeTruthy();
+  expect(sceneFacts(g, visitor).desk).toContain("只留在我的桌上");
 });

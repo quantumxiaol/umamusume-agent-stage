@@ -76,7 +76,9 @@ export function sceneFacts(g: Campus, id: string) {
     plans.push(a.done.includes("shared") ? "两人今天已一起野餐。" : "两人今天正一起出游。");
   for (const date of a.bookings) {
     if (date.id !== id) continue;
-    const state = expired(a, date) ? "已错过的约定" : date.together ? "正在同行" : "已确认的约定";
+    const state = date.together
+      ? (expired(a, date) ? "已碰面，同行时间结束" : "正在同行")
+      : (expired(a, date) ? "已错过的约定" : "已确认的约定");
     plans.push(state + "：" + summary(a.day, date) + "。");
   }
   for (const title of cancelledActivities(a, id)) plans.push("玩家后来在手帐取消了双方的" + title + "约定。");

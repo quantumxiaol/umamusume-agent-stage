@@ -5,7 +5,7 @@ import { sceneFacts } from "../src/agent/scene";
 import { saveString } from "../src/game/archive";
 import { exportBackup, readBackup } from "../src/game/backup";
 import { Coaching, settleCoaching } from "../src/game/coaching";
-import { acceptInvitation } from "../src/game/invitations";
+import { acceptInvitation, activities } from "../src/game/invitations";
 import { shareBond, roster } from "../src/game/life";
 import {
   claim, discard, letterEcho, queueLetter, readLetter, replyQuick, sendLetter, treasure, unread,
@@ -175,3 +175,21 @@ it("round trips packed mail, gifts and private notebooks on all 139 playable pro
   expect(JSON.parse(file).campus.mailV1.box[0][1]).toBeTypeOf("number");
   expect(readBackup(file)).toEqual(g.a);
 });
+
+for (const kind of ["shopping", "home"] as const) {
+  it.each(["clock", "wait", "sleep"])("does not report a missed " + kind + " after meeting up (%s)", mode => {
+    const g = new Campus();
+    const { end } = activities[kind];
+    g.a.minute = end - 1;
+    g.a.bookings = [{ id, day: g.a.day, kind, together: true }];
+    const loaded = new Campus(saveString(g.a));
+    expect(loaded.a.bookings[0]?.together).toBe(true);
+    if (mode === "clock") loaded.tick(1);
+    if (mode === "wait") loaded.waitUntil(end);
+    if (mode !== "sleep") expect(sceneFacts(loaded, id).plans).toContain("已碰面");
+    loaded.nextDay();
+    expect(loaded.a.bookings).toHaveLength(0);
+    expect(loaded.a.mail?.box.some(l => l.kind === "missed")).not.toBe(true);
+    expect(loaded.a.notebook?.entries.some(n => n.kind === "missed")).not.toBe(true);
+  });
+}

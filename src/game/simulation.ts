@@ -577,7 +577,7 @@ export class Campus {
     const a = this.a, plan = activePlan(a);
     if (plan && a.minute >= practiceTime(plan).end) missedMeeting(a, a.day, plan.id);
     for (const b of a.bookings)
-      if (b.day === a.day && expired(a, b)) missedMeeting(a, a.day, b.id);
+      if (!b.together && b.day === a.day && expired(a, b)) missedMeeting(a, a.day, b.id);
   }
   cancelBooking(kind: Activity) {
     if (this.lap) return;
@@ -706,7 +706,7 @@ export class Campus {
       if (previousMinute < slot.start && a.minute >= slot.start)
         this.toast(roster[date.id] + "正在" + slot.location + "等你");
       if (previousMinute < slot.end && a.minute >= slot.end) {
-        missedMeeting(a, a.day, date.id);
+        if (!date.together) missedMeeting(a, a.day, date.id);
         this.toast("今天的" + slot.title + "时间已过");
       }
     }

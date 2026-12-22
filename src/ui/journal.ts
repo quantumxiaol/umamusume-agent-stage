@@ -82,9 +82,9 @@ function appointment(g: Campus) {
 function datePlan(g: Campus, b: Booking) {
   const a = g.a;
   const slot = slotFor(b);
-  const missed = expired(a, b);
-  const line = missed
-    ? "已过约定时间，明天再约吧。"
+  const ended = expired(a, b);
+  const line = ended
+    ? (b.together ? "已碰面，今天的同行时间结束了。" : "已过约定时间，明天再约吧。")
     : b.together
       ? b.kind === "home"
         ? "正在结伴回寮。"
@@ -93,7 +93,7 @@ function datePlan(g: Campus, b: Booking) {
         ? roster[b.id] + "正在等你。 " + slot.note
         : slot.note;
   const actions =
-    missed || g.lap
+    ended || g.lap
       ? ""
       : '<div class="sites">' +
         (b.day === a.day && a.minute < slot.start ? button("wait/" + slot.start, "等到见面时间") : "") +

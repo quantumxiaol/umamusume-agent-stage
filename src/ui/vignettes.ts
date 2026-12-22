@@ -1,12 +1,12 @@
 import type { Campus } from "../game/simulation";
-import { roster } from "../game/life";
+import { isStudent, roster } from "../game/roles";
 import { addNote, manageNote, noteLimit } from "../game/vignettes";
 import { button, escapeText } from "./elements";
 
 export function notesPanel(g: Campus) {
   const rows = g.a.notebook?.entries ?? [];
   return `<p>随笔 ${rows.length} / ${noteLimit}　默认上锁，仅保存在本机和备份中。</p>
-    <p>摊开后，办公室或本人寝室的访客可读。与访客或关联角色自由交谈时，这一篇会发给 AI。收起后不再发送，已发出的内容无法撤回。</p>
+    <p>摊开后，${isStudent(g.a.player) ? "本人寝室" : "办公室"}的访客可读。与访客或关联角色自由交谈时，这一篇会发给 AI。收起后不再发送，已发出的内容无法撤回。</p>
     <section class="stationery">${rows.length >= noteLimit ? "手帐已满，先撕下一篇再记。" : `
       <label>写一篇随笔 <small>最多 80 字</small><textarea rows="3" placeholder="今天想记住什么？"></textarea></label>
       <button data-write class="primary">上锁保存</button><small role="status"></small>`}</section>

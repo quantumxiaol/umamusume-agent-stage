@@ -86,7 +86,7 @@ export function missedMeeting(p: Profile, day: number, peer: string) {
 }
 export function overnightMail(p: Profile, day: number) {
   if (p.memory?.day === day && p.memory.result === "missed") missedMeeting(p, day, p.memory.id);
-  for (const b of p.bookings) if (b.day === day) missedMeeting(p, day, b.id);
+  for (const b of p.bookings) if (!b.together && b.day === day) missedMeeting(p, day, b.id);
   if (p.player === "trainer") {
     const level = rank(p);
     if (level > profile(p).notified) {

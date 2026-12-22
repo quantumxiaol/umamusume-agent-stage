@@ -1,7 +1,7 @@
 import { shareBond, type Profile, type Progress } from "./life";
 import { adjust } from "./pastimes";
 import { homeOf } from "./residents";
-import { isStudent, roster } from "./roles";
+import { roster } from "./roles";
 
 const prompts = {
   spend: "把今天的饭钱和咖啡钱加了三遍。下回请客，得先看一眼钱包。",
@@ -49,7 +49,7 @@ export function manageNote(a: Profile, n: Note, action: "lock" | "open" | "delet
 }
 
 export function atDesk(a: Progress) {
-  return a.place === "office" || (isStudent(a.player) && a.place === homeOf(a.player).place);
+  return a.place === homeOf(a.player).place;
 }
 export function sharedNote(a: Progress, id: string) {
   const note = a.notebook?.entries.find(n => n.open);
