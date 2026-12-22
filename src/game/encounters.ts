@@ -2,7 +2,7 @@ import { freeTime, openInvite } from "./autonomy";
 import { adjust, visitMinutes } from "./pastimes";
 import { finishDate, scenes } from "./dates";
 import { advanceCommunity, greeting, rememberMoment } from "./community";
-import { voices } from "./voices";
+import { springLine } from "./voices";
 import { isStaff, isStudent } from "./roles";
 import { meetStaff } from "./staff";
 import { bond, clock, complete, roster, shareBond } from "./life";
@@ -80,26 +80,26 @@ export function meetWalker(g: Campus, target: Walker) {
       run: () => {
         const gained = bond(a, id, true);
         if (gained) rememberMoment(a, "gift", id);
-        g.finish("谢谢你！ · " + roster[id] + " 好感 +" + gained);
+        g.finish("已送出粉玫瑰 · " + roster[id] + " 好感 +" + gained);
         g.onSound("reward");
       },
     });
   // Appointments and active offers retain their original actions and priority.
-  const voice = voices[id][(a.day + Number(a.minute >= 840)) % 2 === 1 ? 0 : 1];
   const gift = a.done.includes("gift:" + id);
-  let line = gift ? "花香还留在手上呢。" : "";
+  let line = gift ? "今天已送出粉玫瑰" : "";
   const date = meetingNow(a),
     today = bookingToday(a);
   if (a.outing === id && !date && !rendezvous(a, id)) {
     line = a.done.includes("shared")
       ? trainer
-        ? "去河堤吧，请您帮我计时！"
-        : "吃饱了，一起去河堤跑一趟吧！"
-      : "带便当了吗？去公园的花亭坐坐吧。";
+        ? "河堤步道 · 在场边计时"
+        : "河堤步道 · 结伴折返跑"
+      : "野餐 · 带上便当，前往滑梯公园的花亭";
   } else if (date?.id === id) {
     const scene = scenes[date.kind];
     if (scene) {
-      line = scene.line + "　" + slotFor(date).note;
+      const slot = slotFor(date);
+      line = slot.title + " · " + slot.note;
       actions.unshift({
         label: scene.action,
         run: () => {
@@ -114,9 +114,7 @@ export function meetWalker(g: Campus, target: Walker) {
         },
       });
     } else if (date.kind === "shopping") {
-      line = date.together
-        ? "走累了吗？去咖啡小站坐一会儿吧。"
-        : "看，今天花店摆出了新花！沿街逛到咖啡小站吧？";
+      line = date.together ? "逛街 · 下一站是咖啡小站" : "逛街 · 从花店沿街走到咖啡小站";
       actions.unshift({
         label: date.together ? "去咖啡小站" : "一起逛逛",
         run: () => {
@@ -125,9 +123,7 @@ export function meetWalker(g: Campus, target: Walker) {
         },
       });
     } else {
-      line = a.bag.bento
-        ? "一起去花亭，尝尝今天的便当吧。"
-        : "还没带便当吗？麦穗面包屋可以做，我在这里等你。";
+      line = a.bag.bento ? "野餐 · 到花亭分享便当" : "野餐 · 先去麦穗面包屋准备便当";
       actions.unshift({
         label: a.bag.bento ? "去花亭" : "去做便当",
         run: () => {
@@ -139,19 +135,12 @@ export function meetWalker(g: Campus, target: Walker) {
       });
     }
   } else if (today?.id === id && !rendezvous(a, id)) {
-    line = "别忘了我们的约定哦！" + summary(a.day, today);
+    line = "约定 · " + summary(a.day, today);
   } else if (!g.lap && inviting(a, id)) {
     const count = a.partners[id] ?? 0;
-    const invitation = trainer
-      ? "今天放学后，您能来帮我计时吗？"
-      : id === "tokai-teio"
-        ? "今天来比比谁的末段冲刺更快吧！"
-        : id === "mejiro-mcqueen"
-          ? "能陪我试试均匀的配速吗？"
-          : "放学后一起跑一圈吗？";
-    line =
-      (count && !trainer ? "已经合练 " + count + " 次了，今天也一起吧！" : invitation) +
-      "15:00 到 18:00，我在训练场看台旁等你。";
+    const { start, end } = practiceTime(null);
+    line = (trainer ? "场边指导" : "合练邀约") + " · " + clock(start) + "–" + clock(end) +
+      " · 训练场看台" + (count && !trainer ? "　已合练 " + count + " 次" : "");
     actions.unshift(
       {
         label: trainer ? "我来指导训练" : "一起跑吧",
@@ -165,14 +154,12 @@ export function meetWalker(g: Campus, target: Walker) {
         label: "今天另有安排",
         run: () => {
           a.plan = { id, state: "declined" };
-          g.finish("那就改天见吧。");
+          g.finish("已婉拒今天的邀约");
         },
       },
     );
   } else if (!g.lap && rendezvous(a, id)) {
-    line = trainer
-      ? "训练员，准备好了，请您在场边帮我计时！"
-      : "等到你了！去方格旗下集合，沿着白线跑一圈吧。";
+    line = trainer ? "指导训练 · 到场边计时" : "合练 · 在方格旗下集合，沿白线跑一圈";
     actions.unshift({
       label: trainer ? "去场边计时" : "一起去起点",
       run: () => {
@@ -185,8 +172,8 @@ export function meetWalker(g: Campus, target: Walker) {
   } else if (activePlan(a)?.id === id) {
     line =
       a.minute < practiceTime(a.plan).end
-        ? clock(practiceTime(a.plan).start) + "，训练场看台见。"
-        : "天色晚了，下次早点来吧。";
+        ? clock(practiceTime(a.plan).start) + " · 训练场看台集合"
+        : "今日训练已结束";
   }
   const moment = freeTime(a, id);
   if (moment?.active && !g.lap && moment.slot.place === a.place) {
@@ -194,25 +181,24 @@ export function meetWalker(g: Campus, target: Walker) {
     if (visit?.id === id) {
       const { activity } = visit;
       const cost = activity.price ? " · " + activity.price + " 金" : "";
-      line = activity.invite;
+      line = "临时邀约 · " + activity.title;
       actions.unshift({
         label: "应邀 · " + activity.title + "（" + visitMinutes + " 分钟" + cost + "）",
         run: () => shareFreeTime(g, id),
       });
     } else if (moment.choice.reply === "joined" && moment.choice.invited === a.player)
-      line = "今天能一起" + moment.activity.title + "，真好。";
-    else if (!date && !today && !activePlan(a)) line = moment.activity.thought + "　" + line;
+      line = "今天已一起" + moment.activity.title;
+    else if (!line && !date && !today && !activePlan(a)) line = "自由时光 · " + moment.activity.title;
   }
   g.open({
     title: roster[id]!,
     portrait: id,
     ...(!g.lap ? { contact: target } : {}),
-    body:
-      (recollection(a, id) || greeting(a, id)) +
-      voice +
-      (line ? "　" + line : "") +
-      (bonus ? "　好感 +" + bonus : "") +
-      (reward ? "　金币 +" + reward : ""),
+    body: springLine(id, a.day, a.minute, trainer),
+    notes: [
+      recollection(a, id) || greeting(a, id), line,
+      [bonus ? "好感 +" + bonus : "", reward ? "金币 +" + reward : ""].filter(Boolean).join("　"),
+    ].filter(Boolean),
     actions,
   });
 }

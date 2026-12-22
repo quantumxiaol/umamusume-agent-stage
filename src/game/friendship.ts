@@ -48,17 +48,8 @@ export function remember(a: Profile, day: number) {
 export function recollection(a: Progress, id: string) {
   const m = a.memory;
   if (!m || m.id !== id || m.day !== a.day - 1) return "";
-  if (a.player === "trainer")
-    return m.result === "missed"
-      ? "昨天没能等到您，今天再约吧。"
-      : m.result === "record"
-        ? "昨天在您的指导下刷新了纪录！"
-        : "昨天您在场边提醒的配速，我记住了。";
-  return {
-    record: "昨天最后那段冲刺很漂亮，新的纪录要好好记下来。",
-    finished: "昨天一起听着脚步声跑，连逆风的弯道都轻松了些。",
-    missed: "昨天没能一起跑，没关系，我们可以再约。",
-  }[m.result];
+  const activity = a.player === "trainer" ? "场边指导" : "合练";
+  return "昨天 · " + activity + " · " + { record: "刷新纪录", finished: "已完成", missed: "未赴约" }[m.result];
 }
 export function rendezvous(a: Progress, id: string) {
   return (

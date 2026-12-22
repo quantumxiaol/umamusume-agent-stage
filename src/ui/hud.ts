@@ -509,6 +509,7 @@ export class Hud {
       "<p>" +
       p.body +
       "</p></div>" +
+      (p.notes?.length ? '<div class="encounter-notes">' + p.notes.join("<br>") + "</div>" : "") +
       (p.contact && isStudent(p.contact.id) && !this.g.lap
         ? button("story/" + p.contact.id, "羁绊故事", "open-story") : "") +
       (enabled ? button("talk", "<span>•••</span> 自由交谈 <kbd>T</kbd>", "open-talk") : "") +

@@ -309,22 +309,15 @@ export function removePin(a: Progress, e: Entry) {
   dropCopy(a, a.player, e.other, e);
   dropCopy(a, e.other, a.player, e);
 }
-// Scripted greetings can recall a shared experience without sending any text to the agent.
-const callbacks: Partial<Record<Moment, string>> = {
-  gift: "那枝粉玫瑰我做成书签了。每次翻书都会想起来呢。",
-  activity: "上次约好的事，下次也一起吧！",
-  coaching: "上次您在场边提醒我的节奏，今天也想试试！",
-  practice: "还记得上次合练吗？我现在跑弯道比那时候更稳了。",
-  picnic: "上次在花亭一起吃的便当真好吃。",
-  shopping: "上次一起逛过的花铺又进新花啦。",
-  river: "那次河堤折返跑的最后一段，风好大呀。",
-  social: "上次聊得很开心，今天也一起走走吧。",
-};
+// Only recall recorded events. Do not invent follow-up actions or dialogue.
+const sharedMoments = new Set<Moment>(["gift", "activity", "coaching", "practice", "picnic", "shopping", "river", "social"]);
 export function greeting(a: Progress, id: string) {
   const past = a.town.books[id]?.events.findLast(
-    (e) => e.day < a.day && e.other === a.player && callbacks[e.kind],
+    (e) => e.day < a.day && e.other === a.player && sharedMoments.has(e.kind),
   );
-  return past ? callbacks[past.kind]! : "";
+  if (!past) return "";
+  const description = past.kind === "social" ? lines({ ...past, variant: past.variant ?? 0 })[0] : moments[past.kind];
+  return "春 " + past.day + " 日 · " + description;
 }
 export function sharedHistory(a: Progress, id: string) {
   const book = a.town.books[id];

@@ -33,7 +33,8 @@ it.each([0, 100])("runs a joint lap from a saved invitation with previous best %
   g.waitUntil(480);
   go(g, "main_lobby");
   talk(g);
-  expect(choose(g, "一起跑吧")).toContain(best ? "新的纪录" : "逆风");
+  expect(g.page).toMatchObject({ notes: expect.arrayContaining(["昨天 · 合练 · " + (best ? "刷新纪录" : "已完成")]) });
+  choose(g, "一起跑吧");
   expect(g.a.plan?.state).toBe("accepted");
 });
 it("checks both students before charging for a joint lap", () => {
@@ -63,6 +64,9 @@ it("distinguishes a missed appointment from turning one down", () => {
     g.waitUntil(480);
     go(g, "main_lobby");
     talk(g);
-    expect(choose(g, "一起跑吧").includes("没能一起跑")).toBe(missed);
+    const popup = g.page;
+    if (!popup || typeof popup === "string") throw Error("Missing dialogue");
+    expect(popup.notes?.includes("昨天 · 合练 · 未赴约")).toBe(missed);
+    choose(g, "一起跑吧");
   }
 });

@@ -80,6 +80,7 @@ export const clockSpeeds: readonly number[] = [0, 1, 2, 5, 10, 20];
 export type PopUp = {
   title: string;
   body: string;
+  notes?: string[];
   actions: { label: string; run: () => void }[];
   portrait?: string;
   contact?: Walker;

@@ -643,6 +643,13 @@ dd {
 .talk small {
   display: block;
 }
+.encounter-notes {
+  border-top: 2px dashed #d49447;
+  padding: 8px 0 2px;
+  color: #84502d;
+  font-size: 14px;
+  line-height: 1.65;
+}
 .student-filter {
   font: inherit;
   font-size: 14px;

@@ -6,7 +6,6 @@ import { roster, shareBond, type Progress } from "./life";
 import { dist } from "./world";
 
 type Scene = {
-  line: string;
   action: string;
   minutes: number;
   price?: number;
@@ -15,45 +14,40 @@ type Scene = {
 };
 export const scenes: Partial<Record<Activity, Scene>> = {
   meal: {
-    line: "窗口还有两份热腾腾的套餐，坐靠窗的座位吧。",
     action: "一起用餐",
     minutes: 25,
     price: 35,
     energy: 40,
   },
   coffee: {
-    line: "刚磨好的豆子好香。聊聊最近的训练吧？",
     action: "坐下喝咖啡",
     minutes: 20,
     price: 20,
     energy: 20,
   },
-  study: { line: "我把错题整理成一页了，可以帮我看看吗？", action: "一起自习", minutes: 35, study: 2 },
+  study: { action: "一起自习", minutes: 35, study: 2 },
   research: {
-    line: "去年这场比赛，领先的位置在最后一个弯道变了。",
     action: "翻阅比赛年鉴",
     minutes: 40,
     study: 2,
   },
-  swim: { line: "今天先练换气，再游两组折返。", action: "开始游泳训练", minutes: 30, energy: -12 },
+  swim: { action: "开始游泳训练", minutes: 30, energy: -12 },
   strength: {
-    line: "准备好啦，深蹲的次数就拜托你帮我数了。",
     action: "开始力量训练",
     minutes: 30,
     energy: -18,
   },
-  interview: { line: "这次，我想聊聊下一场比赛的目标。", action: "讨论训练目标", minutes: 20, study: 1 },
+  interview: { action: "讨论训练目标", minutes: 20, study: 1 },
   review: {
-    line: "我在战术板上画了最后一段直道。一起看看吧？",
     action: "复盘末段配速",
     minutes: 30,
     study: 1,
   },
-  prayer: { line: "在铃声停下前，许一个只有自己知道的愿望吧。", action: "一同祈愿", minutes: 15 },
-  spectate: { line: "发令了！注意前排的步幅变化。", action: "观看草地赛", minutes: 45, study: 2 },
-  stroll: { line: "这里的风真舒服，走慢一点吧。", action: "一起散步", minutes: 20, energy: 12 },
-  visit: { line: "欢迎来玩，给你留了一个靠窗的位子。", action: "坐下聊聊", minutes: 20, energy: 10 },
-  home: { line: "走吧，我们一起回宿舍区。", action: "一起回寮", minutes: 0 },
+  prayer: { action: "一同祈愿", minutes: 15 },
+  spectate: { action: "观看草地赛", minutes: 45, study: 2 },
+  stroll: { action: "一起散步", minutes: 20, energy: 12 },
+  visit: { action: "坐下聊聊", minutes: 20, energy: 10 },
+  home: { action: "一起回寮", minutes: 0 },
 };
 export function finishDate(a: Progress, b: Booking) {
   const scene = scenes[b.kind],
