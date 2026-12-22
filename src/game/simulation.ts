@@ -1,51 +1,41 @@
-import { freeTime, interruptFreeTime, openInvite } from "./autonomy";
+import { interruptFreeTime, openInvite } from "./autonomy";
 import { saveString } from "./archive";
-import { adjust, periods, periodsOfDay, visitMinutes } from "./pastimes";
+import { periods, periodsOfDay } from "./pastimes";
 import { Formation, maxCompany, freeUntil } from "./company";
 import { groupBlock, groupDetails, groupActivity, type GroupActivity } from "./group";
-import { finishDate, scenes } from "./dates";
+import { finishDate } from "./dates";
 import { Coaching, coachBlock, drills, settleCoaching, type Drill } from "./coaching";
-import { advanceCommunity, greeting, liveMeeting, missedPractices, rememberMoment } from "./community";
-import { isRoom, occupants, nameplate } from "./dorms";
-import { homeOf } from "./residents";
+import { advanceCommunity, liveMeeting, missedPractices, rememberMoment } from "./community";
+import { isRoom, nameplate } from "./dorms";
 import { isStaff, walkers, staffRoles } from "./roles";
-import { dutyAt, meetStaff, staffStation } from "./staff";
-import { venue } from "./venues";
-import { finishOuting, outdoors } from "./outings";
-import { eligible, finishRace, raceGoal, recap, weekend, weeklyGoal, weekNumber } from "./calendar";
+import { dutyAt } from "./staff";
+import { finishOuting } from "./outings";
+import { eligible, finishRace, weeklyGoal, weekNumber } from "./calendar";
 import {
-  bond,
   clock,
   complete,
   eat,
   fresh,
-  garden,
-  items,
-  purchase,
   restore,
   roster,
   shareBond,
   sleep,
-  studentSlot,
   switchProfile,
   visit,
   type Item,
   type Progress,
   type Profile,
 } from "./life";
-import { activePlan, inviting, recollection, rendezvous } from "./friendship";
+import { activePlan } from "./friendship";
 import {
   isStudent,
-  acceptInvitation,
   activities,
   appointments,
   slotFor,
   practiceTime,
-  bookingToday,
   cancelInvitation,
   expired,
   meetingNow,
-  summary,
   type Activity,
 } from "./invitations";
 import { agenda, scheduled, studentAt, type Posture } from "./schedule";
@@ -60,16 +50,16 @@ import {
   stamps,
   point,
   round,
-  regionOf,
   tour,
   world,
   type Facing,
   type Place,
-  type Region,
   type Point,
   type Exit,
   type Site,
 } from "./world";
+import { meetWalker } from "./encounters";
+import { interactSite } from "./facilities";
 
 export type Page =
   | "people"
@@ -122,41 +112,6 @@ export function stride(pos: Point, steps: Point[], length: number) {
   }
   return facing;
 }
-
-const replies: Record<string, string> = {
-  "silence-suzuka": "刚才沿着林荫道跑了一趟。穿过拱门的时候，迎面吹来的风很舒服。今天想试试更快的配速。",
-  "tokai-teio": "今天的步子轻得像要飞起来啦！等会儿去训练场，看我刷新一圈的纪录吧！",
-  "mejiro-mcqueen": "听说商店街那家面包店又出新品了……只吃一小块的话，应该没关系吧？",
-  "rice-shower": "米浴在花铺挑了好久。你觉得，粉色的玫瑰会让收到它的人开心吗？",
-  "admire-vega": "傍晚来这里吧。灯亮之前，能看见第一颗星星落在水里。",
-  "special-week": "早上吃过的胡萝卜面包真的好香！要是把家乡寄来的胡萝卜也种下去就好了。",
-};
-const smalltalk: Record<Region, string> = {
-  library: "我借了一本赛道年鉴，要一起看最后一页吗？",
-  cafeteria: "今天的焗饭闻起来特别香呢！",
-  council: "报名表要交给坐在窗边的值日同学。",
-  infirmary: "今天累了就先好好休息吧。",
-  office: "今天的训练量写在白板上啦。",
-  clubroom: "刚才大家在研究最后直道的录像。",
-  gym: "再做一组就去喝水吧。",
-  pool: "换气的节奏和跑步很不一样呢。",
-  miho_1f: "明天也要早起，晚安啦。",
-  shrine: "在这里许个愿吧。",
-  racecourse: "站在这片草地上，连呼吸都不一样了。",
-  bakery_shop: "刚刚出炉的面包香气飘到街上了！",
-  station: "去公园的路在西边。",
-  park: "要不要一起野餐？",
-  riverbank: "听，桥上有一列电车经过。",
-  ritto_1f: "明天也一起去上课吧。",
-  corridor: "教室在靠窗的那一头。",
-  classroom: "最后一个弯道，什么时候开始加速好呢？",
-  goddess_plaza: "在喷泉旁边站一会儿吧。水花溅到手背上，凉丝丝的。",
-  academy_gate: "穿过两排树往北走，就能看见蓝顶拱廊。南边过了斑马线就是宿舍。",
-  dormitory: "菜圃里的胡萝卜发芽了！明天早上来看看，说不定能收一大篮。",
-  training_ground: "起跑旗旁边可以计时。先去右边的弯道，逆时针绕一整圈，记得留点体力冲刺！",
-  main_lobby: "自习结束了。要不要去右边的点唱机听首曲子？",
-  shopping_street: "街角的花店今天进了粉玫瑰。挑一枝送给朋友吧！",
-};
 
 export class Campus {
   a: Progress;
@@ -235,39 +190,6 @@ export class Campus {
     }
     this.travel(offer.slot.place, offer.slot.pos);
     if (this.steps.length) this.visiting = offer.id;
-  }
-  private shareFreeTime(id: string) {
-    const a = this.a,
-      offer = openInvite(a),
-      w = this.walkers.find((w) => w.id === id);
-    if (
-      this.lap ||
-      this.observing ||
-      this.coaching ||
-      !w ||
-      !offer?.active ||
-      offer.id !== id ||
-      dist(a.pos, w) > 2.5 ||
-      a.place !== offer.slot.place
-    )
-      return this.finish("这次没赶上，下次再一起吧。");
-    const { choice, activity } = offer;
-    if (a.coins < activity.price) return this.finish("金币不足，稍后还可以来找她。");
-    choice.reply = "joined";
-    a.coins -= activity.price;
-    a.minute += visitMinutes;
-    advanceCommunity(a, a.minute, false, { visiting: id });
-    shareBond(a, id, 4);
-    if (choice.kind === "study" || choice.kind === "tactics") a.knowledge++;
-    else a.stamina = Math.min(100, a.stamina + (activity.price ? 20 : 10));
-    const needs = a.town.life.needs[a.player];
-    if (needs) adjust(needs, ...activity.effect);
-    // The host receives the activity's effects once at the usual checkpoint.
-    adjust(a.town.life.needs[id]!, 0, 0, 6);
-    rememberMoment(a, "activity", id, "应邀一起" + activity.title);
-    this.populate();
-    this.finish("和" + roster[id] + "一起" + activity.title + " · 好感 +4");
-    this.onSound("reward");
   }
   companion(id: string) {
     return this.a.companions.find((c) => c.id === id);
@@ -669,7 +591,7 @@ export class Campus {
     this.revision++;
     this.onSound("click");
   }
-  private finish(message: string) {
+  finish(message: string) {
     if (this.a.minute >= 1440) return this.nextDay();
     this.open(null);
     this.toast(message);
@@ -1126,440 +1048,8 @@ export class Campus {
       return;
     }
     const a = this.a;
-    const trainer = a.player === "trainer";
     a.facing = direction(target.x - a.pos.x, target.y - a.pos.y);
-    const close = () => this.open(null);
-    if ("id" in target) {
-      const id = target.id;
-      if (!a.done.includes("talk:" + id)) rememberMoment(a, "greeting", id);
-      const bonus = bond(a, id);
-      if (isStaff(id)) {
-        const visit = meetStaff(this, target, id);
-        if (bonus) visit.body += "　好感 +" + bonus;
-        if (this.lap) delete visit.contact;
-        return this.open(visit);
-      }
-      const reward = complete(a, "talk");
-      const actions = [{ label: "回头见", run: close }];
-      if (!this.lap)
-        actions.unshift({
-          label: "当面邀约",
-          run: () => {
-            this.meetingPartner = id;
-            this.open("planner");
-          },
-        });
-      if (!this.lap)
-        actions.splice(1, 0, {
-          label: this.companion(id) ? "结束同行" : "邀请同行",
-          run: () => this.inviteAlong(id),
-        });
-      if (a.bag.rose && !a.done.includes("gift:" + id) && (a.hearts[id] ?? 0) < 100)
-        actions.unshift({
-          label: "送一枝玫瑰",
-          run: () => {
-            const gained = bond(a, id, true);
-            if (gained) rememberMoment(a, "gift", id);
-            this.finish("谢谢你！ · " + roster[id] + " 好感 +" + gained);
-            this.onSound("reward");
-          },
-        });
-      const greetingLine = isRoom(a.place)
-        ? a.minute < 720
-          ? "早呀，窗外好亮。出门前记得带上今天的课本哦。"
-          : "我把明早的闹钟调好啦，今天也辛苦了。"
-        : (replies[id] ?? smalltalk[regionOf(a.place)]);
-      let line = a.done.includes("gift:" + id) ? "花香还留在手上呢。" : greetingLine;
-      const date = meetingNow(a),
-        today = bookingToday(a);
-      if (a.outing === id && !date && !rendezvous(a, id)) {
-        line = a.done.includes("shared")
-          ? trainer
-            ? "去河堤吧，请您帮我计时！"
-            : "吃饱了，一起去河堤跑一趟吧！"
-          : "带便当了吗？去公园的花亭坐坐吧。";
-      } else if (date?.id === id) {
-        const scene = scenes[date.kind];
-        if (scene) {
-          line = scene.line + "　" + slotFor(date).note;
-          actions.unshift({
-            label: scene.action,
-            run: () => {
-              if (date.kind === "home") {
-                date.together = true;
-                this.travel("dormitory");
-                return;
-              }
-              const result = finishDate(a, date);
-              this.populate();
-              this.finish(result);
-            },
-          });
-        } else if (date.kind === "shopping") {
-          line = date.together
-            ? "走累了吗？去咖啡小站坐一会儿吧。"
-            : "看，今天花店摆出了新花！沿街逛到咖啡小站吧？";
-          actions.unshift({
-            label: date.together ? "去咖啡小站" : "一起逛逛",
-            run: () => {
-              date.together = true;
-              this.travel("shopping_street", point(47, 22));
-            },
-          });
-        } else {
-          line = a.bag.bento
-            ? "一起去花亭，尝尝今天的便当吧。"
-            : "还没带便当吗？麦穗面包屋可以做，我在这里等你。";
-          actions.unshift({
-            label: a.bag.bento ? "去花亭" : "去做便当",
-            run: () => {
-              if (!a.bag.bento) return this.travel("bakery_shop");
-              this.open(null);
-              const gazebo = this.zone.sites.find((s) => s.event === "picnic")!;
-              this.moveTo(gazebo, gazebo);
-            },
-          });
-        }
-      } else if (today?.id === id && !rendezvous(a, id)) {
-        line = "别忘了我们的约定哦！" + summary(a.day, today);
-      } else if (!this.lap && inviting(a, id)) {
-        const count = a.partners[id] ?? 0;
-        const invitation = trainer
-          ? "今天放学后，您能来帮我计时吗？"
-          : id === "tokai-teio"
-            ? "今天来比比谁的末段冲刺更快吧！"
-            : id === "mejiro-mcqueen"
-              ? "能陪我试试均匀的配速吗？"
-              : "放学后一起跑一圈吗？";
-        line =
-          (count && !trainer ? "已经合练 " + count + " 次了，今天也一起吧！" : invitation) +
-          "15:00 到 18:00，我在训练场看台旁等你。";
-        actions.unshift(
-          {
-            label: trainer ? "我来指导训练" : "一起跑吧",
-            run: () => {
-              if (!acceptInvitation(a, { kind: "practice", id, day: a.day }))
-                return this.finish("日程有变，今天无法合练。");
-              this.finish("约定已记入手帐 · 按 J 查看或快进");
-            },
-          },
-          {
-            label: "今天另有安排",
-            run: () => {
-              a.plan = { id, state: "declined" };
-              this.finish("那就改天见吧。");
-            },
-          },
-        );
-      } else if (!this.lap && rendezvous(a, id)) {
-        line = trainer
-          ? "训练员，准备好了，请您在场边帮我计时！"
-          : "等到你了！去方格旗下集合，沿着白线跑一圈吧。";
-        actions.unshift({
-          label: trainer ? "去场边计时" : "一起去起点",
-          run: () => {
-            a.plan!.state = "ready";
-            this.open(null);
-            const flag = this.zone.sites.find((s) => s.event === "practice")!;
-            this.moveTo(flag, flag);
-          },
-        });
-      } else if (activePlan(a)?.id === id) {
-        line =
-          a.minute < practiceTime(a.plan).end
-            ? clock(practiceTime(a.plan).start) + "，训练场看台见。"
-            : "天色晚了，下次早点来吧。";
-      }
-      const moment = freeTime(a, id);
-      if (moment?.active && !this.lap && moment.slot.place === a.place) {
-        const visit = openInvite(a);
-        if (visit?.id === id) {
-          const { activity } = visit;
-          const cost = activity.price ? " · " + activity.price + " 金" : "";
-          line = activity.invite;
-          actions.unshift({
-            label: "应邀 · " + activity.title + "（" + visitMinutes + " 分钟" + cost + "）",
-            run: () => this.shareFreeTime(id),
-          });
-        } else if (moment.choice.reply === "joined" && moment.choice.invited === a.player)
-          line = "今天能一起" + moment.activity.title + "，真好。";
-        else if (!date && !today && !activePlan(a)) line = moment.activity.thought + "　" + line;
-      }
-      this.open({
-        title: roster[id]!,
-        portrait: id,
-        ...(!this.lap ? { contact: target } : {}),
-        body:
-          (recollection(a, id) || greeting(a, id)) +
-          line +
-          (bonus ? "　好感 +" + bonus : "") +
-          (reward ? "　金币 +" + reward : ""),
-        actions,
-      });
-      return;
-    }
-    const station = staffStation(this, target.event);
-    if (station) return this.open(station);
-    const title = target.label;
-    const dialog = (body: string, label: string, run: () => void) =>
-      this.open({
-        title,
-        body,
-        actions: [
-          { label, run },
-          { label: "离开", run: close },
-        ],
-      });
-    const shop = (body: string, ...stock: Item[]) =>
-      this.open({
-        title,
-        body,
-        actions: [
-          ...stock.map((i) => ({
-            label: items[i].name + " · " + items[i].price + " 金",
-            run: () => this.finish(purchase(a, i)),
-          })),
-          { label: "离开", run: close },
-        ],
-      });
-    if (
-      trainer &&
-      target.event === "long_run" &&
-      !a.done.includes("river") &&
-      (!a.outing || a.done.includes("shared")) &&
-      bookingToday(a)?.kind !== "picnic"
-    )
-      return this.coachingMenu("long_run", a.outing ?? undefined);
-    if (trainer && (target.event === "strength" || target.event === "swim") && !a.team.lead)
-      return this.open("team");
-    if (trainer && target.event === "planning")
-      return this.open({
-        title: "训练员办公室",
-        body:
-          "担当 · " +
-          (a.team.lead ? roster[a.team.lead] : "尚未选择") +
-          "。选择担当、查看成绩或准备今天的训练。",
-        actions: [
-          { label: "担当与训练档案", run: () => this.open("team") },
-          { label: "制定计划", run: () => this.finish(venue(a, "planning")!.run()) },
-          { label: "离开", run: close },
-        ],
-      });
-    if (target.event === "people") return this.open("people");
-    const service = venue(a, target.event);
-    if (service) return dialog(service.body, service.label, () => this.finish(service.run()));
-    const activity = outdoors(a, target, (msg) => this.finish(msg), close);
-    if (typeof activity === "string") return this.finish(activity);
-    if (activity) return this.open(activity);
-    switch (target.event) {
-      case "journal":
-        return this.open("journal");
-      case "lesson": {
-        if (weekend(a.day)) return this.finish("周末休课 · 公告栏可以报名校内赛。");
-        if (a.done.includes("lesson")) return this.finish("今天的课已结束，明早再来吧。");
-        if (a.minute >= 720) return this.finish("上午课已结束，明天中午前来上课吧。");
-        if (a.stamina < 10) return this.finish("听课需要 10 点体力。");
-        return dialog(
-          "《弯道与节奏》 · 听课至中午，体力 −10，学识 +2。",
-          trainer ? "旁听战术课" : "开始听课",
-          () => {
-            a.done.push("lesson");
-            a.week.lessons++;
-            const bonus = weeklyGoal(a);
-            a.knowledge += 2;
-            a.stamina -= 10;
-            a.minute = 720;
-            rememberMoment(a, "lesson");
-            this.populate();
-            this.open({
-              title: "午休铃声",
-              body: "弯道保持节奏，出弯再加速。学识 +2。趁午休去大厅安排下午的训练吧。" + bonus,
-              actions: [
-                { label: "去大厅", run: () => this.travel("main_lobby", point(22, 29)) },
-                { label: "留在教室", run: close },
-              ],
-            });
-          },
-        );
-      }
-      case "wish": {
-        if (a.done.includes("wish")) return this.finish("水面映着蓝天。明天再来许愿吧。");
-        return dialog("水花在阳光下闪闪发亮。今天想许个什么愿望？", "许愿", () => {
-          a.done.push("wish");
-          a.bag.rose++;
-          this.finish("池边飘来一枝粉玫瑰。");
-          this.onSound("reward");
-        });
-      }
-      case "meet":
-        return dialog("钟声从玻璃穹顶传来。这里是大家约好见面的地方。", "查看同学", () =>
-          this.open("wardrobe"),
-        );
-      case "music":
-      case "show":
-        return dialog("曲目　春风练习曲", this.music ? "停止播放" : "播放音乐", () => {
-          this.music = !this.music;
-          if (this.music) a.muted = false;
-          this.finish(this.music ? "正在播放 · 春风练习曲" : "音乐已停止");
-        });
-      case "read": {
-        if (a.done.includes("read")) return this.finish("今天的功课完成了，明天再来吧。");
-        if (a.stamina < 8) return this.finish("自习需要 8 点体力。");
-        return dialog("花 30 分钟研读《赛道与步幅》，消耗 8 点体力。", "开始自习", () => {
-          a.stamina -= 8;
-          a.knowledge++;
-          a.minute += 30;
-          this.finish("学识 +1 · 金币 +" + complete(a, "read"));
-        });
-      }
-      case "fridge":
-        return this.open("bag");
-      case "guide":
-        return this.open("map");
-      case "news": {
-        const w = a.week;
-        const actions = [{ label: "打开手帐", run: () => this.open("journal") }];
-        if (!w.enrolled)
-          actions.unshift({
-            label: "报名校内赛",
-            run: () => {
-              w.enrolled = true;
-              this.finish("报名成功 · 周六或周日去训练场起跑旗参赛！");
-            },
-          });
-        else if (w.result === null)
-          actions.unshift({ label: "前往训练场", run: () => this.travel("training_ground") });
-        this.open({
-          title: "第 " + weekNumber(a.day) + " 周 · 校内公告",
-          body:
-            "听课 2 次、跑圈 2 次可得 120 金。周末起跑旗集合，单圈目标 " +
-            raceGoal(a.day) +
-            " 秒，完赛 100 金，达标 250 金。　" +
-            recap(w, a.day).replace("未参赛", "已报名"),
-          actions,
-        });
-        return;
-      }
-      case "outfit":
-        return this.open("wardrobe");
-      case "rest":
-        return dialog("休息半小时，恢复 25 点体力。", "坐一会儿", () => {
-          a.minute += 30;
-          a.stamina = Math.min(100, a.stamina + 25);
-          this.finish("稍作休息，精神好多了。");
-        });
-      case "sleep":
-        if (isRoom(a.place)) {
-          const owner = occupants(a.place)[target.prop?.kind === "bedLeft" ? 0 : 1];
-          if (owner !== a.player) {
-            const home = homeOf(a.player);
-            return dialog(
-              (owner ? "这是" + roster[owner] + "的床。" : "这张床暂时空着。") +
-                "可以回" +
-                home.label +
-                "休息。",
-              isStudent(a.player) ? "回自己的床" : "回办公室",
-              () => this.travel(home.place, home.pos),
-            );
-          }
-        }
-        return dialog("睡到明早 7 点，恢复全部体力，刷新每日任务。", "休息过夜", () => this.nextDay());
-      case "tokyo":
-      case "practice": {
-        if (trainer) {
-          const plan = activePlan(a);
-          if (target.event === "practice" && plan && plan.state !== "ready" && rendezvous(a, plan.id))
-            return this.finish("先到看台与约好的学员会合。");
-          return this.coachingMenu(
-            target.event,
-            target.event === "practice" && plan?.state === "ready" && rendezvous(a, plan.id)
-              ? plan.id
-              : undefined,
-          );
-        }
-        if (this.lap)
-          return dialog("已通过 " + this.lap.checkpoint + " / 6 个计时点。", "结束本次训练", () => {
-            this.lap = null;
-            this.finish("已停止计时");
-          });
-        if (a.stamina < 15) return this.finish("训练需要 15 点体力，先去看台歇会儿吧。");
-        const partner = a.plan?.state === "ready" && rendezvous(a, a.plan.id) ? a.plan.id : null;
-        const start = (competition: boolean) => {
-          if (partner && !competition) {
-            const peer = studentSlot(a, partner);
-            if (peer.stamina < 15) return this.finish(roster[partner] + "体力不足，合练需要双方各有 15 点体力。");
-            peer.stamina -= 15;
-          }
-          this.leave();
-          a.stamina -= 15;
-          this.lap = {
-            checkpoint: 0,
-            seconds: 0,
-            offTrack: false,
-            competition,
-            ...(partner && !competition ? { partner } : {}),
-          };
-          close();
-        };
-        if (target.event === "tokyo")
-          return dialog(
-            "草地一圈 · 通过六个计时点，消耗 15 体力。每日首次完赛奖励 100 金，45 秒内为 240 金。" +
-              (a.tokyoBest ? "个人最佳 " + a.tokyoBest.toFixed(1) + " 秒。" : ""),
-            "挑战草地赛",
-            () => start(false),
-          );
-        const actions = [
-          { label: partner ? "开始合练" : "开始计时", run: () => start(false) },
-          { label: "离开", run: close },
-        ];
-        if (eligible(a)) actions.unshift({ label: "参加校内赛", run: () => start(true) });
-        return this.open({
-          title,
-          actions,
-          body:
-            (eligible(a) ? "周末校内赛 · 目标 " + raceGoal(a.day) + " 秒。 " : "") +
-            (partner ? "与" + roster[partner] + "合练，双方各消耗 15 体力。 " : "") +
-            "逆时针通过 6 个计时点。按 E 或点计时条沿跑道跑一段，也可以自己跑。离开跑道按三倍计时。" +
-            (partner ? "" : "消耗 15 体力，") + "完赛奖励 60 金。",
-        });
-      }
-      case "garden": {
-        const seeds = a.bag.seed;
-        const message = garden(a, target);
-        const reward = seeds !== a.bag.seed ? complete(a, "garden") : 0;
-        return this.finish(message + (reward ? " 金币 +" + reward : ""));
-      }
-      case "drink":
-        return shop("一瓶冰牛奶能恢复 25 点体力。", "milk");
-      case "bread":
-        return shop("刚出炉的面包，带着一点胡萝卜的甜味。", "bun", "carrot");
-      case "flowers":
-        return shop("粉玫瑰可以送给同学，种子可以种在宿舍菜圃。", "rose", "seed");
-      case "coffee": {
-        const date = meetingNow(a);
-        if (date?.together && date.kind === "shopping" && !a.done.includes("shopping")) {
-          return dialog(
-            "和" + roster[date.id] + "在露台聊聊今天逛到的好物，休息 20 分钟。无需消费。",
-            "一起坐坐",
-            () => {
-              if (a.done.includes("shopping") || meetingNow(a) !== date) return;
-              rememberMoment(a, "shopping", date.id);
-              a.done.push("shopping", "shopping:" + date.id);
-              shareBond(a, date.id, 6);
-              a.minute += 20;
-              a.bookings = a.bookings.filter((other) => other !== date);
-              this.onSound("reward");
-              this.finish("和" + roster[date.id] + "逛完商店街 · 好感提升");
-            },
-          );
-        }
-        return dialog("一杯拿铁，恢复 40 点体力，售价 50 金。", "点一杯", () => {
-          if (a.coins < 50) return this.finish("金币不足");
-          a.coins -= 50;
-          a.stamina = Math.min(100, a.stamina + 40);
-          this.finish("喝完了拿铁。");
-        });
-      }
-    }
+    if ("id" in target) meetWalker(this, target);
+    else interactSite(this, target);
   }
 }
