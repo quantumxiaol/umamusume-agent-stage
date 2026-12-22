@@ -7,7 +7,7 @@ import { roommateOf } from "../game/dorms";
 import { homeOf } from "../game/residents";
 import { directory, isStaff, isStudent, walkers } from "../game/roles";
 import { duties } from "../game/staff";
-import type { Campus } from "../game/simulation";
+import type { Campus, Scene } from "../game/simulation";
 import { isExit } from "../game/navigation";
 import { names, round, world } from "../game/world";
 import { speedLabel } from "./clock";
@@ -180,7 +180,7 @@ export class PeoplePanel {
     else g.open("people");
     return true;
   }
-  update() {
+  update(followed: Scene["followed"]) {
     const g = this.g,
       id = g.observing,
       a = g.a;
@@ -192,11 +192,11 @@ export class PeoplePanel {
       this.badge.title = invited ? "收到了临时邀请 · V 查看" : "学园动态 · V";
     }
     this.watchBar.hidden = !id;
-    if (!id) {
+    if (!id || !followed) {
       this.stamp = "";
       return;
     }
-    const s = g.where(id),
+    const s = followed,
       m = liveMeeting(a, id),
       plan = freeTime(a, id);
     const label =

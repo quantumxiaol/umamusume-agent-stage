@@ -17,7 +17,7 @@ import { activePlan } from "../game/friendship";
 import { scheduled } from "../game/schedule";
 import { bindStudentFilter, portrait } from "./directory";
 import { clock, items, roster, type Item } from "../game/life";
-import { type Campus, labelOf, type Page, type PopUp } from "../game/simulation";
+import { type Campus, labelOf, type Page, type PopUp, type Scene } from "../game/simulation";
 import { names, tour, world, type Place } from "../game/world";
 import { bindGallery, motionGallery } from "./motions";
 import type { View } from "../art/view";
@@ -334,10 +334,10 @@ export class Hud {
         g.lap || g.riverTarget ? g.runSection() : g.interact();
     }
   }
-  update() {
+  update({ zone, followed }: Scene) {
     const g = this.g,
       a = g.a;
-    this.people.update();
+    this.people.update(followed);
     this.party.hidden = !a.companions.length;
     const count = a.companions.length + "/" + maxCompany;
     if (this.memberCount.textContent !== count) this.memberCount.textContent = count;
@@ -359,9 +359,9 @@ export class Hud {
       get("#coach [data-do=angle]").textContent = run.follow ? "F · 场边镜头" : "F · 跟拍学员";
     }
     this.ui.classList.toggle("observing", !!g.observing);
-    const stamp = [a.day, Math.floor(a.minute), g.speed, g.zone.id, a.coins, Math.ceil(a.stamina)].join(".");
+    const stamp = [a.day, Math.floor(a.minute), g.speed, zone.id, a.coins, Math.ceil(a.stamina)].join(".");
     if (this.oldStatus !== stamp) {
-      this.who.textContent = names[g.zone.id];
+      this.who.textContent = names[zone.id];
       this.date.textContent = dayName(a.day);
       this.coins.textContent = String(a.coins);
       this.sun.className = "icon " + (a.minute < 1110 ? "sun" : "moon");

@@ -30,7 +30,6 @@ import { activePlan } from "./friendship";
 import {
   isStudent,
   activities,
-  appointments,
   slotFor,
   practiceTime,
   cancelInvitation,
@@ -38,7 +37,8 @@ import {
   meetingNow,
   type Activity,
 } from "./invitations";
-import { agenda, scheduled, studentAt, type Posture } from "./schedule";
+import { studentAt, type Posture } from "./schedule";
+import { itinerary, position } from "./itinerary";
 import { free, isExit, path, route } from "./navigation";
 import {
   checkpoints,
@@ -54,6 +54,7 @@ import {
   world,
   type Facing,
   type Place,
+  type Zone,
   type Point,
   type Exit,
   type Site,
@@ -88,6 +89,7 @@ export interface Walker extends Point {
   moving: boolean;
   returning?: { wait: number; steps: Point[]; destination: Point };
 }
+export type Scene = { zone: Zone; followed: Posture | undefined };
 export type Focus = Site | Exit | Walker;
 export const labelOf = (t: Focus, a: Progress) =>
   "id" in t
@@ -160,8 +162,14 @@ export class Campus {
     interruptFreeTime(this.a, this.a.player);
     this.populate();
   }
+  // Resolve the follow target once for rendering and discard the sample after
+  // this frame. Time skips and switches of player must never reuse an old pose.
+  scene(profiles?: Profile[]): Scene {
+    const followed = this.observing ? this.where(this.observing, profiles) : undefined;
+    return { zone: world[followed?.place ?? this.a.place], followed };
+  }
   get zone() {
-    return world[this.observing ? this.where(this.observing).place : this.a.place];
+    return this.observing ? this.scene().zone : world[this.a.place];
   }
   get focus() {
     if (this.coaching?.follow) return this.walkers.find((w) => w.id === this.coaching!.id);
@@ -358,106 +366,11 @@ export class Campus {
     }
     return next;
   }
-  // Both the directory and "next stop" use the schedule after player invitations.
   today(id: string) {
-    const a = this.a;
-    const peer = a.town.walks.find((pair) => pair.includes(id))?.find((p) => p !== id);
-    let slots = agenda(id, a.day, a.town.walks, a.town.life).map((s) =>
-      peer && s.at > 1080 && s.at < 1200 ? { ...s, label: "约" + roster[peer] + "散步" } : s,
-    );
-    for (const p of [a, ...Object.values(a.lives)]) {
-      for (const event of appointments(p, a.day)) {
-        if (event.day !== a.day || (event.id !== id && p.player !== id)) continue;
-        const { start, end, place, pos, title } = slotFor(event);
-        const partner = p.player === id ? event.id : p.player;
-        slots = slots.flatMap((s) =>
-          s.leave < start || s.at >= end
-            ? [s]
-            : [
-                ...(s.at < start ? [{ ...s, leave: start - 1 }] : []),
-                ...(s.leave >= end ? [{ ...s, at: end }] : []),
-              ],
-        );
-        slots.push({ at: start, leave: end - 1, place, pos, label: "和" + roster[partner] + " · " + title });
-      }
-      slots.sort((x, y) => x.at - y.at);
-    }
-    return slots;
+    return itinerary(this.a, id);
   }
-  // Resolve appointments before sampling the base timetable, including commitments
-  // owned by a parked save. Spectating never borrows the active player's coordinates.
-  where(id: string, profiles: Profile[] = [this.a, ...Object.values(this.a.lives)]): Posture {
-    const a = this.a;
-    const run = this.coaching;
-    if (run?.id === id)
-      return { place: a.place, pos: run.pos, facing: run.facing, moving: true, label: "训练员指导中" };
-    const member = this.companion(id);
-    if (member)
-      return {
-        place: a.place,
-        pos: point(member.x, member.y),
-        facing: member.facing,
-        moving: member.moving,
-        label: "和" + roster[a.player] + "同行至 " + clock(member.until),
-      };
-    const state = studentAt(id, a.minute, a.day, a.town.walks, a.town.life);
-    for (const p of profiles) {
-      const practice = activePlan(p);
-      if (
-        practice &&
-        a.minute >= practiceTime(practice).start &&
-        a.minute < practiceTime(practice).end &&
-        (practice.id === id || p.player === id)
-      ) {
-        const pos =
-          scheduled.includes(id) && state.place === "training_ground" && !state.moving
-            ? state.pos
-            : point(p.player === id ? 84 : 80, 78);
-        return { place: "training_ground", pos, moving: false, facing: "down", label: "约好在看台合练" };
-      }
-      const date = p.bookings.find((b) => b.day === a.day && a.minute >= slotFor(b).start && !expired(a, b));
-      if (
-        (date?.together && (date.id === id || p.player === id)) ||
-        (!date && p.outing && (p.outing === id || p.player === id))
-      ) {
-        const home = date?.kind === "home";
-        const shopping = date?.kind === "shopping";
-        const areas = shopping ? ["shopping_street", "bakery_shop"] : ["station", "park", "riverbank"];
-        const label = home ? activities.home.title : shopping ? activities.shopping.title : "周末同行";
-        if (home || areas.includes(p.place)) {
-          const { x, y } = p.pos;
-          const zone = world[p.place];
-          const pos =
-            id === p.player
-              ? p.pos
-              : ([
-                  point(x - 1.65, y + 0.4),
-                  point(x + 1.65, y + 0.4),
-                  point(x, y + 1.5),
-                  point(x, y - 1.5),
-                ].find((t) => free(zone, t.x, t.y) && !zone.exits.some((e) => isExit(e, t))) ?? p.pos);
-          return { place: p.place, pos, facing: p.facing, moving: p === a && this.moving, label };
-        }
-        if (!shopping)
-          return { place: "station", pos: point(38, 25), facing: p.facing, moving: false, label };
-      }
-      if (date && (date.id === id || p.player === id)) {
-        const slot = slotFor(date);
-        return {
-          place: slot.place,
-          pos: point(slot.pos.x + (id === p.player ? 2 : 0), slot.pos.y),
-          facing: "down",
-          moving: false,
-          label: slot.title,
-        };
-      }
-    }
-    if (a.minute >= 1160 && a.minute <= 1240 && !state.moving) {
-      const peer = a.town.walks.find((pair) => pair.includes(id))?.find((w) => w !== id);
-      if (peer && (peer !== a.player || this.observing)) state.label = "和" + roster[peer] + "散步";
-    }
-    if (this.speed === 0) state.moving = false;
-    return state;
+  where(id: string, profiles: Profile[] = [this.a, ...Object.values(this.a.lives)]) {
+    return position(this, id, profiles);
   }
   populate() {
     this.stageFocus = undefined;
@@ -487,20 +400,20 @@ export class Campus {
     const profiles = [this.a, ...Object.values(this.a.lives)].filter(
       (p) => p.outing || p.bookings.length || activePlan(p),
     );
-    const scene = this.zone.id;
+    const { zone, followed } = this.scene(profiles);
     for (const id of walkers) {
       if (!this.observing && id === this.a.player) continue;
-      const state = this.where(id, profiles);
+      const state = followed && id === this.observing ? followed : this.where(id, profiles);
       if (this.lap?.partner === id) {
         state.place = "training_ground";
         const { x, y } = this.a.pos;
         const p = point(x, y + (y > 42 ? -1.8 : 1.8));
-        state.pos = free(this.zone, p.x, p.y) ? p : this.a.pos;
+        state.pos = free(zone, p.x, p.y) ? p : this.a.pos;
         state.facing = this.a.facing;
         state.moving = this.moving;
       }
       const w = this.walkers.find((walker) => walker.id === id);
-      if (state.place !== scene) {
+      if (state.place !== zone.id) {
         if (w) {
           this.walkers.splice(this.walkers.indexOf(w), 1);
           if (w === this.approach) {
@@ -514,7 +427,7 @@ export class Campus {
       if (w?.returning) {
         const route = w.returning;
         if (dist(route.destination, state.pos) > 1) {
-          const steps = path(this.zone, w, round(state.pos));
+          const steps = path(zone, w, round(state.pos));
           if (steps) Object.assign(route, { steps, destination: state.pos });
         }
         continue;

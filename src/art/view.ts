@@ -18,6 +18,7 @@ import {
   tour,
   type Facing,
   type Point,
+  type Place,
   type Prop,
   type Zone,
 } from "../game/world";
@@ -116,9 +117,8 @@ export class View {
   private hit(target: Focus, x: number, y: number, w: number, h: number) {
     this.hits.push({ target, x: x - this.camera.x, y: y - this.camera.y, w, h });
   }
-  private actor(c: Brush, p: Point, id: string, face: Facing, moving: boolean, player: boolean) {
+  private actor(c: Brush, place: Place, p: Point, id: string, face: Facing, moving: boolean, player: boolean) {
     const g = this.game;
-    const place = g.zone.id;
     const key = bundle(id, player ? g.a.race : ["training_ground", "racecourse"].includes(place));
     const image = this.actors.get(key);
     const t = this.time;
@@ -165,7 +165,7 @@ export class View {
         bubble(c, x, y - 67 + bob(t));
     }
   }
-  private object(c: Brush, p: Prop) {
+  private object(c: Brush, z: Zone, focus: Point, p: Prop) {
     const g = this.game;
     const img = this.props(p.kind);
     const w = img.width,
@@ -182,14 +182,14 @@ export class View {
       top > this.camera.y + this.height
     )
       return;
-    if (p.kind === "flag" && g.zone.id === "main_lobby") {
+    if (p.kind === "flag" && z.id === "main_lobby") {
       ellipse(c, x, y, 24, 11, "#f8f8d768");
       glint(c, x, y + bob(this.time), 4);
       return;
     }
     const covers = (actor: Point) =>
       actor.y < p.y && Math.abs(actor.x - p.x) * X < w / 2 + 8 && actor.y * Y > top + 8;
-    const hidden = covers(g.focus ?? g.a.pos) || g.a.companions.some(covers);
+    const hidden = covers(focus) || g.a.companions.some(covers);
     if (hidden) c.globalAlpha = p.kind === "arch" ? 0.73 : 0.38;
     c.drawImage(img, Math.round(left), top);
     c.globalAlpha = 1;
@@ -252,7 +252,7 @@ export class View {
             }
           }
     }
-    const site = g.zone.sites.find((s) => s.prop === p);
+    const site = z.sites.find((s) => s.prop === p);
     if (site && !hidden) {
       this.hit(site, left, top, w, h);
       if (this.hover === site) glint(c, x, top - 5, 5);
@@ -265,7 +265,7 @@ export class View {
       p.kind === "door" ||
       p.kind === "bakery"
     ) {
-      const door = g.zone.exits.find((e) => e.x === p.x && e.y === p.y + 1);
+      const door = z.exits.find((e) => e.x === p.x && e.y === p.y + 1);
       if (door) {
         if (isRoom(door.to)) {
           roomSign(c, door.to, x, top, g.a.player, this.hover === door);
@@ -274,13 +274,12 @@ export class View {
         this.hit(door, left, top, w, h);
       }
     }
-    if (p.kind === "hall") this.hit(g.zone.exits[0]!, x - 48, y - 86, 96, 103);
+    if (p.kind === "hall") this.hit(z.exits[0]!, x - 48, y - 86, 96, 103);
   }
 
-  paint(c: Brush, dt: number) {
+  paint(c: Brush, dt: number, z: Zone) {
     const g = this.game,
-      a = g.a,
-      z = g.zone;
+      a = g.a;
     const changed = z !== this.current;
     this.time += dt;
     const w = this.width,
@@ -368,12 +367,12 @@ export class View {
         // Walkers outside the viewport still simulate, but don't fetch action sheets.
         const x = p.x * X - left, y = p.y * Y - top;
         if (x < -128 || x > w + 128 || y < -64 || y > h + 192) continue;
-        this.actor(c, p, id, face, moving, p === a.pos);
+        this.actor(c, z.id, p, id, face, moving, p === a.pos);
       }
     };
     for (const p of this.sorted) {
       drawThrough(p.y);
-      this.object(c, p);
+      this.object(c, z, focus, p);
     }
     drawThrough(Infinity);
     this.lighting(c, z, a.minute);

@@ -75,9 +75,9 @@ async function start() {
     if (!document.hidden && !request && !loading && !signal.aborted)
       request = requestAnimationFrame(frame);
   }
-  function draw(dt: number) {
-    view.paint(context, dt);
-    hud.update();
+  function draw(dt: number, scene = g.scene()) {
+    view.paint(context, dt, scene.zone);
+    hud.update(scene);
   }
   function frame(now: number) {
     request = 0;
@@ -86,7 +86,8 @@ async function start() {
     hud.talk.tick(dt);
     step(dt);
     soundtrack.tick(g.music && !g.a.muted);
-    const zone = g.zone;
+    const scene = g.scene();
+    const { zone } = scene;
     const guide = g.page === "map" && !guideReady;
     if (ready !== zone || guide) {
       const jobs = scenery.missing(zone, guide);
@@ -110,7 +111,7 @@ async function start() {
       approaching = next;
       if (next) for (const load of scenery.missing(world[next])) void load().catch(() => {});
     }
-    draw(dt);
+    draw(dt, scene);
     schedule();
   }
   function suspend() {

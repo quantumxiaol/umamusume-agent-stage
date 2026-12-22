@@ -113,6 +113,14 @@ async function campus() {
   await action("switchMap");
   await visible('.local canvas[width="800"]');
   await action("close");
+  await key("v");
+  await page.locator('.people-list [data-do="person/silence-suzuka"]').click();
+  await action("panel/today");
+  await action("observe/silence-suzuka");
+  await visible("#watch");
+  assert.match(await page.locator("#watch").textContent(), /主楼大厅/);
+  await key("Escape");
+  await page.locator("#watch").waitFor({ state: "hidden" });
   await key("c");
   await action("wear/silence-suzuka");
   await page.locator("#where").getByText("主楼大厅").waitFor();
@@ -131,10 +139,23 @@ async function campus() {
   await visible("#hud");
   assert.match(await page.locator("#where").textContent(), /主楼大厅/);
   assert.ok(scenes.includes("lobby") && !scenes.includes("hall") && !scenes.includes("fountain"));
+  await key("v");
+  await page.locator('.people-list [data-do="person/special-week"]').click();
+  await action("observe/special-week");
+  await visible("#watch");
+  await action("clock");
+  await page.locator('.clock-jump input').fill("22:45");
+  await page.locator('.clock-jump [type="submit"]').click();
+  await page.locator("#watch").getByText(/栗东寮 101 室/).waitFor();
+  assert.ok(scenes.includes("residence"));
+  assert.match(await page.locator("#where").textContent(), /栗东寮 101 室/);
+  await key("Escape");
+  await page.locator("#watch").waitFor({ state: "hidden" });
+  assert.match(await page.locator("#where").textContent(), /主楼大厅/);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForFunction(() => document.querySelector("#game canvas").width < 500);
   await page.close();
-  console.log("Plaza, controls, directory, journal, maps, role, backup, restored lobby and resize passed.");
+  console.log("Plaza, controls, directory, journal, maps, role, backup, restored lobby, follow, dorm and resize passed.");
 }
 
 async function retry() {
