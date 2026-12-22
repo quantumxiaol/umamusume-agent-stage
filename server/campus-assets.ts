@@ -36,6 +36,8 @@ export async function packAtlas(sheet: Sheet, input: Buffer) {
   for (const kind of kinds) {
     const cell = source.cells[kind];
     if (!cell) continue;
+    // Separate adjacent sprites and align the next one to a 2x2 chroma block.
+    if (width) width += 2 + (width % 2);
     const [w, h, ...rect] = cell;
     const crop = sharp(input);
     if (rect.length) crop.extract({ left: rect[0], top: rect[1], width: rect[2], height: rect[3] });

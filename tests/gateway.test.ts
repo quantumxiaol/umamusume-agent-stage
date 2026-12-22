@@ -86,3 +86,17 @@ it("bounds local requests even when the upstream accepts every request", async (
   expect((await call()).status).toBe(429);
   expect(fetcher).toHaveBeenCalledTimes(40);
 });
+
+it("stops oversized streams without trusting Content-Length or exposing upstream content", async () => {
+  const cancelled = vi.fn();
+  const { call, fetcher } = mockGateway(() => new Response(new ReadableStream({
+    pull(c) { c.enqueue(new Uint8Array(65536)); },
+    cancel: cancelled,
+  }), { headers: { "Content-Type": "application/json", "Content-Length": "20" } }));
+  expect(await call()).toMatchObject({ status: 502, content: "{}" });
+  expect(cancelled).toHaveBeenCalledOnce();
+  expect(await call("turn", "POST", {}, "a".repeat(100000))).toMatchObject({
+    status: 413, headers: { Connection: "close" },
+  });
+  expect(fetcher).toHaveBeenCalledOnce();
+});

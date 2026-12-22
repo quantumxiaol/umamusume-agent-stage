@@ -7,6 +7,34 @@ const routes = new Set(["GET /capabilities", "POST /sessions", "POST /sessions/r
 const prefix = "/api/stage";
 const loopback = (host: string) => ["localhost", "127.0.0.1", "[::1]"].includes(host);
 const limit = 96 * 1024;
+const responseLimit = 512 * 1024;
+
+async function readResponse(response: Response) {
+  const stream = response.body;
+  if (!stream || !response.headers.get("content-type")?.includes("application/json") ||
+    Number(response.headers.get("content-length")) > responseLimit) {
+    await stream?.cancel();
+    throw Error("Unexpected Stage response");
+  }
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > responseLimit) {
+        await reader.cancel();
+        throw Error("Oversize Stage response");
+      }
+      chunks.push(value);
+    }
+    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  } finally {
+    reader.releaseLock();
+  }
+}
 
 export function stageGateway(env: Record<string, string | undefined>, upstream = fetch) {
   const base = env.UMAMUSUME_AGENT_URL?.trim();
@@ -60,11 +88,17 @@ export function stageGateway(env: Record<string, string | undefined>, upstream =
       if (req.method === "POST") {
         if (req.headers.origin !== "http://" + host) return send(403);
         if (req.headers["content-type"]?.split(";")[0] !== "application/json") return send(415);
+        const rejectLarge = () => {
+          res.setHeader("Connection", "close");
+          res.once("finish", () => req.destroy());
+          return send(413);
+        };
+        if (Number(req.headers["content-length"]) > limit) return rejectLarge();
         const chunks: Buffer[] = [];
         let size = 0;
-        for await (const chunk of req) {
+        for await (const chunk of req.iterator({ destroyOnReturn: false })) {
           size += chunk.length;
-          if (size > limit) return send(413);
+          if (size > limit) return rejectLarge();
           chunks.push(chunk);
         }
         try {
@@ -86,8 +120,7 @@ export function stageGateway(env: Record<string, string | undefined>, upstream =
         await response.body?.cancel();
         return send(response.status);
       }
-      if (!response.headers.get("content-type")?.includes("application/json")) return send(502);
-      const result = await response.json();
+      const result = await readResponse(response);
       send(200, result);
     } catch {
       if (!res.destroyed) send(abort.signal.aborted ? 504 : 502);

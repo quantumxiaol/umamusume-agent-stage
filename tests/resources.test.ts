@@ -34,9 +34,12 @@ it("keeps the original pixel footprint and alpha channel of every production til
     let edge = 0;
     for (const key of Object.keys(source.cells) as Sprite[]) {
       const [w, h] = source.cells[key]!;
-      expect(cells[key], key).toEqual([w, h, edge, 0, w, h]);
+      const left = cells[key]![2]!;
+      expect(left % 2).toBe(0);
+      if (edge) expect(left - edge).toBeGreaterThanOrEqual(2);
+      expect(cells[key], key).toEqual([w, h, left, 0, w, h]);
       expect(h).toBeLessThanOrEqual(height);
-      edge += w;
+      edge = left + w;
       seen.push(key);
     }
     expect(edge).toBe(width);
