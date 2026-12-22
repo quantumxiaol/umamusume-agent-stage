@@ -67,6 +67,7 @@ export type Page =
   | "map"
   | "bag"
   | "journal"
+  | "stories"
   | "wardrobe"
   | "motions"
   | "options"
@@ -180,7 +181,7 @@ export class Campus {
   }
   private formation = new Formation();
   private groupGoal: GroupActivity | undefined;
-  private visiting: string | undefined;
+  private visiting: { id: string; invitation: boolean } | undefined;
   visitInvitation() {
     const offer = openInvite(this.a);
     if (!offer || this.observing || this.lap || this.coaching || this.a.riverStep >= 0) return;
@@ -188,16 +189,25 @@ export class Campus {
       this.waitUntil(offer.slot.at);
       if (!openInvite(this.a)?.active) return;
     }
-    if (offer.slot.place === this.a.place) {
-      const w = this.walkers.find((w) => w.id === offer.id);
+    this.walkToStudent(offer.id, offer.slot.place, true);
+  }
+  seek(id: string) {
+    if (!walkers.includes(id) || id === this.a.player || this.observing || this.lap || this.coaching) return;
+    this.walkToStudent(id, this.where(id).place, false);
+  }
+  private walkToStudent(id: string, place: Place, invitation: boolean) {
+    if (place === this.a.place) {
+      const w = this.walkers.find((w) => w.id === id);
       if (w) {
         this.open(null);
         this.moveTo(w, w);
       }
       return;
     }
-    this.travel(offer.slot.place, offer.slot.pos);
-    if (this.steps.length) this.visiting = offer.id;
+    // The route gets us to the right map. Reacquire the actual walker on
+    // arrival so a long walk never targets a stale tile or an old invitation.
+    this.travel(place);
+    if (this.steps.length) this.visiting = { id, invitation };
   }
   companion(id: string) {
     return this.a.companions.find((c) => c.id === id);
@@ -612,8 +622,10 @@ export class Campus {
     if (dest) {
       const next = route(this.a.place, dest)[0];
       if (visiting && !next) {
-        const w = this.walkers.find((w) => w.id === visiting);
-        if (!w || openInvite(this.a)?.id !== visiting) return this.toast("她已经有别的安排了。");
+        const w = this.walkers.find((w) => w.id === visiting.id);
+        if (visiting.invitation && openInvite(this.a)?.id !== visiting.id)
+          return this.toast("她已经有别的安排了。");
+        if (!w) return this.toast(roster[visiting.id] + "已前往" + names[this.where(visiting.id).place]);
         return this.moveTo(w, w);
       }
       this.moveTo(next ?? goal ?? this.zone.start, next ?? this.zone.sites.find((s) => s === goal));

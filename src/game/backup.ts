@@ -47,7 +47,7 @@ export function readBackup(text: string): Progress {
   const fields = personal(fresh());
   const validProfile = (slot: unknown) =>
     !!slot && typeof slot === "object" && !Array.isArray(slot) &&
-    Object.keys(slot).every((key) => key === "unplayed" || Object.hasOwn(fields, key));
+    Object.keys(slot).every((key) => key === "unplayed" || key === "stories" || Object.hasOwn(fields, key));
   const { lives, town, companions, day, minute, muted, ...active } = data;
   if (
     !validProfile(active) || active.unplayed !== undefined ||

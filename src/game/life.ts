@@ -1,3 +1,4 @@
+import { readAlbum, type Album } from "./bonds";
 import { expandTown } from "./archive";
 import { adjust } from "./pastimes";
 import { readCompany, type Companion } from "./company";
@@ -35,6 +36,7 @@ export type Profile = {
   race: boolean;
   bag: Record<Item, number>;
   hearts: Record<string, number>;
+  stories?: Album;
   planted: Record<string, number>;
   done: string[];
   visited: Place[];
@@ -105,6 +107,7 @@ const countMap = (x: unknown) =>
   !!x && typeof x === "object" && !Array.isArray(x) && Object.values(x).every(nonnegative);
 function parseProfile(a: Progress) {
   try {
+    readAlbum(a, a.day);
     a.team = readTeam(a.team);
     a.tokyoBest ??= 0;
     // The previous large sleeping halls no longer have a matching coordinate space.

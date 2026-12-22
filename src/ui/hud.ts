@@ -10,7 +10,7 @@ import {
   expired,
   isActivity,
 } from "../game/invitations";
-import { directory, isStaff, isStudent, staffRoles } from "../game/roles";
+import { directory, isStaff, isStudent, staffRoles, type StudentId } from "../game/roles";
 import { duties, dutySite } from "../game/staff";
 import { raceGoal } from "../game/calendar";
 import { activePlan } from "../game/friendship";
@@ -38,6 +38,7 @@ const titles: Record<Page, string> = {
   map: "学园地图",
   bag: "随身背包",
   journal: "学园手帐",
+  stories: "羁绊故事",
   wardrobe: "扮演与个人存档",
   motions: "动作预览",
   people: "学园动态",
@@ -62,6 +63,7 @@ export class Hud {
   private oldBelt = "";
   private oldAction = "";
   private selected = 0;
+  private storyId: StudentId | undefined;
   private wide = true;
   private resetConfirm = false;
   private action = get("#action");
@@ -123,6 +125,12 @@ export class Hud {
       return;
     if (this.people.command(cmd!, value)) return;
     switch (cmd) {
+      case "story":
+        if (g.lap || g.observing) return;
+        this.storyId = isStudent(value) && value !== g.a.player ? value : undefined;
+        if (g.page === "stories") g.refreshPage();
+        else g.open("stories");
+        break;
       case "group":
         if (isGroupActivity(value)) g.leadGroup(value);
         break;
@@ -470,6 +478,16 @@ export class Hud {
       '</header><div class="inside">' +
       (typeof pg === "string" ? this.render(pg) : this.dialogue(pg)) +
       "</div></section>";
+    if (pg === "stories") {
+      const panel = get(".stories .inside");
+      const id = this.storyId;
+      void import("./storybook").then(({ bindStorybook }) => {
+        if (panel.isConnected && g.page === "stories") bindStorybook(panel, g, id);
+      }, () => {
+        if (panel.isConnected)
+          panel.innerHTML = '<p>故事暂时未能加载，请检查网络。</p>' + button(id ? "story/" + id : "story", "重试");
+      });
+    }
     if (pg === "map") bindMap(get<HTMLCanvasElement>(".local canvas"), g, this.view, this.wide);
     if (pg === "planner") bindPlanner(this.overlay, g);
     if (pg === "clock") bindClock(this.overlay, g);
@@ -491,6 +509,8 @@ export class Hud {
       "<p>" +
       p.body +
       "</p></div>" +
+      (p.contact && isStudent(p.contact.id) && !this.g.lap
+        ? button("story/" + p.contact.id, "羁绊故事", "open-story") : "") +
       (enabled ? button("talk", "<span>•••</span> 自由交谈 <kbd>T</kbd>", "open-talk") : "") +
       "<footer>" +
       p.actions.map((action, i) => button("choice/" + i, action.label, i === 0 ? "primary" : "")).join("") +
@@ -638,6 +658,8 @@ export class Hud {
           button("journal", "学园手帐") +
           "</footer>"
         );
+      case "stories":
+        return '<p role="status">正在翻开手帐…</p>';
       case "journal":
         return journalPanel(g);
       case "motions":

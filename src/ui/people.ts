@@ -8,8 +8,7 @@ import { homeOf } from "../game/residents";
 import { directory, isStaff, isStudent, walkers } from "../game/roles";
 import { duties } from "../game/staff";
 import type { Campus, Scene } from "../game/simulation";
-import { isExit } from "../game/navigation";
-import { names, round, world } from "../game/world";
+import { names } from "../game/world";
 import { speedLabel } from "./clock";
 import { button } from "./elements";
 
@@ -158,20 +157,10 @@ export class PeoplePanel {
         g.travel(home.place, home.pos);
         return true;
       }
-      case "seek": {
-        const p = g.where(this.selected);
-        if (p.place === g.a.place) {
-          const w = g.walkers.find((w) => w.id === this.selected);
-          if (w) {
-            g.open(null);
-            g.moveTo(w, w);
-            return true;
-          }
-        }
-        const target = round(p.pos);
-        g.travel(p.place, world[p.place].exits.find((e) => isExit(e, target))?.spawn ?? target);
+      case "seek":
+        if (isStudent(value)) this.selected = value;
+        g.seek(this.selected);
         return true;
-      }
       default:
         return false;
     }
@@ -260,6 +249,8 @@ export class PeoplePanel {
       (!g.observing && isStudent(id) && a.player === "trainer" && !g.lap
         ? button("lead/" + id, a.team.lead === id ? "训练档案" : "设为担当")
         : "") +
+      (!me && !g.observing && !g.lap && isStudent(id)
+        ? button("story/" + id, "羁绊 · " + (a.hearts[id] ?? 0)) : "") +
       (g.observing ? button("unwatch", "结束跟随") : "");
     let detail = "";
     if (this.tab === "leisure") detail = leisure(g);

@@ -62,6 +62,7 @@ const scenes: Partial<Record<Place, readonly [string, string, string]>> = {
 export const moments = {
   greeting: "互相打了招呼",
   gift: "分享了粉玫瑰",
+  story: "留下了羁绊回忆",
   practice: "完成了合练",
   coaching: "完成了指导训练",
   activity: "一起参加了活动",
@@ -213,6 +214,7 @@ export function describe(e: Entry) {
   if (e.kind === "leisure" && e.pastime) return "自由活动 · " + pastimes[e.pastime].title;
   if (e.kind === "routine") return "自主练习 · " + (projects[e.place] ?? names[e.place]);
   if (e.kind === "pin") return e.note ?? "";
+  if (e.kind === "story") return (e.other ? "和" + people[e.other] + " · " : "") + (e.note ?? moments.story);
   if (e.kind === "activity")
     return (e.other ? "和" + people[e.other] + " · " : "") + (e.note ?? "一起活动");
   if (e.kind === "coaching") {

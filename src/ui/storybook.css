@@ -1,0 +1,131 @@
+.window.stories {
+  width: min(100%, 568px);
+}
+.album-heading,
+.story-head,
+.story-list button,
+.keepsake {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.album-heading {
+  justify-content: space-between;
+  padding-top: 6px;
+}
+.stories em {
+  color: #a62e2c;
+  font-style: normal;
+  margin-left: auto;
+  flex: none;
+}
+.stories small {
+  display: block;
+  font-size: 13px;
+  color: #96522a;
+}
+.stories .portrait {
+  margin: 0;
+  flex: none;
+}
+.story-head .portrait {
+  background: #fff9d6;
+  box-shadow: 0 2px #dd9950;
+  border-radius: 6px;
+  width: 80px;
+  height: 80px;
+}
+.story-head h2 {
+  font-size: 22px;
+  margin: 4px 0 0;
+}
+.story-list {
+  display: grid;
+  gap: 8px;
+}
+.story-list button {
+  width: 100%;
+  text-align: left;
+  padding: 6px 10px;
+}
+.story-list .available {
+  background: #fff7c2;
+}
+.story-list .portrait {
+  width: 54px;
+  height: 54px;
+}
+.story-steps {
+  display: flex;
+  list-style: none;
+  padding: 0;
+  margin: 14px 0;
+  gap: 4px;
+  font-size: clamp(11px, 3vw, 14px);
+  text-align: center;
+}
+.story-steps li {
+  flex: 1;
+  color: #885535;
+  border-bottom: 4px solid #dbaf6d;
+  padding: 4px 0;
+}
+.story-steps .done {
+  color: #376535;
+  border-color: #74a23c;
+}
+.story-steps .current {
+  color: #a1351d;
+  border-color: #d8562f;
+  background: #ffdb92;
+}
+.story-letter {
+  padding: 4px 15px;
+  background: #fff9dc;
+  border: 2px solid #dfae68;
+  border-radius: 6px;
+}
+.story-letter p {
+  line-height: 1.65;
+}
+.story-hint {
+  font-size: 14px;
+}
+.story-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.story-options button {
+  flex: 1 1 145px;
+}
+.stories footer {
+  margin-top: 16px;
+}
+.keepsake {
+  padding: 10px 0;
+  border-top: 2px dashed #d49447;
+}
+.keepsake b {
+  color: #ac3824;
+  font-size: 18px;
+}
+.keepsake p {
+  margin: 4px 0;
+}
+.souvenir {
+  flex: none;
+  width: 54px;
+  height: 54px;
+}
+.stories [data-gifts][aria-pressed="true"] {
+  color: #fff7ce;
+  background: #9d472b;
+}
+@media (max-width: 460px) {
+  .story-head h2 { font-size: 17px; }
+  .story-head .portrait { width: 56px; height: 56px; }
+  .story-head, .story-list button { gap: 7px; }
+  .story-list button, .story-head em { font-size: 14px; }
+  .story-list .portrait, .souvenir { width: 44px; height: 44px; }
+}

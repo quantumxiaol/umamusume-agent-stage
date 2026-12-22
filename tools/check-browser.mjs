@@ -158,6 +158,72 @@ async function campus() {
   console.log("Plaza, controls, directory, journal, maps, role, backup, restored lobby, follow, dorm and resize passed.");
 }
 
+async function stories() {
+  const page = await freshPage();
+  const act = (name) => page.locator('[data-do="' + name + '"]').click();
+  const key = (name) => page.keyboard.press(name);
+  const loaded = [];
+  page.on("request", (req) => {
+    if (/\/storybook-[^/]+\.js$/.test(req.url())) loaded.push(req.url());
+  });
+  const entry = "story/silence-suzuka";
+  const meet = async () => {
+    await key("v");
+    await page.locator('.people-list [data-do="person/silence-suzuka"]').click();
+    await act("seek");
+    await page.locator(".dialogue").waitFor();
+    await act(entry);
+  };
+  await page.goto(url);
+  await page.locator("#hud").waitFor();
+  await key("j");
+  await page.locator(".journal").waitFor();
+  // Seed only this private context with a late-game relationship. The story
+  // itself is played via normal interactions and travel, without a debug API.
+  const save = await page.evaluate(() => JSON.parse(localStorage.getItem("tracen.spring.v1")));
+  Object.assign(save, { place: "main_lobby", pos: { x: 32, y: 31 }, hearts: { "silence-suzuka": 100 } });
+  await page.addInitScript((save) => {
+    if (sessionStorage.seeded) return;
+    localStorage.setItem("tracen.spring.v1", JSON.stringify(save));
+    sessionStorage.seeded = "yes";
+  }, save);
+  await page.reload();
+  await page.locator("#hud").waitFor();
+  assert.equal(loaded.length, 0);
+  await meet();
+  await page.locator(".story-letter").waitFor();
+  assert.equal(loaded.length, 1);
+  await page.getByRole("button", { name: "记下心愿" }).click();
+  await act("go/training_ground");
+  await page.locator("#where").getByText("训练场", { exact: true }).waitFor({ timeout: 30000 });
+  await key("j");
+  await act("story");
+  await act(entry);
+  await page.locator('[data-record="1"]').click();
+  await act("seek/silence-suzuka");
+  await page.locator("#where").getByText("主楼大厅").waitFor({ timeout: 30000 });
+  await page.locator(".dialogue").waitFor();
+  await act(entry);
+  await page.getByRole("button", { name: "告诉她" }).click();
+  assert.match(await page.locator(".story-letter").textContent(), /听清了第二声/);
+  await page.getByRole("button", { name: "收下纪念物" }).click();
+  await page.locator(".keepsake").waitFor();
+  assert.equal(loaded.length, 1);
+  await page.reload();
+  await page.locator("#hud").waitFor();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await key("j");
+  await act("story");
+  await page.locator("[data-gifts]").click();
+  await page.locator(".collected .souvenir").waitFor();
+  await act(entry);
+  assert.match(await page.locator(".keepsake").textContent(), /风里的白缎带/);
+  assert.ok(await page.locator(".stories .inside").evaluate((el) => el.scrollWidth <= el.clientWidth));
+  if (process.argv.includes("--capture")) await page.screenshot({ path: "draft/story-phone.png" });
+  await page.close();
+  console.log("Lazy story, lobby encounter, walk, branching choice, keepsake, reload and phone layout passed.");
+}
+
 async function retry() {
   const page = await freshPage();
   let attempts = 0, trees = 0;
@@ -183,6 +249,7 @@ try {
   if (process.argv.includes("--bench")) await benchmark();
   else {
     await campus();
+    await stories();
     await retry();
   }
   assert.deepEqual(errors, []);

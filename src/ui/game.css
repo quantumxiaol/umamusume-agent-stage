@@ -1749,3 +1749,16 @@ body:has(.chatting) #hud {
   .companion { gap: 4px; font-size: 13px; }
   .companion button { padding: 6px 4px; font-size: 13px; }
 }
+
+/* Entry points stay available before the optional story chunk is downloaded. */
+.window .open-story {
+  width: 100%;
+  margin-top: 12px;
+  color: #853526;
+  background: #ffc48e;
+  border-color: #ac512e;
+}
+.window .open-story::before {
+  content: "♥ ";
+  color: #c33231;
+}
