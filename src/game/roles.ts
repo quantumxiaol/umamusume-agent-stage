@@ -1,9 +1,10 @@
 import staff from "./staff.json";
 import students from "./students.json";
 
+export type StudentId = keyof typeof students;
 export type StaffId = keyof typeof staff;
 export const isStaff = (id: unknown): id is StaffId => typeof id === "string" && Object.hasOwn(staff, id);
-export const isStudent = (id: unknown): id is keyof typeof students =>
+export const isStudent = (id: unknown): id is StudentId =>
   typeof id === "string" && Object.hasOwn(students, id);
 
 // Keep bed assignments, student training and leisure simulation scoped to students.

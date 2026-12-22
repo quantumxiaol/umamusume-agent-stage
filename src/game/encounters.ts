@@ -2,49 +2,14 @@ import { freeTime, openInvite } from "./autonomy";
 import { adjust, visitMinutes } from "./pastimes";
 import { finishDate, scenes } from "./dates";
 import { advanceCommunity, greeting, rememberMoment } from "./community";
-import { isRoom } from "./dorms";
-import { isStaff } from "./roles";
+import { voices } from "./voices";
+import { isStaff, isStudent } from "./roles";
 import { meetStaff } from "./staff";
 import { bond, clock, complete, roster, shareBond } from "./life";
 import { activePlan, inviting, recollection, rendezvous } from "./friendship";
 import { acceptInvitation, slotFor, practiceTime, bookingToday, meetingNow, summary } from "./invitations";
-import { dist, point, regionOf, type Region } from "./world";
+import { dist, point } from "./world";
 import type { Campus, Walker } from "./simulation";
-
-const replies: Record<string, string> = {
-  "silence-suzuka": "刚才沿着林荫道跑了一趟。穿过拱门的时候，迎面吹来的风很舒服。今天想试试更快的配速。",
-  "tokai-teio": "今天的步子轻得像要飞起来啦！等会儿去训练场，看我刷新一圈的纪录吧！",
-  "mejiro-mcqueen": "听说商店街那家面包店又出新品了……只吃一小块的话，应该没关系吧？",
-  "rice-shower": "米浴在花铺挑了好久。你觉得，粉色的玫瑰会让收到它的人开心吗？",
-  "admire-vega": "傍晚来这里吧。灯亮之前，能看见第一颗星星落在水里。",
-  "special-week": "早上吃过的胡萝卜面包真的好香！要是把家乡寄来的胡萝卜也种下去就好了。",
-};
-const smalltalk: Record<Region, string> = {
-  library: "我借了一本赛道年鉴，要一起看最后一页吗？",
-  cafeteria: "今天的焗饭闻起来特别香呢！",
-  council: "报名表要交给坐在窗边的值日同学。",
-  infirmary: "今天累了就先好好休息吧。",
-  office: "今天的训练量写在白板上啦。",
-  clubroom: "刚才大家在研究最后直道的录像。",
-  gym: "再做一组就去喝水吧。",
-  pool: "换气的节奏和跑步很不一样呢。",
-  miho_1f: "明天也要早起，晚安啦。",
-  shrine: "在这里许个愿吧。",
-  racecourse: "站在这片草地上，连呼吸都不一样了。",
-  bakery_shop: "刚刚出炉的面包香气飘到街上了！",
-  station: "去公园的路在西边。",
-  park: "要不要一起野餐？",
-  riverbank: "听，桥上有一列电车经过。",
-  ritto_1f: "明天也一起去上课吧。",
-  corridor: "教室在靠窗的那一头。",
-  classroom: "最后一个弯道，什么时候开始加速好呢？",
-  goddess_plaza: "在喷泉旁边站一会儿吧。水花溅到手背上，凉丝丝的。",
-  academy_gate: "穿过两排树往北走，就能看见蓝顶拱廊。南边过了斑马线就是宿舍。",
-  dormitory: "菜圃里的胡萝卜发芽了！明天早上来看看，说不定能收一大篮。",
-  training_ground: "起跑旗旁边可以计时。先去右边的弯道，逆时针绕一整圈，记得留点体力冲刺！",
-  main_lobby: "自习结束了。要不要去右边的点唱机听首曲子？",
-  shopping_street: "街角的花店今天进了粉玫瑰。挑一枝送给朋友吧！",
-};
 
 function shareFreeTime(g: Campus, id: string) {
   const a = g.a,
@@ -93,6 +58,7 @@ export function meetWalker(g: Campus, target: Walker) {
     if (g.lap) delete visit.contact;
     return g.open(visit);
   }
+  if (!isStudent(id)) return;
   const reward = complete(a, "talk");
   const actions = [{ label: "回头见", run: close }];
   if (!g.lap)
@@ -118,12 +84,10 @@ export function meetWalker(g: Campus, target: Walker) {
         g.onSound("reward");
       },
     });
-  const greetingLine = isRoom(a.place)
-    ? a.minute < 720
-      ? "早呀，窗外好亮。出门前记得带上今天的课本哦。"
-      : "我把明早的闹钟调好啦，今天也辛苦了。"
-    : (replies[id] ?? smalltalk[regionOf(a.place)]);
-  let line = a.done.includes("gift:" + id) ? "花香还留在手上呢。" : greetingLine;
+  // Appointments and active offers retain their original actions and priority.
+  const voice = voices[id][(a.day + Number(a.minute >= 840)) % 2 === 1 ? 0 : 1];
+  const gift = a.done.includes("gift:" + id);
+  let line = gift ? "花香还留在手上呢。" : "";
   const date = meetingNow(a),
     today = bookingToday(a);
   if (a.outing === id && !date && !rendezvous(a, id)) {
@@ -245,7 +209,8 @@ export function meetWalker(g: Campus, target: Walker) {
     ...(!g.lap ? { contact: target } : {}),
     body:
       (recollection(a, id) || greeting(a, id)) +
-      line +
+      voice +
+      (line ? "　" + line : "") +
       (bonus ? "　好感 +" + bonus : "") +
       (reward ? "　金币 +" + reward : ""),
     actions,
