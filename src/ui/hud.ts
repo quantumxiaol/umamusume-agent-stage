@@ -2,41 +2,36 @@ import { groupActivities, groupDetails, isGroupActivity } from "../game/group";
 import { maxCompany } from "../game/company";
 import { drills } from "../game/coaching";
 import { plannerPanel, bindPlanner } from "./planner";
-import { canParticipate, slotFor, practiceTime } from "../game/invitations";
-import { directory, isStaff, isStudent, staffRoles, type StaffId } from "../game/roles";
-import { duties, dutyAt, dutySite, onRecord, shiftMinutes, shiftPay } from "../game/staff";
-import { raceGoal, recap, weekend, weekNumber } from "../game/calendar";
-import { activePlan, inviting } from "../game/friendship";
+import {
+  canParticipate,
+  slotFor,
+  activities,
+  pendingInvitation,
+  expired,
+  isActivity,
+} from "../game/invitations";
+import { directory, isStaff, isStudent, staffRoles } from "../game/roles";
+import { duties, dutySite } from "../game/staff";
+import { raceGoal } from "../game/calendar";
+import { activePlan } from "../game/friendship";
 import { scheduled } from "../game/schedule";
 import { bindStudentFilter, portrait } from "./directory";
-import { clock, items, roster, tasks, type Item } from "../game/life";
-import { Campus, labelOf, type Page, type PopUp } from "../game/simulation";
-import { hallIds, houseOf, isHall, isRoom, nameplate, roomNumber, roomsOn } from "../game/dorms";
-import { names, regions, regionOf, stamps, tour, world, type Place } from "../game/world";
+import { clock, items, roster, type Item } from "../game/life";
+import { type Campus, labelOf, type Page, type PopUp } from "../game/simulation";
+import { names, tour, world, type Place } from "../game/world";
 import { bindGallery, motionGallery } from "./motions";
-import { regionAt } from "../art/guide";
 import type { View } from "../art/view";
-import { free, route } from "../game/navigation";
+import { free } from "../game/navigation";
 import { PeoplePanel } from "./people";
-import { homeOf } from "../game/residents";
 import { TalkPanel } from "./conversation";
 import { bindClock, clockPanel, speedLabel } from "./clock";
 import { backupPanel, bindBackup } from "./backup";
-import {
-  activities,
-  pendingInvitation,
-  bookingToday,
-  expired,
-  isActivity,
-  meetingNow,
-  summary,
-  type Booking,
-} from "../game/invitations";
+import { button } from "./elements";
+import { journalPanel } from "./journal";
+import { mapPanel, bindMap } from "./map";
 
 const get = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const icon = (i: string) => '<span class="icon ' + i + '"></span>';
-const button = (op: string, body: string, cls = "") =>
-  '<button class="' + cls + '" data-do="' + op + '">' + body + "</button>";
 const itemIds = Object.keys(items) as Item[];
 const belt = ["carrot", "milk", "bun", "rose", "seed", "journal", "bag"] as const;
 const titles: Record<Page, string> = {
@@ -475,7 +470,7 @@ export class Hud {
       '</header><div class="inside">' +
       (typeof pg === "string" ? this.render(pg) : this.dialogue(pg)) +
       "</div></section>";
-    if (pg === "map") this.drawMap();
+    if (pg === "map") bindMap(get<HTMLCanvasElement>(".local canvas"), g, this.view, this.wide);
     if (pg === "planner") bindPlanner(this.overlay, g);
     if (pg === "clock") bindClock(this.overlay, g);
     if (pg === "backup") bindBackup(this.overlay, g);
@@ -501,216 +496,6 @@ export class Hud {
       p.actions.map((action, i) => button("choice/" + i, action.label, i === 0 ? "primary" : "")).join("") +
       "</footer>"
     );
-  }
-  private appointment() {
-    const a = this.g.a,
-      p = a.plan;
-    const { start: meetStart, end: meetEnd } = practiceTime(p);
-    const id = p?.id ?? scheduled.find((key) => inviting(a, key));
-    if (!id) return "";
-    const name = roster[id]!;
-    let text = "",
-      actions = "";
-    if (!p) {
-      text = "14:30 前可约一位同学训练，点击名字去找她。";
-      actions = scheduled
-        .filter((key) => inviting(a, key))
-        .map((key) =>
-          button(
-            "friend/" + key,
-            roster[key] +
-              " · " +
-              names[this.g.where(key).place] +
-              (a.partners[key] ? " ♥" + a.partners[key] : ""),
-          ),
-        )
-        .join("");
-    } else if (activePlan(a)) {
-      if (a.player === id) text = "切换到其他角色后，可继续与" + name + "的约定。";
-      else if (a.minute >= meetEnd && !this.g.lap) text = "今天错过了合练，明天再约吧。";
-      else {
-        text =
-          name +
-          " · " +
-          clock(meetStart) +
-          "–" +
-          clock(meetEnd) +
-          " 在训练场看台旁见面，" +
-          (a.player === "trainer" ? "到场边选择指导项目。" : "交谈后一起跑一圈。");
-        if (!this.g.lap) {
-          actions = button("friend/" + id, "前往看台", "primary");
-          if (a.minute < 870 && meetStart > 870) actions += button("wait/870", "等到放学");
-          if (a.minute < meetStart) actions += button("wait/" + meetStart, "等到 " + clock(meetStart));
-          actions += button("cancel-date/practice", "取消约定");
-        }
-      }
-    } else
-      text =
-        p.state === "declined"
-          ? "今天自由活动，明天可以再约。"
-          : (a.player === "trainer" ? "已完成对" + name + "的场边指导" : "与" + name + "合练完成") +
-            (p.state === "record" ? " · 新纪录！" : " · 明天再见");
-    return (
-      "<h2>" +
-      (a.player === "trainer" ? "放学后指导训练" : "放学后一起跑一圈") +
-      "</h2><p>" +
-      text +
-      '</p><div class="sites">' +
-      actions +
-      "</div>"
-    );
-  }
-  private datePlan(b: Booking) {
-    const a = this.g.a;
-    const slot = slotFor(b);
-    const missed = expired(a, b);
-    const line = missed
-      ? "已过约定时间，明天再约吧。"
-      : b.together
-        ? b.kind === "home"
-          ? "正在结伴回寮。"
-          : "正在同行，到咖啡小站一起坐坐。"
-        : meetingNow(a) === b
-          ? roster[b.id] + "正在等你。 " + slot.note
-          : slot.note;
-    const actions =
-      missed || this.g.lap
-        ? ""
-        : '<div class="sites">' +
-          (b.day === a.day && a.minute < slot.start ? button("wait/" + slot.start, "等到见面时间") : "") +
-          (b.day === a.day
-            ? button(
-                "date/" + b.kind,
-                b.together ? (b.kind === "home" ? "继续回寮" : "去咖啡小站") : "前往约定地点",
-                "primary",
-              )
-            : "") +
-          (b.kind === "picnic" && !a.bag.bento ? button("go/bakery_shop", "准备便当") : "") +
-          button("cancel-date/" + b.kind, "取消约定") +
-          "</div>";
-    return (
-      '<div class="tour"><h2>和' +
-      roster[b.id] +
-      "的约定</h2><p>" +
-      summary(a.day, b) +
-      "<br>" +
-      line +
-      "</p>" +
-      actions +
-      "</div>"
-    );
-  }
-  private outing() {
-    const a = this.g.a;
-    const step = a.done.includes("outing")
-      ? "✓ 一起吃了便当，完成了折返跑。"
-      : a.outing
-        ? "同行 · " + roster[a.outing] + (a.done.includes("shared") ? " · 去河堤起跑旗" : " · 去公园花亭野餐")
-        : bookingToday(a)
-          ? "今天已有约定，按手帐里的时间赴约。"
-          : "周末在站前公告板约同学散步。用 2 根胡萝卜和 1 个面包做便当，去公园野餐，再去河堤折返跑。";
-    return (
-      "<h2>府中散步 · 便当 ×" +
-      a.bag.bento +
-      "</h2><p>" +
-      step +
-      '</p><div class="sites">' +
-      (["bakery_shop", "station", "park", "riverbank"] as const)
-        .map((p) => button("go/" + p, names[p]))
-        .join("") +
-      "</div>"
-    );
-  }
-  private calendar() {
-    const a = this.g.a,
-      w = a.week;
-    const schedule = ["一", "二", "三", "四", "五", "六", "日"]
-      .map(
-        (d, i) =>
-          '<span class="' +
-          (i === (a.day - 1) % 7 ? "today" : "") +
-          '">' +
-          d +
-          "<small>" +
-          (i >= 5 ? "比赛" : "上课") +
-          "</small></span>",
-      )
-      .join("");
-    const status =
-      w.result === null
-        ? w.enrolled
-          ? "已报名 · 周末到起跑旗参赛"
-          : "到公告栏报名"
-        : "成绩 " + w.result.toFixed(1) + " 秒";
-    return (
-      "<h2>第 " +
-      weekNumber(a.day) +
-      ' 周 · 校内赛</h2><div class="week">' +
-      schedule +
-      "</div><p>听课 " +
-      w.lessons +
-      "/2　跑圈 " +
-      w.laps +
-      "/2　" +
-      (w.bonus ? "✓ 已获 120 金" : "达成 +120 金") +
-      "<br>单圈目标 " +
-      raceGoal(a.day) +
-      " 秒 · " +
-      status +
-      "</p>" +
-      '<div class="sites">' +
-      button("board", "大厅公告栏") +
-      button("go/training_ground", "前往训练场") +
-      "</div>" +
-      (a.lastWeek ? "<p>上周 · " + recap(a.lastWeek, a.day - 7) + "</p>" : "")
-    );
-  }
-  private residenceDirectory(place: Place) {
-    if (place !== "dormitory" && !isHall(place) && !isRoom(place)) return "";
-    const current = homeOf(this.g.a.player).place;
-    const entries = hallIds.filter((h) => place === "dormitory" || houseOf(h) === houseOf(place));
-    return (
-      '<details class="room-directory" ' +
-      (place === "dormitory" ? "" : "open") +
-      "><summary>寮内门牌 · 选择寝室步行前往</summary>" +
-      entries
-        .map(
-          (h) =>
-            "<h2>" +
-            names[h] +
-            '</h2><div class="sites">' +
-            roomsOn(h)
-              .map((room) =>
-                button(
-                  "go/" + room,
-                  (current === room ? "★ " : "") + roomNumber(room) + " · " + nameplate(room),
-                  room === place ? "primary" : "",
-                ),
-              )
-              .join("") +
-            "</div>",
-        )
-        .join("") +
-      "</details>"
-    );
-  }
-  private staffJournal(id: StaffId) {
-    const a = this.g.a;
-    const work = duties[id];
-    const done = work.filter((d) => onRecord(a, d)).length;
-    const cards = work.map((task) => {
-      const finished = onRecord(a, task);
-      const status = finished ? "已完成" : shiftMinutes + " 分钟";
-      return button(
-        "shift/" + task.event,
-        (finished ? "✓ " : "◇ ") + task.title + "<small>" + names[task.place] + " · " + status + "</small>",
-      );
-    });
-    const hint = done === work.length
-      ? "今天的值勤都完成了，辛苦了！"
-      : "点选工作，自动前往值勤地点。每项津贴 " + shiftPay + " 金。";
-    return `<h2>今日值勤　${done} / ${work.length}</h2><div class="tasks">${cards.join("")}</div>
-      <p>${hint}　学识 ${a.knowledge}</p>`;
   }
   private render(page: Page) {
     const g = this.g,
@@ -824,50 +609,8 @@ export class Hud {
         return clockPanel(g, dayName(a.day));
       case "people":
         return this.people.render();
-      case "map": {
-        const z = g.zone;
-        return (
-          '<div class="mapbody"><div class="local"><canvas></canvas><div class="switch"><p>' +
-          (this.wide ? "点击地名步行" : "红点是你 · 蓝点是其他人") +
-          "</p>" +
-          button("switchMap", this.wide ? "本区详情" : "学园全景") +
-          '</div></div><div class="routes">' +
-          regions
-            .map((id) =>
-              button(
-                "go/" + id,
-                "<b>" +
-                  names[id] +
-                  "</b><small>" +
-                  (id === a.place
-                    ? "当前"
-                    : id === regionOf(a.place)
-                      ? "回一楼"
-                      : route(a.place, id).length + " 段路") +
-                  "</small>",
-                id === regionOf(a.place) ? "primary" : "",
-              ),
-            )
-            .join("") +
-          "</div></div>" +
-          this.residenceDirectory(z.id) +
-          "<h2>" +
-          names[z.id] +
-          ' · 自动寻路</h2><div class="sites">' +
-          z.sites
-            .map((s, i) => {
-              const task = dutyAt(a, s.event);
-              return button("locate/" + i, task ? task.title : s.label);
-            })
-            .filter((_, i) => z.sites.findIndex((s) => s.label === z.sites[i]!.label) === i)
-            .join("") +
-          "</div>" +
-          '<h2>附近的人物</h2><div class="sites">' +
-          (g.walkers.map((w) => button("find/" + w.id, roster[w.id]!)).join("") ||
-            "<small>此刻四周很安静。</small>") +
-          "</div>"
-        );
-      }
+      case "map":
+        return mapPanel(g, this.wide);
       case "bag":
         return (
           "<p>体力 " +
@@ -896,80 +639,7 @@ export class Hud {
           "</footer>"
         );
       case "journal":
-        return (
-          '<div class="switch"><b>' +
-          roster[a.player] +
-          " · " +
-          homeOf(a.player).label +
-          "</b>" +
-          (!g.lap ? button("home", isStudent(a.player) ? "回寝室" : "回办公室") : "") +
-          button("mine", "个人回忆") +
-          "</div>" +
-          (a.player === "trainer"
-            ? '<div class="sites">' +
-              button(
-                "team",
-                "担当 · " + (a.team.lead ? roster[a.team.lead] : "选择学员") + "　训练档案",
-                "primary",
-              ) +
-              "</div>"
-            : "") +
-          (a.tokyoBest ? "<p>东京赛场 · 个人最佳 " + a.tokyoBest.toFixed(1) + " 秒</p>" : "") +
-          (isStaff(a.player) ? this.staffJournal(a.player) :
-            "<p>" + (a.player === "trainer" ? "本周指导 " + a.week.laps + " 圈" : "体能 " + a.fitness) +
-            "　学识 " + a.knowledge +
-            (isStudent(a.player) ? "　最佳圈速 " + (a.record ? a.record.toFixed(1) + " 秒" : "—") : "") + "</p>") +
-          '<div class="tour"><h2>迎新巡礼　' +
-          Math.max(0, a.tourStep) +
-          " / 7</h2><p>从两寮之间出发，经过正门、林荫大道、拱廊和喷泉，走进钟楼大厅。</p>" +
-          (a.tourStep === tour.length
-            ? "已完成 · 获得 200 金和 3 个面包"
-            : button(
-                "follow",
-                a.tourStep < 0 ? "出发去宿舍" : "继续前往" + tour[a.tourStep]!.label,
-                "primary",
-              )) +
-          "</div>" +
-          (isStaff(a.player) ? "" : `<h2>今日课程</h2><div class="tasks">${button("go/classroom", weekend(a.day) ? "周末休课 · 前往教室" : a.done.includes("lesson") ? "✓ 上午课已完成" : a.minute < 720 ? "战术教室 · 中午前听课" : "明早开课 · 查看教室")}${button("home", a.player === "trainer" ? "返回办公室" : "返回寝室")}</div>`) +
-          a.bookings.map((b) => this.datePlan(b)).join("") +
-          (a.done.includes("shopping") ? "<h2>✓ 今天已结伴逛完商店街</h2>" : "") +
-          (isStaff(a.player) ? "" : this.appointment() + this.calendar() + this.outing()) +
-          '<h2>今日安排</h2><div class="tasks">' +
-          tasks
-            .filter((t) => !isStaff(a.player) || t.flag !== "practice")
-            .map((t) =>
-              button(
-                "go/" + t.place,
-                "<span>" +
-                  (a.done.includes(t.flag) ? "✓ " : "◇ ") +
-                  t.title +
-                  "</span><small>" +
-                  (a.done.includes(t.flag) ? "已完成" : "+" + t.reward + " 金") +
-                  "</small>",
-              ),
-            )
-            .join("") +
-          "</div><h2>校园集章　" +
-          a.visited.filter((p) => stamps.includes(p)).length +
-          " / " +
-          stamps.length +
-          "</h2><p>" +
-          a.visited
-            .filter((p) => stamps.includes(p))
-            .map((id) => names[id])
-            .join(" · ") +
-          "</p><p>探索足迹 · " +
-          new Set(a.visited.map(regionOf)).size +
-          " / " +
-          regions.length +
-          "</p><footer>" +
-          button(
-            "map",
-            stamps.every((p) => a.visited.includes(p)) ? "已领取 300 金" : "走遍校园可得 300 金",
-            "primary",
-          ) +
-          "</footer>"
-        );
+        return journalPanel(g);
       case "motions":
         return motionGallery(a.player, a.race);
       case "wardrobe":
@@ -1033,25 +703,5 @@ export class Hud {
           "</footer>"
         );
     }
-  }
-  private drawMap() {
-    const canvas = get<HTMLCanvasElement>(".local canvas");
-    const z = this.g.zone;
-    this.view.guide(canvas, this.wide);
-    canvas.onclick = (e) => {
-      const d = canvas.getBoundingClientRect();
-      if (this.wide) {
-        const to = regionAt(
-          ((e.clientX - d.left) / d.width) * canvas.width,
-          ((e.clientY - d.top) / d.height) * canvas.height,
-        );
-        if (to) this.g.travel(to);
-        return;
-      }
-      const p = { x: ((e.clientX - d.left) / d.width) * z.w, y: ((e.clientY - d.top) / d.height) * z.h };
-      const target = [...z.exits, ...this.g.walkers].find((t) => Math.hypot(t.x - p.x, t.y - p.y) < z.w / 45);
-      this.g.open(null);
-      this.g.moveTo(p, target);
-    };
   }
 }

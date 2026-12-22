@@ -11,9 +11,8 @@ import type { Campus } from "../game/simulation";
 import { isExit } from "../game/navigation";
 import { names, round, world } from "../game/world";
 import { speedLabel } from "./clock";
+import { button } from "./elements";
 
-const button = (cmd: string, label: string, style = "") =>
-  '<button class="' + style + '" data-do="' + cmd + '">' + label + "</button>";
 const escapeText = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 const time = (e: { day: number; minute: number }) => "春 " + e.day + " 日 · " + clock(e.minute);
 type Tab = "today" | "memories" | "news" | "leisure";
