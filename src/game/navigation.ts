@@ -12,6 +12,11 @@ export function isExit(e: Exit, p: Point) {
   return Math.abs(along) < 0.48 && Math.abs(across) <= e.radius;
 }
 
+// Travellers can pause on a portal. Saved feet belong on its interior landing.
+export function landing(z: Zone, p: Point) {
+  return z.exits.find((e) => isExit(e, p))?.spawn ?? p;
+}
+
 // Breadth first over the small grid. All eight directions take one step.
 // Keep the approach on the reachable side of an object and avoid incidental exits.
 const directions = [

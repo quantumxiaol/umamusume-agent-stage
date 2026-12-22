@@ -5,25 +5,25 @@ import { names } from "../game/world";
 import { portrait } from "./directory";
 
 function summary(a: Progress) {
-  return `春 ${a.day} 日 · ${clock(a.minute)}　${roster[a.player]} · ${names[a.place]}`;
+  const count = 1 + Object.values(a.lives).filter((p) => !p.unplayed).length;
+  return `春 ${a.day} 日 · ${clock(a.minute)}　${roster[a.player]} · ${names[a.place]}　已解锁角色档 ${count} 个`;
 }
 
 export function backupPanel(g: Campus) {
-  if (g.lap) return '<p>请先结束本次计时，再管理学园存档。</p><footer><button data-do="options">返回设置</button></footer>';
   const a = g.a;
   return `<div class="save-current">${portrait(a.player, a.race)}
     <div><small>当前学园</small><b>${summary(a)}</b></div></div>
     <p>一次备份整个学园，包括所有角色的进度、约定、回忆和手动摘录。请妥善保管下载的 JSON 文件。</p>
     <div class="save-actions">
-      <button class="primary" data-export>导出存档</button>
-      <button data-import>导入存档</button>
+      <button class="primary" data-export>导出本地存档</button>
+      <button data-import>导入本地存档</button>
       <input hidden type="file" accept=".json,application/json" aria-label="选择学园存档">
     </div>
     <p role="status" aria-live="polite">文件只在本机读取，确认后才会替换当前学园。</p>
     <div class="save-preview" hidden>
       <small>即将导入</small><b></b>
       <p>确认后会覆盖本机所有角色的进度，无法撤销。建议先导出当前存档。</p>
-      <footer><button data-cancel>取消</button><button class="danger" data-confirm>确认覆盖</button></footer>
+      <footer><button data-cancel>取消</button><button class="danger" data-confirm>确认覆盖当前进度</button></footer>
     </div>
     <footer><button data-do="options">返回设置</button></footer>`;
 }
@@ -34,7 +34,9 @@ function download(a: Progress) {
   readBackup(text);
   const blob = new Blob([text], { type: "application/json" });
   const link = document.createElement("a");
-  link.download = `tracen-day${a.day}-${clock(a.minute).replace(":", "")}-${a.player}.json`;
+  const date = new Date();
+  const two = (n: number) => String(n).padStart(2, "0");
+  link.download = `tracen-campus-day${a.day}-${date.getFullYear()}${two(date.getMonth() + 1)}${two(date.getDate())}.json`;
   link.href = URL.createObjectURL(blob);
   try {
     document.body.append(link);
@@ -70,7 +72,7 @@ export function bindBackup(panel: HTMLElement, g: Campus) {
     pending = undefined;
     preview.hidden = true;
     if (chosen.size > maxBackupBytes) {
-      status.textContent = "存档超过 8 MB，未导入。";
+      status.textContent = "存档超过 2 MB，未导入。";
       return;
     }
     button("import").disabled = true;

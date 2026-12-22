@@ -18,6 +18,7 @@ export class TalkPanel {
     const target = connection(new URL(location.href), code);
     this.enabled = !!target;
     this.chat = new Conversation(g, browserTransport(target));
+    g.onReplace = () => this.chat.reset();
     this.chat.onChange = () => this.render();
   }
   get active() { return this.chat.active; }

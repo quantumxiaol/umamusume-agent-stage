@@ -417,6 +417,14 @@ export class Conversation {
     this.walker.moving = false;
     this.change("ready", "已停止");
   }
+  reset() {
+    this.close();
+    this.recent.clear();
+    this.thread = { receipts: [], history: [] };
+    this.save = undefined;
+    this.retry = undefined;
+    this.lastText = "";
+  }
   close() {
     if (!this.walker) return;
     const w = this.walker;

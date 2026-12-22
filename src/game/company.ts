@@ -1,6 +1,6 @@
 import { appointments, isStudent, slotFor } from "./invitations";
 import type { Progress } from "./life";
-import { free, isExit, path } from "./navigation";
+import { free, isExit, landing, path } from "./navigation";
 import { agenda } from "./schedule";
 import { dist, point, round, world, type Facing, type Point, type Zone } from "./world";
 
@@ -69,13 +69,13 @@ export function readCompany(a: Progress, raw: unknown): Companion[] {
       !["up", "down", "left", "right"].includes(m.facing) ||
       !Number.isFinite(m.x) ||
       !Number.isFinite(m.y) ||
-      !free(z, m.x, m.y) ||
-      z.exits.some((e) => isExit(e, m))
+      !free(z, m.x, m.y)
     )
       continue;
     const until = freeUntil(a, m.id);
     if (until <= a.minute || !Number.isInteger(m.until) || m.until <= a.minute) continue;
-    const { x, y, id, joined, distance, facing } = m;
+    const { id, joined, distance, facing } = m;
+    const { x, y } = landing(z, m);
     group.push({ x, y, id, joined, distance, facing, moving: false, until });
     if (group.length === maxCompany) break;
   }

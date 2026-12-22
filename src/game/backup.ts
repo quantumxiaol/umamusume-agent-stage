@@ -1,10 +1,13 @@
 import { saveString } from "./archive";
 import { fresh, personal, restore, type Progress } from "./life";
+import { landing } from "./navigation";
+import { makeLife } from "./pastimes";
+import { places, world, type Point } from "./world";
 import { roster } from "./roles";
 
-export const maxBackupBytes = 8 * 1024 * 1024;
+export const maxBackupBytes = 2 * 1024 * 1024;
 const format = "tracen-campus";
-const version = 1;
+const version = 2;
 
 export function exportBackup(a: Progress) {
   // Paths and animation phases are transient. Preserve each companion's feet
@@ -37,11 +40,34 @@ function checkKeys(value: unknown, depth = 0) {
   }
 }
 
+// Only documented defaults may be added before the lossless round trip.
+function migrateV1(a: Progress) {
+  if (!a.town.life?.needs || !Object.keys(a.town.life.needs).length) throw Error("Missing life");
+  a.town.life.needs = { ...makeLife(a.day).needs, ...a.town.life.needs };
+  for (const slot of [a, ...Object.values(a.lives)]) {
+    if (!Object.hasOwn(slot, "tokyoBest")) slot.tokyoBest = 0;
+    if (!Object.hasOwn(slot.bag, "bento")) slot.bag.bento = 0;
+  }
+}
+
+function migrateDoors(a: Progress) {
+  for (const slot of [a, ...Object.values(a.lives)]) {
+    if (!places.includes(slot.place)) throw Error("Unknown place");
+    const moveOffDoor = (p: Point) => {
+      if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) throw Error("Invalid position");
+      const { x, y } = landing(world[slot.place], p);
+      Object.assign(p, { x, y });
+    };
+    moveOffDoor(slot.pos);
+    if (slot === a) a.companions.forEach(moveOffDoor);
+  }
+}
+
 export function readBackup(text: string): Progress {
   if (text.length > maxBackupBytes || new TextEncoder().encode(text).byteLength > maxBackupBytes)
     throw Error("Backup too large");
   const file = JSON.parse(text);
-  if (file?.format !== format || file.version !== version || !file.campus) throw Error("Unknown backup");
+  if (file?.format !== format || ![1, version].includes(file.version) || !file.campus) throw Error("Unknown backup");
   const data = file.campus;
   checkKeys(data);
   const fields = personal(fresh());
@@ -56,6 +82,8 @@ export function readBackup(text: string): Progress {
     !town?.archiveV1 || !Array.isArray(companions) || !Number.isSafeInteger(day) ||
     typeof minute !== "number" || typeof muted !== "boolean"
   ) throw Error("Invalid campus");
+  if (file.version === 1) migrateV1(data);
+  migrateDoors(data);
   const result = restore(JSON.stringify(data));
   if (!same(data, JSON.parse(saveString(result)))) throw Error("Incomplete backup");
   return result;

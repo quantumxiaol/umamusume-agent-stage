@@ -26,7 +26,7 @@ function sample() {
 it("moves the whole campus, notes and accepted invitations to a different game exactly once", () => {
   const source = sample();
   const file = exportBackup(source.a);
-  expect(file).not.toMatch(/session_id|access_key|user_uuid/);
+  expect(file).not.toMatch(/session_id|access_key|user_uuid|tracen\.stage\.owner/);
   const g = new Campus();
   g.speed = 10;
   g.open("backup");
@@ -77,7 +77,7 @@ it("rejects truncated files, unsupported formats and silent profile, diary or ap
   const data = JSON.parse(file);
   const { campus } = data;
   const fields = [
-    [data, "version", 2],
+    [data, "version", 3],
     [campus, "coins", -10],
     [campus, "player", ["trainer"]],
     [campus, "session_id", "unused"],
@@ -122,7 +122,7 @@ it("downloads a self-contained JSON blob with a descriptive name, then releases 
     bindBackup(panel, g);
     download.onclick();
     expect(link.click).toHaveBeenCalledOnce();
-    expect(link.download).toBe("tracen-day2-1250-special-week.json");
+    expect(link.download).toMatch(/^tracen-campus-day2-\d{8}\.json$/);
     const blob = resolveObjectURL(link.href)!;
     expect(blob.type).toBe("application/json");
     expect(readBackup(await blob.text())).toEqual(g.a);
@@ -149,10 +149,11 @@ it("requires an active preview and explicit confirmation, even if a file finishe
     querySelector: (s: string) => s.includes("input") ? input : s.includes("confirm") ? confirm
       : s.includes("cancel") ? cancel : s === ".save-preview" ? preview : { focus: vi.fn() },
   } as unknown as HTMLElement;
-  expect(backupPanel(g)).toContain("导出存档");
+  expect(backupPanel(g)).toContain("导出本地存档");
   bindBackup(panel, g);
   await input.onchange();
   expect(label.textContent).toContain("特别周");
+  expect(label.textContent).toContain("已解锁角色档 2 个");
   expect(preview.hidden).toBe(false);
   expect(g.a.player).toBe("trainer");
   cancel.onclick();
@@ -169,4 +170,35 @@ it("requires an active preview and explicit confirmation, even if a file finishe
   await input.onchange();
   confirm.onclick();
   expect(g.a.player).toBe("special-week");
+});
+
+it("migrates older defaults and door positions without forgiving corrupt values", () => {
+  const g = sample();
+  const file = JSON.parse(exportBackup(g.a));
+  file.version = 1;
+  const door = g.zone.exits[0]!;
+  file.campus.pos = { x: door.x, y: door.y };
+  delete file.campus.lives.trainer.tokyoBest;
+  delete file.campus.town.life.needs[id];
+  const old = readBackup(JSON.stringify(file));
+  expect(old.pos).toEqual(door.spawn);
+  expect(old.lives.trainer!.tokyoBest).toBe(0);
+  expect(old.town.life.needs[id]).toBeDefined();
+  file.campus.coins = -1;
+  expect(() => readBackup(JSON.stringify(file))).toThrow();
+});
+
+it("keeps a teammate recruited on a door on immediate reload and export", () => {
+  const g = new Campus();
+  go(g, "main_lobby");
+  const w = g.walkers.find((w) => w.id === id)!;
+  const door = g.zone.exits[0]!;
+  g.a.pos = { ...door.spawn };
+  Object.assign(w, { x: door.x, y: door.y });
+  g.stageFocus = w;
+  expect(g.join(id)).toBe(true);
+  expect(g.a.companions[0]).toMatchObject(door.spawn);
+  expect(readBackup(exportBackup(g.a)).companions).toEqual(g.a.companions);
+  Object.assign(g.a.companions[0]!, { x: door.x, y: door.y });
+  expect(new Campus(saveString(g.a)).a.companions[0]).toMatchObject(door.spawn);
 });

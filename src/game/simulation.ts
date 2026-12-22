@@ -39,7 +39,7 @@ import {
 } from "./invitations";
 import { studentAt, type Posture } from "./schedule";
 import { itinerary, position } from "./itinerary";
-import { free, isExit, path, route } from "./navigation";
+import { free, isExit, landing, path, route } from "./navigation";
 import {
   checkpoints,
   riverCourse,
@@ -142,6 +142,7 @@ export class Campus {
   coaching: Coaching | null = null;
   music = false;
   onSound: (cue: "click" | "travel" | "reward") => void = () => {};
+  onReplace = () => {};
   onSave: (a: Progress) => void = () => {};
   observing: string | null = null;
   private playSpeed = 1;
@@ -237,10 +238,10 @@ export class Campus {
     delete w.returning;
     const until = freeUntil(this.a, id);
     interruptFreeTime(this.a, id, this.a.minute, until);
+    const { x, y } = landing(this.zone, w);
+    Object.assign(w, { x, y, moving: false });
     this.a.companions.push({
-      id,
-      x: w.x,
-      y: w.y,
+      id, x, y,
       moving: false,
       facing: w.facing,
       distance,
@@ -855,7 +856,7 @@ export class Campus {
     this.toast("新学期开始了！");
   }
   importBackup(candidate: Progress) {
-    if (this.page !== "backup" || this.lap || this.coaching || this.observing) return false;
+    if (this.page !== "backup") return false;
     // Exercise the regular reload path on an isolated campus before changing
     // storage. A failed schedule rebuild or write leaves both originals intact.
     let next: Progress;
@@ -870,6 +871,7 @@ export class Campus {
     return true;
   }
   private replaceCampus(next: Progress) {
+    this.onReplace();
     this.cancel();
     this.sprint = false;
     this.coaching = null;
@@ -911,7 +913,7 @@ export class Campus {
       const s = studentAt(id, this.a.minute, this.a.day, this.a.town.walks, this.a.town.life),
         area = world[s.place];
       this.a.place = s.place;
-      this.a.pos = { ...(area.exits.find((e) => isExit(e, s.pos))?.spawn ?? s.pos) };
+      this.a.pos = { ...landing(area, s.pos) };
       this.a.visited = [s.place];
     }
     if (race !== undefined) this.a.race = race && isStudent(id);
