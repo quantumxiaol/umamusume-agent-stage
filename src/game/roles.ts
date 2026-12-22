@@ -12,6 +12,9 @@ export const residents = Object.keys(students);
 export const staffIds = Object.keys(staff) as StaffId[];
 export const walkers = [...residents, ...staffIds];
 export const roster: Record<string, string> = { ...students, ...staff, trainer: "训练员" };
+export const looks = { trainer: "经典 T", "trainer-man": "男训练员", "trainer-woman": "女训练员" };
+export type Look = keyof typeof looks;
+export const isLook = (id: unknown): id is Look => typeof id === "string" && Object.hasOwn(looks, id);
 export const directory = ["trainer", ...staffIds, ...residents];
 export const staffRoles: Record<StaffId, string> = {
   "akikawa-yayoi": "学园理事长",
@@ -26,4 +29,4 @@ export function bundle(id: string, race = false, look = "trainer") {
   if (id === "trainer") return look;
   return isStudent(id) ? id + (race ? "-race-outfit" : "-uniform") : id;
 }
-export const bundles = residents.flatMap((id) => [bundle(id), bundle(id, true)]).concat("trainer", "trainer-man", "trainer-woman", staffIds);
+export const bundles = residents.flatMap((id) => [bundle(id), bundle(id, true)]).concat(Object.keys(looks), staffIds);

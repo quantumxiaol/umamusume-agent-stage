@@ -1,5 +1,5 @@
 import { validNotebook, type Notebook } from "./vignettes";
-import { profile, validTrainer, type Trainer } from "./trainer";
+import { migrateTrainer, profile, validTrainer, type Trainer } from "./trainer";
 import { readAlbum, type Album } from "./bonds";
 import { bondLetters, overnightMail, validMail, type Mail } from "./letters";
 import { expandMail, expandTown } from "./archive";
@@ -115,6 +115,7 @@ function parseProfile(a: Progress) {
   try {
     if (!validMail(a)) delete a.mail;
     if (!validNotebook(a)) delete a.notebook;
+    migrateTrainer(a);
     if (!validTrainer(a)) delete a.trainerProfile;
     readAlbum(a, a.day);
     a.team = readTeam(a.team);

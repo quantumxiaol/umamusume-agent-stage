@@ -24,17 +24,54 @@
 }
 .stationery textarea { resize: vertical; }
 .career > div, .looks { display: flex; align-items: center; gap: 8px; }
-.career button { margin-left: auto; }
-.career .portrait { width: 58px; height: 64px; flex: none; }
-.looks label { flex: 1; min-width: 0; text-align: center; font-size: 14px; cursor: pointer; padding: 6px; }
+.career button { margin-left: auto; flex: none; }
+.career b { min-width: 0; flex: 1; }
+.career small span, .career-totals span { display: inline-block; }
+.career-totals { display: flex; flex-wrap: wrap; column-gap: 16px; }
+.profile-form fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.profile-form legend { padding: 0; margin-bottom: 5px; }
+.profile-form [role=status]:empty { display: none; }
+.personal-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.28fr); gap: 12px; }
+.personal-fields label { min-width: 0; }
+.career .portrait { width: 58px; height: 64px; flex: none; margin: 0; }
+.looks label {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  white-space: nowrap;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 8px 2px;
+  border-radius: 8px;
+  background: #fff1c6;
+  box-shadow: inset 0 0 0 1px #e9be71;
+}
+.looks label:hover { background: #ffeab2; }
+.looks label:focus-within { outline: 2px solid #915025; }
+.looks input { position: absolute; right: 6px; top: 6px; margin: 0; accent-color: #ae4725; }
+.window :is(.cast, .people-list, .person-head, .switch, .save-current) { overflow-wrap: anywhere; }
+.window:is(.wardrobe, .journal) .switch { flex-wrap: wrap; }
 .looks label:has(:checked) { background: #ffe49d; border-radius: 8px; box-shadow: inset 0 0 0 2px #d68336; }
-.looks .portrait { display: block; margin: 0 auto 4px; max-width: 100%; }
+.looks .portrait { margin: 0 auto 4px; width: min(100%, 96px); height: auto; aspect-ratio: 1; }
 .looks { margin-bottom: 14px; }
 @media (max-width: 540px) {
   .stationery { padding: 10px; }
-  .looks { gap: 2px; }
+  .looks { gap: 5px; }
+  .career-totals { display: grid; grid-template-columns: auto 1fr; }
+  .looks .portrait { width: min(100%, 76px); }
+  .personal-fields { gap: 8px; }
   .looks label { font-size: 12px; padding: 4px; }
-  .career > div { flex-wrap: wrap; }
+}
+
+@media (max-height: 690px) {
+  .trainer-card .inside { padding-block: 5px; }
+  .profile-form { margin: 0 0 7px; padding: 7px 10px; line-height: 1.35; }
+  .profile-form :is(input:not([type=radio]), textarea, select) { padding: 5px; margin: 3px 0 6px; }
+  .profile-form textarea { height: 4em; }
+  .profile-form .looks { margin-bottom: 7px; }
+  .profile-form .looks .portrait { width: min(100%, 64px); }
+  .profile-form > small { display: block; font-size: 12px; }
 }
 
 .encounter-echo {
@@ -46,7 +83,6 @@
 @media (max-width: 440px) {
   .window:is(.team, .wardrobe) header h1 { font-size: 16px; }
   .window:is(.team, .wardrobe) header .student-filter { width: 31%; }
-  .wardrobe .switch { flex-wrap: wrap; }
 }
 .stationery summary { cursor: pointer; font-weight: bold; padding-block: 5px; }
 .envelope { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
@@ -54,4 +90,5 @@
 .envelope div { flex: 1; min-width: 114px; }
 .envelope small { display: block; }
 .mail .stationery button { white-space: normal; margin-block: 3px; }
-.envelope [data-ai] { flex-basis: 100%; }
+.envelope [data-ai], .envelope [role=status] { flex-basis: 100%; }
+.envelope [role=status]:empty { display: none; }

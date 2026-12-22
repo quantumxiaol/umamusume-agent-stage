@@ -3,11 +3,12 @@ import { fresh, personal, restore, type Progress } from "./life";
 import { landing } from "./navigation";
 import { makeLife } from "./pastimes";
 import { places, world, type Point } from "./world";
+import { migrateTrainer } from "./trainer";
 import { roster } from "./roles";
 
 export const maxBackupBytes = 2 * 1024 * 1024;
 const format = "tracen-campus";
-const version = 2;
+const version = 3;
 
 export function exportBackup(a: Progress) {
   // Paths and animation phases are transient. Preserve each companion's feet
@@ -67,7 +68,7 @@ export function readBackup(text: string): Progress {
   if (text.length > maxBackupBytes || new TextEncoder().encode(text).byteLength > maxBackupBytes)
     throw Error("Backup too large");
   const file = JSON.parse(text);
-  if (file?.format !== format || ![1, version].includes(file.version) || !file.campus) throw Error("Unknown backup");
+  if (file?.format !== format || ![1, 2, version].includes(file.version) || !file.campus) throw Error("Unknown backup");
   const data = file.campus;
   checkKeys(data);
   const fields = personal(fresh());
@@ -84,6 +85,11 @@ export function readBackup(text: string): Progress {
     typeof minute !== "number" || typeof muted !== "boolean"
   ) throw Error("Invalid campus");
   if (file.version === 1) migrateV1(data);
+  if (file.version < 3) {
+    const a = data as Progress;
+    migrateTrainer(a);
+    if (a.lives.trainer) migrateTrainer(a.lives.trainer);
+  }
   migrateDoors(data);
   const result = restore(JSON.stringify(data));
   if (!same(data, JSON.parse(saveString(result)))) throw Error("Incomplete backup");

@@ -93,9 +93,11 @@ export function overnightMail(p: Profile, day: number) {
       const t = (p.trainerProfile ??= profile(p));
       const peer = p.team.lead ?? Object.keys(p.hearts).filter(id => validPeer(p, id) && p.hearts[id]! > 0)
         .sort((a, b) => p.hearts[b]! - p.hearts[a]!)[0] ?? "hayakawa-tazuna";
+      for (let i = t.notified + 1; i <= level; i++) {
+        inbox(p).pending.push({ day: day + 1, peer, kind: "promotion",
+          text: "恭喜晋升为" + ranks[i] + "！平时写下的每一页训练记录，都有了新的意义。今后也请多关照。" });
+      }
       t.notified = level;
-      inbox(p).pending.push({ day: day + 1, peer, kind: "promotion",
-        text: "恭喜晋升为" + ranks[level] + "！平时写下的每一页训练记录，都有了新的意义。今后也请多关照。" });
     }
   }
   deliver(p, day + 1);

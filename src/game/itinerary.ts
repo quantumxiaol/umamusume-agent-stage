@@ -1,4 +1,5 @@
 import { clock, roster, type Progress, type Profile } from "./life";
+import { displayName } from "./trainer";
 import { activePlan } from "./friendship";
 import { activities, appointments, slotFor, practiceTime, expired } from "./invitations";
 import { agenda, scheduled, studentAt, type Posture } from "./schedule";
@@ -26,7 +27,7 @@ export function itinerary(a: Progress, id: string) {
               ...(s.leave >= end ? [{ ...s, at: end }] : []),
             ],
       );
-      slots.push({ at: start, leave: end - 1, place, pos, label: "和" + roster[partner] + " · " + title });
+      slots.push({ at: start, leave: end - 1, place, pos, label: "和" + displayName(a, partner) + " · " + title });
     }
   }
   return slots.sort((x, y) => x.at - y.at);
@@ -46,7 +47,7 @@ export function position(g: Campus, id: string, profiles: Profile[]): Posture {
       pos: point(member.x, member.y),
       facing: member.facing,
       moving: member.moving,
-      label: "和" + roster[a.player] + "同行至 " + clock(member.until),
+      label: "和" + displayName(a) + "同行至 " + clock(member.until),
     };
   const state = studentAt(id, a.minute, a.day, a.town.walks, a.town.life);
   for (const p of profiles) {

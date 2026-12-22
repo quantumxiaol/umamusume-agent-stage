@@ -1,6 +1,6 @@
 import { animated, clipURL, motions, specification, type Motion } from "../art/animation";
 import { actorURL, baseFrame } from "../art/actors";
-import { isStaff, residents, staffIds, staffRoles, type StaffId } from "../game/roles";
+import { isLook, isStaff, looks as trainerLooks, residents, staffIds, staffRoles, type Look } from "../game/roles";
 import { bundle, roster } from "../game/life";
 import "./motions.css";
 
@@ -21,9 +21,10 @@ const labels: Record<Motion, string> = {
 };
 const facings: Record<string, string> = { down: "正面", left: "向左", right: "向右", up: "背面" };
 
-const subjects = [...staffIds, ...residents.filter((id) => animated.has(bundle(id)) || animated.has(bundle(id, true)))];
+const subjectLabel = (id: string) => isLook(id) ? (id === "trainer" ? "训练员 · " : "") + trainerLooks[id] : roster[id];
+const subjects = [...Object.keys(trainerLooks), ...staffIds, ...residents.filter((id) => animated.has(bundle(id)) || animated.has(bundle(id, true)))];
 
-function showStaff(grid: HTMLElement, id: StaffId) {
+function showBase(grid: HTMLElement, id: string) {
   for (const moving of [false, true]) {
     for (const face of ["down", "left", "right", "up"] as const) {
       const figure = document.createElement("figure");
@@ -49,10 +50,10 @@ function showStaff(grid: HTMLElement, id: StaffId) {
   }
 }
 
-export function motionGallery(player: string, race: boolean) {
-  const current = subjects.includes(player) ? player : "silence-suzuka";
+export function motionGallery(player: string, race: boolean, look: Look = "trainer") {
+  const current = player === "trainer" ? look : subjects.includes(player) ? player : "silence-suzuka";
   const options = subjects
-    .map((id) => `<option value="${id}"${id === current ? " selected" : ""}>${roster[id]}</option>`)
+    .map((id) => `<option value="${id}"${id === current ? " selected" : ""}>${subjectLabel(id)}</option>`)
     .join("");
   return `<div class="gallery-tools">
     <div class="gallery-student">
@@ -80,11 +81,12 @@ export function bindGallery(panel: HTMLElement) {
     const id = select.value;
     grid.replaceChildren();
     const staffLook = panel.querySelector<HTMLElement>(".staff-look")!;
-    staffLook.hidden = !isStaff(id);
-    for (const look of looks) look.hidden = isStaff(id);
-    if (isStaff(id)) {
-      staffLook.textContent = staffRoles[id] + " · 工作装";
-      return showStaff(grid, id);
+    const basic = isStaff(id) || isLook(id);
+    staffLook.hidden = !basic;
+    for (const look of looks) look.hidden = basic;
+    if (basic) {
+      staffLook.textContent = isStaff(id) ? staffRoles[id] + " · 工作装" : "训练员 · 四向动作";
+      return showBase(grid, id);
     }
     if (!animated.has(bundle(id, race))) race = !race;
     const key = bundle(id, race);

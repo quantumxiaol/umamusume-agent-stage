@@ -6,6 +6,7 @@ import { stageSnapshot, type StageSession, type turnRequest } from "../src/agent
 import { removePin, sharedHistory } from "../src/game/community";
 import { roster } from "../src/game/life";
 import { free } from "../src/game/navigation";
+import { editTrainer } from "../src/game/trainer";
 import { Campus } from "../src/game/simulation";
 import { dist, point, type Point } from "../src/game/world";
 import { go } from "./helpers";
@@ -405,4 +406,33 @@ it("rejects a different target, unconfirmed departures, invalid distances and ol
     expect(g.a.companions).toHaveLength(0);
     chat.close();
   }
+});
+
+it("refreshes a changed trainer card without re-identifying the player or repeating it every turn", async () => {
+  const { g, chat, requests, calls } = setup((turn, index) => result(turn, index));
+  g.change("trainer");
+  go(g, "main_lobby");
+  const w = g.walkers.find(npc => npc.id === id)!;
+  const card = { name: "北原", gender: "male", ageGroup: "30-39", look: "trainer-man", bio: "来自府中" };
+  editTrainer(g.a, card);
+  g.interact(w);
+  await chat.open(w);
+  await chat.send("早上好");
+  const first = requests()[0]!;
+  expect(first.live_stage).toEqual(stageSnapshot(g, id));
+  expect(first.events[0]!.content).toContain(card.bio);
+  chat.close();
+  g.open(null);
+  editTrainer(g.a, { ...card, name: "小北", bio: "喜欢摄影" });
+  g.interact(w);
+  await chat.open(w);
+  await chat.send("有空吗");
+  await chat.send("今天呢");
+  const [, second, third] = requests();
+  expect(second!.events[0]!.content).toContain("喜欢摄影");
+  expect(third!.events).toEqual([{ event_type: "dialogue", content: "今天呢" }]);
+  expect(third!.live_stage).toEqual(stageSnapshot(g, id));
+  expect(calls.filter(c => c.route.startsWith("sessions"))).toHaveLength(1);
+  chat.pin(2);
+  expect(sharedHistory(g.a, id)).toContain("小北「今天呢」");
 });

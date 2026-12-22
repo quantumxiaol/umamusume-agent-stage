@@ -211,19 +211,23 @@ export function lines(e: Pick<Meeting, "place" | "variant" | "pastime">) {
   return common[e.variant] ?? scenes[e.place] ?? common[0];
 }
 export function describe(e: Entry) {
+  return describeWithTrainer(e, people.trainer!);
+}
+export function describeWithTrainer(e: Entry, trainerName: string) {
+  const other = e.other === "trainer" ? trainerName : e.other ? people[e.other] : "";
   if (e.kind === "shift" && e.note) return "值勤 · " + e.note;
   if (e.kind === "leisure" && e.pastime) return "自由活动 · " + pastimes[e.pastime].title;
   if (e.kind === "routine") return "自主练习 · " + (projects[e.place] ?? names[e.place]);
   if (e.kind === "pin") return e.note ?? "";
-  if (e.kind === "letter") return "书信往来 · " + (e.other ? people[e.other] + " · " : "") + (e.note ?? "来信");
-  if (e.kind === "story") return (e.other ? "和" + people[e.other] + " · " : "") + (e.note ?? moments.story);
+  if (e.kind === "letter") return "书信往来 · " + (other ? other + " · " : "") + (e.note ?? "来信");
+  if (e.kind === "story") return (other ? "和" + other + " · " : "") + (e.note ?? moments.story);
   if (e.kind === "activity")
-    return (e.other ? "和" + people[e.other] + " · " : "") + (e.note ?? "一起活动");
+    return (other ? "和" + other + " · " : "") + (e.note ?? "一起活动");
   if (e.kind === "coaching") {
     if (!e.other) return e.note ?? "训练完成";
-    return (e.other === "trainer" ? "接受训练员指导" : "指导" + people[e.other]) + " · " + (e.note ?? "训练完成");
+    return (e.other === "trainer" ? "接受" + other + "指导" : "指导" + other) + " · " + (e.note ?? "训练完成");
   }
-  const who = e.other ? "和" + people[e.other] : "";
+  const who = other ? "和" + other : "";
   return who + (e.kind === "social" ? lines({ ...e, variant: e.variant ?? 0 })[0] : moments[e.kind]);
 }
 const retention = { pin: 8, social: 20, routine: 4, personal: 32, leisure: 6 };

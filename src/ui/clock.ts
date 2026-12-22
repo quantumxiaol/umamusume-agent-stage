@@ -1,3 +1,4 @@
+import { escapeText } from "./elements";
 import { slotFor, nextAppointment } from "../game/invitations";
 import { clock, roster } from "../game/life";
 import { clockSpeeds, type Campus } from "../game/simulation";
@@ -46,7 +47,7 @@ export function clockPanel(g: Campus, day: string) {
     flow +
     `
     <h2>今日快进</h2>
-    ${next ? `<p class="clock-date">下一站　${clock(next.at)} · ${next.label}</p>` : ""}
+    ${next ? `<p class="clock-date">下一站　${clock(next.at)} · ${escapeText(next.label)}</p>` : ""}
     ${appointment}
     <form class="clock-jump" data-deadline="${deadline}">
       <div class="clock-presets">${presets

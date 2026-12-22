@@ -1,3 +1,4 @@
+import { displayName } from "../game/trainer";
 import { roster } from "../game/life";
 import { rememberMoment } from "../game/community";
 import { stride, type Campus, type Walker } from "../game/simulation";
@@ -313,7 +314,7 @@ export class Conversation {
     const clip = (text: string) =>
       text.length <= 104 ? text : text.slice(0, 102).replace(/[\uD800-\uDBFF]$/, "") + "…";
     const note =
-      roster[this.g.a.player] +
+      displayName(this.g.a) +
       "「" +
       clip(item.question) +
       "」　" +

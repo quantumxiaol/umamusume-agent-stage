@@ -77,7 +77,7 @@ it("rejects truncated files, unsupported formats and silent profile, diary or ap
   const data = JSON.parse(file);
   const { campus } = data;
   const fields = [
-    [data, "version", 3],
+    [data, "version", 4],
     [campus, "coins", -10],
     [campus, "player", ["trainer"]],
     [campus, "session_id", "unused"],

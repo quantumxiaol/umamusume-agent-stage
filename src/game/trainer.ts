@@ -1,33 +1,64 @@
 import type { Profile, Progress } from "./life";
-import { isStudent } from "./roles";
+import { isLook, isStudent, roster, type Look } from "./roles";
 
-export const looks = { trainer: "经典 · T", "trainer-man": "形象 A · 男训练员", "trainer-woman": "形象 B · 女训练员" };
-export type Look = keyof typeof looks;
+export const genders = { unspecified: "未填写", male: "男", female: "女" };
+export const ages = {
+  unspecified: "未填写", "18-24": "18–24 岁", "25-29": "25–29 岁",
+  "30-39": "30–39 岁", "40-49": "40–49 岁", "50+": "50 岁及以上",
+};
+export const bioLimit = 120;
 export const ranks = ["见习训练员", "正规训练员", "资深训练员", "特级训练员"] as const;
 export const criteria = [
   "学识 10 · 指导 5 次 · 体能 3",
   "学识 25 · 指导 15 次 · 体能 8 · 3 名学生好感达 40",
-  "学识 45 · 指导 30 次 · 破纪录或校内赛达标共 5 次 · 8 名学生好感达 60",
+  "学识 45 · 指导 30 次 · 体能 8 · 破纪录或校内赛达标共 5 次 · 8 名学生好感达 60",
 ];
 export type Trainer = {
-  name: string; policy: string; look: Look;
+  name: string; gender: keyof typeof genders; ageGroup: keyof typeof ages; look: Look; bio: string;
   records: number; qualified: number; days: number; notified: number;
 };
 
 export function profile(p: Profile): Trainer {
   return p.trainerProfile ?? {
-    name: "训练员", policy: "", look: "trainer", records: 0, qualified: 0, days: 0, notified: 0,
+    name: "训练员", gender: "unspecified", ageGroup: "unspecified", look: "trainer", bio: "",
+    records: 0, qualified: 0, days: 0, notified: 0,
   };
 }
+
+export function displayName(a: Progress, id = a.player) {
+  if (id !== "trainer") return roster[id]!;
+  const slot = a.player === id ? a : a.lives[id];
+  return slot?.trainerProfile?.name ?? roster.trainer!;
+}
+
+// V2 had no gender or age fields. Leave both unspecified regardless of the saved appearance.
+type LegacyTrainer = Omit<Trainer, "gender" | "ageGroup" | "bio"> & { policy: string };
+export function migrateTrainer(p: { player: string; trainerProfile?: Trainer | LegacyTrainer }) {
+  const old = p.trainerProfile;
+  if (p.player !== "trainer" || !old || typeof old !== "object" || !("policy" in old) ||
+      typeof old.policy !== "string" || [...old.policy].length > 60 ||
+      "gender" in old || "ageGroup" in old || "bio" in old) return;
+  const { policy, ...fields } = old;
+  p.trainerProfile = { ...fields, gender: "unspecified", ageGroup: "unspecified", bio: policy };
+}
+
 export function validTrainer(p: Profile) {
   const t = p.trainerProfile;
   return t && p.player === "trainer" && typeof t.name === "string" && !!t.name.trim() &&
-    [...t.name].length <= 12 && typeof t.policy === "string" && [...t.policy].length <= 60 &&
-    typeof t.look === "string" && Object.hasOwn(looks, t.look) && t.notified <= 3 &&
+    [...t.name].length <= 12 && typeof t.bio === "string" && [...t.bio].length <= bioLimit &&
+    typeof t.gender === "string" && Object.hasOwn(genders, t.gender) &&
+    typeof t.ageGroup === "string" && Object.hasOwn(ages, t.ageGroup) &&
+    !("policy" in t) &&
+    isLook(t.look) && t.notified <= 3 &&
     [t.records, t.qualified, t.days, t.notified].every((n) => Number.isSafeInteger(n) && n >= 0);
 }
-export function editTrainer(a: Progress, name: string, policy: string, look: string) {
-  const card = { ...profile(a), name: name.trim() || "训练员", policy: policy.trim(), look: look as Look };
+type CardFields = Record<"name" | "gender" | "ageGroup" | "look" | "bio", string>;
+export function editTrainer(a: Progress, fields: CardFields) {
+  const card: Trainer = {
+    ...profile(a), name: fields.name.trim() || "训练员", bio: fields.bio.trim(),
+    gender: fields.gender as Trainer["gender"], ageGroup: fields.ageGroup as Trainer["ageGroup"],
+    look: fields.look as Look,
+  };
   if (!validTrainer({ ...a, trainerProfile: card })) return false;
   a.trainerProfile = card;
   return true;
@@ -41,10 +72,10 @@ export function rank(p: Profile) {
   const n = coached(p);
   const friends = (threshold: number) => Object.entries(p.hearts)
     .filter(([id, value]) => isStudent(id) && value >= threshold).length;
+  if (p.knowledge < 10 || n < 5 || p.fitness < 3) return 0;
+  if (p.knowledge < 25 || n < 15 || p.fitness < 8 || friends(40) < 3) return 1;
   const t = profile(p);
-  if (p.knowledge >= 45 && n >= 30 && t.records + t.qualified >= 5 && friends(60) >= 8) return 3;
-  if (p.knowledge >= 25 && n >= 15 && p.fitness >= 8 && friends(40) >= 3) return 2;
-  return Number(p.knowledge >= 10 && n >= 5 && p.fitness >= 3);
+  return p.knowledge >= 45 && n >= 30 && t.records + t.qualified >= 5 && friends(60) >= 8 ? 3 : 2;
 }
 
 export function jog(a: Progress) {

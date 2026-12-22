@@ -1,7 +1,7 @@
 import { unread } from "../game/letters";
 import { favorite, freeTime, openInvite, why } from "../game/autonomy";
 import { pastimes, periods, visitMinutes } from "../game/pastimes";
-import { describe, lines, liveMeeting, project, removePin } from "../game/community";
+import { describeWithTrainer, lines, liveMeeting, project, removePin } from "../game/community";
 import { portrait as avatar } from "./directory";
 import { clock, roster } from "../game/life";
 import { roommateOf } from "../game/dorms";
@@ -11,6 +11,7 @@ import { duties } from "../game/staff";
 import type { Campus, Scene } from "../game/simulation";
 import { names } from "../game/world";
 import { speedLabel } from "./clock";
+import { displayName } from "../game/trainer";
 import { button, escapeText } from "./elements";
 
 const time = (e: { day: number; minute: number }) => "春 " + e.day + " 日 · " + clock(e.minute);
@@ -205,11 +206,11 @@ export class PeoplePanel {
     this.watchBar.innerHTML =
       avatar(id) +
       '<div class="watch-title"><b>跟随 · ' +
-      roster[id] +
+      escapeText(displayName(a, id)) +
       "</b><small>" +
       names[s.place] +
       " · " +
-      label +
+      escapeText(label) +
       '</small></div><div class="watch-actions">' +
       button("people", "换人") +
       button("speed", speedLabel(g.speed)) +
@@ -292,7 +293,7 @@ export class PeoplePanel {
       detail =
         '<div class="ties">' +
         ties
-          .map(([peer, t]) => button("person/" + peer, roster[peer] + " · " + t.count + " 次相处"))
+          .map(([peer, t]) => button("person/" + peer, escapeText(displayName(a, peer)) + " · " + t.count + " 次相处"))
           .join("") +
         "</div>";
       const entries = (book?.events ?? [])
@@ -308,7 +309,7 @@ export class PeoplePanel {
               " · " +
               names[e.place] +
               "</small><b>" +
-              escapeText(describe(e)) +
+              escapeText(describeWithTrainer(e, displayName(a, "trainer"))) +
               "</b>" +
               (me && e.kind === "pin" ? button("forget/" + i, "移除摘录") : "") +
               "</article>",
@@ -351,7 +352,7 @@ export class PeoplePanel {
                 "</b><span>" +
                 names[s.place] +
                 "</span><small>" +
-                s.label +
+                escapeText(s.label) +
                 "</small></div>",
             )
             .join("") +
@@ -365,14 +366,14 @@ export class PeoplePanel {
       '<div class="person-head">' +
       avatar(id, false, slot?.trainerProfile?.look) +
       "<div><b>" +
-      roster[id] +
+      escapeText(displayName(a, id)) +
       "</b>" +
       "<small>" +
       homeOf(id).label +
       "</small><span>" +
       names[area] +
       " · " +
-      state +
+      escapeText(state) +
       '</span></div><div class="person-actions">' +
       options +
       '</div></div><nav class="people-tabs">' +
@@ -398,7 +399,7 @@ export class PeoplePanel {
           "person/" + key,
           avatar(key, false, (key === this.g.a.player ? this.g.a : this.g.a.lives[key])?.trainerProfile?.look) +
             "<span>" +
-            roster[key] +
+            escapeText(displayName(this.g.a, key)) +
             "<small>" +
             (key === this.g.a.player ? "当前身份" : names[key === "trainer" ? "office" : this.g.where(key).place]) +
             "</small></span>",

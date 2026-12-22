@@ -15,7 +15,7 @@ import {
   isActivity,
 } from "../game/invitations";
 import { storyLabel } from "../game/bonds";
-import { directory, raceOutfit, isStaff, isStudent, staffRoles, type StudentId } from "../game/roles";
+import { directory, looks, raceOutfit, isStaff, isStudent, staffRoles, type StudentId } from "../game/roles";
 import { duties, dutySite } from "../game/staff";
 import { raceGoal } from "../game/calendar";
 import { activePlan } from "../game/friendship";
@@ -31,7 +31,8 @@ import { PeoplePanel } from "./people";
 import { TalkPanel } from "./conversation";
 import { bindClock, clockPanel, speedLabel } from "./clock";
 import { backupPanel, bindBackup } from "./backup";
-import { button } from "./elements";
+import { displayName, profile } from "../game/trainer";
+import { button, escapeText } from "./elements";
 import { journalPanel } from "./journal";
 import { mapPanel, bindMap } from "./map";
 
@@ -506,7 +507,7 @@ export class Hud {
     if (pg === "trainer-card") bindTrainer(this.overlay, g);
     if (pg === "backup") bindBackup(this.overlay, g);
     if (pg === "motions") bindGallery(this.overlay);
-    bindStudentFilter(this.overlay, query);
+    bindStudentFilter(this.overlay, query, displayName(g.a, "trainer"));
     if (pg === "people")
       this.overlay
         .querySelector(".people-list .chosen")
@@ -681,13 +682,14 @@ export class Hud {
       case "journal":
         return journalPanel(g);
       case "motions":
-        return motionGallery(a.player, a.race);
+        return motionGallery(a.player, a.race, a.trainerProfile?.look);
       case "wardrobe":
         return (
           '<div class="switch"><b>' +
-          roster[a.player] +
+          escapeText(displayName(a)) +
           " · " +
-          (isStaff(a.player) ? staffRoles[a.player] + " · 工作装" : a.race ? "决胜服" : "日常装") +
+          (a.player === "trainer" ? looks[profile(a).look] :
+            isStaff(a.player) ? staffRoles[a.player] + " · 工作装" : a.race ? "决胜服" : "日常装") +
           "</b>" +
           (a.player === "trainer" ? button("trainer-card", "训练员名片") : "") +
           button("motions", "动作预览") +
@@ -703,7 +705,7 @@ export class Hud {
                 "wear/" + k,
                 portrait(k, (k === a.player ? a : a.lives[k])?.race, (k === a.player ? a : a.lives[k])?.trainerProfile?.look) +
                   "<span>" +
-                  roster[k] +
+                  escapeText(displayName(a, k)) +
                   "</span><small>" +
                   (k === a.player
                     ? "当前身份"

@@ -258,11 +258,14 @@ async function desk() {
     if (process.argv.includes("--capture")) await page.screenshot({ path: "draft/" + name + ".png" });
   };
   const calls = [];
-  let available = false, limit = true;
+  let service = "unconfigured", limit = true;
   await page.route("**/api/stage/**", route => {
     const req = route.request(), path = new URL(req.url()).pathname.slice("/api/stage/".length);
     calls.push(req.method() + " " + path);
-    if (path === "capabilities") return route.fulfill({ json: available ? { letter_reply: 1 } : {} });
+    if (path === "capabilities") return route.fulfill({
+      status: service === "unconfigured" ? 503 : 200,
+      json: service === "ready" ? { letter_reply: 1 } : {},
+    });
     if (path === "letter") return limit
       ? route.fulfill({ status: 429, headers: { "Retry-After": "3" }, json: {} })
       : route.fulfill({ json: { text: "谢谢你的来信，花坛见！" } });
@@ -284,13 +287,41 @@ async function desk() {
   await key("c");
   await action("trainer-card");
   await page.locator("[name=nickname]").fill("北原训练员");
-  await page.locator("[name=policy]").fill("先听听每个人对这场比赛的想法。");
+  await page.locator("[name=gender]").selectOption("female");
+  await page.locator("[name=ageGroup]").selectOption("25-29");
+  await page.locator("[name=bio]").fill("从府中来的田径社校友。喜欢在河堤散步，周末会带相机去看比赛。");
+  await page.locator(".looks img").evaluateAll(images => Promise.all(images.map(img => img.decode())));
   await page.locator("[value=trainer-woman]").check();
-  await capture("trainer-card");
+  for (const size of [viewport, { width: 320, height: 568 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(size);
+    await capture(size.width === 390 ? "trainer-card" : "trainer-card-" + size.width);
+  }
   await page.locator("[data-apply]").click();
   await page.locator(".career").waitFor();
+  assert.match(await page.locator(".career").textContent(), /北原训练员.*女 · 25–29 岁/);
   await capture("career");
+  await key("c");
+  assert.match(await page.locator(".wardrobe .switch b").textContent(), /北原训练员 · 女训练员/);
+  await page.locator(".student-filter").fill("北原");
+  assert.equal(await page.locator(".cast button:visible").count(), 1);
+  await action("motions");
+  const picker = page.getByLabel("预览角色");
+  assert.equal(await picker.inputValue(), "trainer-woman");
+  for (const id of ["trainer-woman", "trainer-man", "trainer", "hayakawa-tazuna"]) {
+    await picker.selectOption(id);
+    assert.equal(await page.locator(".poses figure").count(), 8);
+    assert.equal(await page.locator(".gallery-looks button:visible").count(), 0);
+    await page.locator(".poses img").evaluateAll(images => Promise.all(images.map(img => img.decode())));
+    if (id.startsWith("trainer-")) await capture(id + "-motions");
+  }
+  await picker.selectOption("silence-suzuka");
+  assert.equal(await page.locator(".gallery-looks button:visible").count(), 2);
+  await key("v");
+  await page.locator(".student-filter").fill("北原");
+  await page.locator('.people-list [data-do="person/trainer"]').click();
+  await page.locator(".person-head b").filter({ hasText: "北原训练员" }).waitFor();
   await key("j");
+  assert.match(await page.locator(".journal .switch b").first().textContent(), /北原训练员/);
   await action("notes");
   await page.locator(".notes textarea").fill("私密文字<script>不可执行</script>");
   await page.locator("[data-write]").click();
@@ -316,17 +347,20 @@ async function desk() {
   await page.locator("#people.has-letter").waitFor();
   assert.deepEqual(calls, []); // Writing and delivery do not contact Stage.
   await key("j");
-  const probe = page.waitForResponse("**/api/stage/capabilities");
-  await action("mail");
-  await (await probe).finished();
-  assert.equal(await page.locator("[data-ai]").count(), 0);
-  assert.doesNotMatch(await page.locator(".mail").textContent(), /消耗模型额度/);
+  for (service of ["unconfigured", "legacy"]) {
+    const probe = page.waitForResponse("**/api/stage/capabilities");
+    await action("mail");
+    await (await probe).finished();
+    assert.equal(await page.locator("[data-ai]").count(), 0);
+    assert.doesNotMatch(await page.locator(".mail").textContent(), /消耗模型额度/);
+    await action("journal");
+  }
   const unreadSave = await page.evaluate(() => localStorage.getItem("tracen.spring.v1"));
-  available = true;
-  await action("journal");
+  service = "ready";
   await action("mail");
   await page.locator("[data-ai]").click();
   await page.getByText(/3 秒后重试/).waitFor();
+  await capture("letter-retry");
   assert.match(await page.locator(".mail").textContent(), /未读 1/);
   assert.ok(await page.locator("[data-ai]").isEnabled());
   await page.getByText("直接拆信（本地回信）").click();
@@ -341,7 +375,7 @@ async function desk() {
   await page.locator("[data-read]").click();
   assert.match(await page.locator(".mail").textContent(), /已回信/);
   assert.match(await page.locator(".mail").textContent(), /取消珍藏/);
-  assert.deepEqual(calls, ["GET capabilities", "GET capabilities", "POST letter"]);
+  assert.deepEqual(calls, ["GET capabilities", "GET capabilities", "GET capabilities", "POST letter"]);
 
   // Retry on a fresh copy of the unopened envelope, then verify the AI reply survives a reload.
   await page.addInitScript(save => {
@@ -364,7 +398,7 @@ async function desk() {
   await action("mail");
   await page.locator("[data-read]").click();
   await page.getByText("谢谢你的来信，花坛见！").waitFor();
-  assert.deepEqual(calls.slice(3), ["GET capabilities", "POST letter", "POST letter"]);
+  assert.deepEqual(calls.slice(4), ["GET capabilities", "POST letter", "POST letter"]);
   await page.close();
   console.log("Trainer card, notes, offline mail, 429, local opening, explicit retry, reload and 390px layout passed.");
 }

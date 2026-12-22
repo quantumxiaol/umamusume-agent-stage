@@ -1,6 +1,6 @@
 import { actorURL } from "../art/actors";
 import { bundle, roster } from "../game/life";
-import { isStaff, staffRoles } from "../game/roles";
+import { isLook, isStaff, looks, staffRoles } from "../game/roles";
 
 export function portrait(id: string, race = false, look?: string) {
   const url = actorURL(bundle(id, race, look));
@@ -8,14 +8,15 @@ export function portrait(id: string, race = false, look?: string) {
 }
 
 const normalize = (s: string) => s.toLowerCase().replace(/[\s.'_-]+/g, "");
-export function matchesStudent(id: string, query: string) {
+export function matchesStudent(id: string, query: string, trainerName = "") {
   const key = normalize(query);
   const role = isStaff(id) ? "教职员" + staffRoles[id] + (id === "akikawa-yayoi" ? "秋川弥生" : "") : "";
+  if (isLook(id) && (normalize(looks[id]).includes(key) || normalize(trainerName).includes(key))) return true;
   return normalize(id).includes(key) || (roster[id] ?? "").includes(key) || role.includes(key);
 }
 
 // Keep filtering local to the open panel. No profile or schedule changes.
-export function bindStudentFilter(panel: HTMLElement, query = "") {
+export function bindStudentFilter(panel: HTMLElement, query = "", trainerName = "") {
   const grid = panel.querySelector<HTMLElement>(".cast, .people-list");
   const select = panel.querySelector<HTMLSelectElement>(".gallery-student select");
   if (!grid && !select) return;
@@ -39,13 +40,13 @@ export function bindStudentFilter(panel: HTMLElement, query = "") {
     let count = 0;
     for (const button of buttons) {
       const id = button.dataset.do!.split("/")[1]!;
-      button.hidden = !matchesStudent(id, field.value);
+      button.hidden = !matchesStudent(id, field.value, trainerName);
       if (!button.hidden) count++;
     }
     grid?.scrollTo(0, 0);
     if (select) {
       const previous = select.value;
-      const visible = options.filter((option) => matchesStudent(option.value, field.value));
+      const visible = options.filter((option) => matchesStudent(option.value, field.value, trainerName));
       count = visible.length;
       if (count) {
         select.replaceChildren(...visible);

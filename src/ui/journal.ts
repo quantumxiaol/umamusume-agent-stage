@@ -18,7 +18,8 @@ import { clock, roster, tasks } from "../game/life";
 import type { Campus } from "../game/simulation";
 import { names, regions, regionOf, stamps, tour } from "../game/world";
 import { homeOf } from "../game/residents";
-import { button } from "./elements";
+import { displayName } from "../game/trainer";
+import { button, escapeText } from "./elements";
 
 function appointment(g: Campus) {
   const a = g.a,
@@ -210,7 +211,7 @@ export function journalPanel(g: Campus) {
   const a = g.a;
   return (
     '<div class="switch"><b>' +
-    roster[a.player] +
+    escapeText(displayName(a)) +
     " · " +
     homeOf(a.player).label +
     "</b>" +

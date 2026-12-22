@@ -1,25 +1,37 @@
 import { it, expect } from "vitest";
 import { exportBackup, readBackup } from "../src/game/backup";
 import { Campus } from "../src/game/simulation";
-import { editTrainer, rank, salute } from "../src/game/trainer";
+import { displayName, editTrainer, profile, rank, salute } from "../src/game/trainer";
 import { residents } from "../src/game/roles";
 import { trainerPanel, career } from "../src/ui/trainer";
 import { sceneFacts } from "../src/agent/scene";
+import { journalPanel } from "../src/ui/journal";
+import { backupPanel } from "../src/ui/backup";
+import { motionGallery } from "../src/ui/motions";
+import { matchesStudent } from "../src/ui/directory";
 import { choose, visit } from "./helpers";
+
+const card = { name: "前辈", gender: "female", ageGroup: "25-29", bio: "</textarea><script>", look: "trainer-woman" };
 
 it("keeps a trainer card isolated, renders it as text and uses it in Stage", () => {
   const g = new Campus();
-  expect(editTrainer(g.a, "超".repeat(13), "", "trainer")).toBe(false);
-  expect(editTrainer(g.a, "前辈", "</textarea><script>", "trainer-woman")).toBe(true);
+  expect(editTrainer(g.a, { ...card, name: "超".repeat(13) })).toBe(false);
+  expect(editTrainer(g.a, card)).toBe(true);
   expect(trainerPanel(g.a) + career(g.a)).not.toContain("<script>");
-  expect(sceneFacts(g, "special-week").role).toContain("前辈");
+  const role = sceneFacts(g, "special-week").role;
+  for (const value of ["前辈", "女", "25–29 岁", card.bio]) expect(role).toContain(value);
+  expect(role).not.toContain("方针");
+  expect(readBackup(exportBackup(g.a)).trainerProfile).toMatchObject(card);
   g.a.hearts["special-week"] = 40;
   expect(salute(g.a, "special-week")).toContain("前辈");
   g.change("special-week");
   expect(g.a.trainerProfile).toBeUndefined();
+  expect(displayName(g.a, "trainer")).toBe("前辈");
+  expect(sceneFacts(g, "silence-suzuka").role).not.toContain(card.bio);
+  expect(editTrainer(g.a, card)).toBe(false);
   expect(readBackup(exportBackup(g.a)).lives.trainer?.trainerProfile?.look).toBe("trainer-woman");
   g.change("trainer");
-  expect(editTrainer(g.a, " ", "", "trainer-man")).toBe(true);
+  expect(editTrainer(g.a, { ...card, name: " ", look: "trainer-man" })).toBe(true);
   expect(g.a.trainerProfile?.name).toBe("训练员");
 });
 
@@ -48,8 +60,72 @@ it("computes certification from lifetime totals rather than the recent log", () 
   expect(rank(a)).toBe(2);
   a.knowledge = 45; a.partners["special-week"] = 30;
   residents.slice(0, 8).forEach(id => a.hearts[id] = 60);
-  editTrainer(a, "教练", "", "trainer");
+  editTrainer(a, card);
   a.trainerProfile!.records = 3;
   a.trainerProfile!.qualified = 2;
   expect(rank(a)).toBe(3);
+  a.fitness = 7;
+  expect(rank(a)).toBe(1);
+  a.fitness = 0;
+  expect(rank(a)).toBe(0);
+});
+
+it("separates appearance and identity, escapes headings and validates every field", () => {
+  const g = new Campus(), a = g.a;
+  for (const invalid of [{ gender: "x" }, { ageGroup: "19" }, { bio: "字".repeat(121) }, { look: "toString" }])
+    expect(editTrainer(a, { ...card, ...invalid })).toBe(false);
+  expect(a.trainerProfile).toBeUndefined();
+  expect(editTrainer(a, { ...card, look: "trainer", name: "<i>A&B</i>", bio: "🌱".repeat(120) })).toBe(true);
+  expect(profile(a).gender).toBe("female");
+  for (const page of [journalPanel(g), backupPanel(g), career(a), trainerPanel(a)]) {
+    expect(page).toContain("&lt;i&gt;A&amp;B&lt;/i&gt;");
+    expect(page).not.toContain("<i>A");
+  }
+  const file = JSON.parse(exportBackup(a));
+  file.campus.trainerProfile.gender = "unknown";
+  expect(() => readBackup(JSON.stringify(file))).toThrow();
+});
+
+it.each([true, false])("migrates v2 trainer cards in automatic and manual saves (active %s)", active => {
+  const g = new Campus();
+  if (!active) g.change("special-week");
+  const file = JSON.parse(exportBackup(g.a));
+  file.version = 2;
+  const slot = active ? file.campus : file.campus.lives.trainer;
+  slot.trainerProfile = {
+    name: "小北", policy: "每天散步", look: "trainer-man", records: 4, qualified: 1, days: 34, notified: 2,
+  };
+  for (const loaded of [readBackup(JSON.stringify(file)), new Campus(JSON.stringify(file.campus)).a]) {
+    const t = (active ? loaded : loaded.lives.trainer!).trainerProfile;
+    expect(t).toEqual({
+      name: "小北", bio: "每天散步", look: "trainer-man", gender: "unspecified", ageGroup: "unspecified",
+      records: 4, qualified: 1, days: 34, notified: 2,
+    });
+    expect(readBackup(exportBackup(loaded))).toEqual(loaded);
+  }
+  file.version = 3;
+  expect(() => readBackup(JSON.stringify(file))).toThrow();
+});
+
+it("opens every trainer look in its own motion preview without adding a playable identity", () => {
+  for (const look of ["trainer", "trainer-man", "trainer-woman"] as const)
+    expect(motionGallery("trainer", false, look)).toContain('value="' + look + '" selected');
+  expect(matchesStudent("trainer", "北原", "北原训练员")).toBe(true);
+  expect(matchesStudent("trainer-woman", "女训练员")).toBe(true);
+});
+
+it("delivers every newly earned rank once even if one jog clears the last two ranks", () => {
+  const g = new Campus(), a = g.a;
+  a.knowledge = 45; a.partners["special-week"] = 30;
+  residents.slice(0, 8).forEach(id => a.hearts[id] = 60);
+  editTrainer(a, card);
+  a.trainerProfile!.records = 5;
+  a.fitness = 3;
+  g.nextDay();
+  a.fitness = 8;
+  g.nextDay();
+  g.nextDay();
+  const promotions = a.mail!.box.filter(l => l.kind === "promotion");
+  expect(promotions.map(l => l.text.slice(5, 7))).toEqual(["正规", "资深", "特级"]);
+  expect(a.trainerProfile!.notified).toBe(3);
 });

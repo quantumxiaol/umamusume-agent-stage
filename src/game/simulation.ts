@@ -1,6 +1,6 @@
 import { missedMeeting } from "./letters";
 import { addNote } from "./vignettes";
-import { jog } from "./trainer";
+import { displayName, jog, profile } from "./trainer";
 import { interruptFreeTime, openInvite } from "./autonomy";
 import { saveString } from "./archive";
 import { periods, periodsOfDay } from "./pastimes";
@@ -10,7 +10,7 @@ import { finishDate } from "./dates";
 import { Coaching, coachBlock, drills, settleCoaching, type Drill } from "./coaching";
 import { advanceCommunity, liveMeeting, missedPractices, rememberMoment } from "./community";
 import { isRoom, nameplate } from "./dorms";
-import { isStaff, walkers, staffRoles } from "./roles";
+import { looks, isStaff, walkers, staffRoles } from "./roles";
 import { dutyAt } from "./staff";
 import { finishOuting } from "./outings";
 import { eligible, finishRace, weeklyGoal, weekNumber } from "./calendar";
@@ -900,7 +900,7 @@ export class Campus {
       return false;
     }
     this.replaceCampus(next);
-    this.toast("已导入学园存档 · 春 " + next.day + " 日 · " + roster[next.player]);
+    this.toast("已导入学园存档 · 春 " + next.day + " 日 · " + displayName(next));
     return true;
   }
   private replaceCampus(next: Progress) {
@@ -952,6 +952,7 @@ export class Campus {
     if (race !== undefined) this.a.race = race && isStudent(id);
     this.populate();
     if (isStaff(id)) return this.finish(staffRoles[id] + " · 按 J 查看今日值勤");
+    if (id === "trainer") return this.finish(displayName(this.a) + " · " + looks[profile(this.a).look]);
     this.finish(roster[id] + " · " + (this.a.race ? "决胜服" : "日常装"));
   }
   use(item: Item) {

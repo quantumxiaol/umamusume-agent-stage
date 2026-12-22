@@ -2,6 +2,7 @@ import { browserTransport, type Transport } from "../agent/client";
 import { accessMeta, connection } from "../agent/pages";
 import { Conversation } from "../agent/conversation";
 import { freeUntil } from "../game/company";
+import { displayName } from "../game/trainer";
 import { clock, roster } from "../game/life";
 import { planInvitations } from "../game/planner";
 import { slotFor,operationLabel, availableInvitations, summary, when } from "../game/invitations";
@@ -101,7 +102,7 @@ export class TalkPanel {
       history.replaceChildren();
       for (const [index, { question, reply, decision, pinned }] of chat.history.entries()) {
         for (const [speaker, content] of [
-          [roster[this.g.a.player], question],
+          [displayName(this.g.a), question],
           [name, reply],
         ]) {
           const p = document.createElement("p"),

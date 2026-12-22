@@ -1,18 +1,20 @@
 import { exportBackup, maxBackupBytes, readBackup } from "../game/backup";
-import { clock, roster, type Progress } from "../game/life";
+import { displayName } from "../game/trainer";
+import { escapeText } from "./elements";
+import { clock, type Progress } from "../game/life";
 import type { Campus } from "../game/simulation";
 import { names } from "../game/world";
 import { portrait } from "./directory";
 
 function summary(a: Progress) {
   const count = 1 + Object.values(a.lives).filter((p) => !p.unplayed).length;
-  return `春 ${a.day} 日 · ${clock(a.minute)}　${roster[a.player]} · ${names[a.place]}　已解锁角色档 ${count} 个`;
+  return `春 ${a.day} 日 · ${clock(a.minute)}　${displayName(a)} · ${names[a.place]}　已解锁角色档 ${count} 个`;
 }
 
 export function backupPanel(g: Campus) {
   const a = g.a;
   return `<div class="save-current">${portrait(a.player, a.race, a.trainerProfile?.look)}
-    <div><small>当前学园</small><b>${summary(a)}</b></div></div>
+    <div><small>当前学园</small><b>${escapeText(summary(a))}</b></div></div>
     <p>一次备份整个学园，包括所有角色的进度、约定、私密随笔、书信和手动摘录。请妥善保管下载的 JSON 文件。</p>
     <div class="save-actions">
       <button class="primary" data-export>导出本地存档</button>
