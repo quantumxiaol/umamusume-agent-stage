@@ -1,10 +1,10 @@
-# V2.1 · 自由交谈、日程邀约与自主生活
+# Stage · 自由交谈、邀约与书信
 
 在游戏里靠近一位学生或教职员，选择「自由交谈」或按 **T**。当前支持同区一对一交谈。游戏管理地图、日程、碰撞、物品、奖励和存档。Agent 可以说话、转向、走到当前区域的设施旁，也可以主动邀请玩家一起活动。
 
 ## 在 GitHub Pages 试玩
 
-[打开线上学园](https://quantumxiaol.github.io/umamusume-agent-stage/)，进入主楼大厅，找到无声铃鹿并与她互动，按 **T** 打开「自由交谈」。训练员、学生和教职员都能使用。首次打开时浏览器会检查 [Agent Space](https://huggingface.co/spaces/quantumxiaol/umamusume-agent) 的能力。只有发送对白才会请求模型。线上存档与本机不同端口的存档互相独立。
+[打开线上学园](https://quantumxiaol.github.io/umamusume-agent-stage/)，进入主楼大厅，找到无声铃鹿并与她互动，按 **T** 打开「自由交谈」。训练员、学生和教职员都能使用。首次打开时浏览器会检查 [Agent Space](https://huggingface.co/spaces/quantumxiaol/umamusume-agent) 的能力。发送对白或主动请求 AI 回信会调用模型。线上存档与本机不同端口的存档互相独立。
 
 ## 教职员交谈
 
@@ -108,6 +108,13 @@ Agent 的 [限流中间件](https://github.com/quantumxiaol/umamusume-agent/blob
 - 新会话的学生背景包括住处、当前状态和自由时间计划、练习方向与天数、最近一次与其他同学的公开见闻。共同回忆最多引用双方最近 3 条往日经历和 2 条手动摘录。游戏按玩家身份与对话对象分别保存回看记录，不会把回看列表当作新事件发送。摘录只用作背景，实际邀约仍需游戏内确认。
 - 保存和删除摘录都在本机完成，不另外发请求。发送对白时，附带的短背景会占用一些输入 token。
 
+## V2.8 的交谈背景与回信
+
+- 训练员的称呼、职级和方针保存在人物背景里，逻辑玩家标识保持不变。羁绊故事单独记录已共同读过的分支和纪念册。独自寻访时，谈话对象还不知道具体选项。
+- 对话背景只带双方最近一封书信的摘要（最多 60 字）。手帐只带当前允许对方阅读的一篇。上锁或销毁后，下一轮环境事件会通知对方停止引用。已经发出的内容无法撤回。普通交谈沿用完整的 `live_stage` 快照。
+- 未读回信上的 AI 按钮会单次发送 `recipient`、`sender`、`topic`、`body`、`gift` 和 `memory`。正文最多 100 字，共同回忆最多 360 字，可能包括用户保存的对白摘录。服务返回的 `text` 最多 240 字，只显示为纯文本。
+- Agent 仓库的 `c0a3382` 为 Stage 增加了 `letter_reply: 1` 能力标记。回信沿用请求身份检查与聊天限流，每次独立生成，不注册会话，不触发导演动作。旧服务会回退到本地回信。游戏不会自动重试或在早晨批量调用。
+
 ## 回合约定
 
 [本机网关](../server/stage-gateway.ts) 只转发下列接口。正式站点将表内的 `/api/stage/` 换成 Space 的 `/stage/`。请求与响应均为 JSON。详细协议见 Agent 仓库的 `docs/stage_api.md`。
@@ -115,6 +122,7 @@ Agent 的 [限流中间件](https://github.com/quantumxiaol/umamusume-agent/blob
 | 路由 | 游戏行为 |
 | --- | --- |
 | `GET /api/stage/capabilities` | 协商协议、学生身份、动作上限、版本、回执和重试能力 |
+| `POST /api/stage/letter` | 显式请求一封 AI 回信，只接收正文。 |
 | `POST /api/stage/sessions` | 绑定逻辑玩家 `player` 与一位学生或教职员。使用服务返回的角色 ID，其他角色继续由游戏控制 |
 | `POST /api/stage/turn` | 发送本轮新增事件、待交付的回执和完整的当前区域快照。允许 `dialogue.say`、`actor.face`、`actor.move_to`，协商后可用 `activity.invite`、`actor.follow`、`actor.stop_follow` |
 | `POST /api/stage/sessions/recover` | 扩展服务报告会话过期时，按游戏确认的事实重建短会话。旧动作和对白记录不会作为恢复指令导入 |
