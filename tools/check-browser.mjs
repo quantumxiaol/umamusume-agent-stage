@@ -25,7 +25,8 @@ for (const path of readdirSync("dist", { recursive: true })) {
   });
 }
 const server = createServer((req, res) => {
-  const file = files.get(req.url === prefix ? prefix + "index.html" : req.url);
+  const path = req.url.split("?")[0];
+  const file = files.get(path === prefix ? prefix + "index.html" : path);
   if (!file) return res.writeHead(404).end();
   res.writeHead(200, file.headers).end(file.data);
 });
@@ -224,13 +225,19 @@ async function stories() {
   await act(entry);
   assert.match(await page.locator(".keepsake").textContent(), /草莓大福/);
   assert.match(await page.locator(".keepsake").textContent(), /温泉旅行/);
-  await page.locator(".story-original summary").click();
-  assert.match(await page.locator(".story-original").textContent(), /501002101 · #19/);
-  assert.match(await page.locator(".story-original").textContent(), /いちご大福/);
-  await page.locator(".story-original summary").click();
+  assert.equal(await page.locator(".story-original").count(), 0);
+  assert.doesNotMatch(await page.locator(".stories").textContent(), /501002101|いちご大福/);
   await page.locator(".stories .inside").evaluate((el) => { el.scrollTop = 0; });
   assert.ok(await page.locator(".stories .inside").evaluate((el) => el.scrollWidth <= el.clientWidth));
   if (process.argv.includes("--capture")) await page.screenshot({ path: "draft/story-phone.png" });
+  await page.goto(url + "?debug=1");
+  await page.locator("#hud").waitFor();
+  await key("j");
+  await act("story");
+  await act(entry);
+  await page.locator(".story-original summary").click();
+  assert.match(await page.locator(".story-original").textContent(), /501002101 · #19/);
+  assert.match(await page.locator(".story-original").textContent(), /いちご大福/);
   await page.close();
   console.log("Lazy story, lobby encounter, walk, branching choice, keepsake, reload and phone layout passed.");
 }

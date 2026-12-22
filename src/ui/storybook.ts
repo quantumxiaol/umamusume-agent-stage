@@ -41,7 +41,7 @@ function album(g: Campus) {
     <footer>${button("people", "去认识同学")}${button("journal", "返回手帐")}</footer>`;
 }
 
-export function chapterPanel(g: Campus, id: StudentId) {
+export function chapterPanel(g: Campus, id: StudentId, debug = false) {
   const { a } = g;
   const story = stories[id];
   const { index, goal, heart, ready, nearby, reselect } = storyStep(g, id);
@@ -79,10 +79,10 @@ export function chapterPanel(g: Campus, id: StudentId) {
   // The dates belong to the player's journal, not to the original scenes.
   const step = (i: number, label: string) =>
     `<small>${label}${mark?.days[i] ? "　·　春 " + mark.days[i] + " 日记下" : ""}</small>`;
-  const source: string[] = [];
+  const source: string[] | undefined = debug ? [] : undefined;
   const quote = (title: string, storyId: number, q: Quote) => {
     const speaker = q.speaker ?? roster[id];
-    source.push(`<p><small>${title}　${storyId} · #${q.block}</small>${speaker}　<span lang="ja">${q.ja}</span></p>`);
+    source?.push(`<p><small>${title}　${storyId} · #${q.block}</small>${speaker}　<span lang="ja">${q.ja}</span></p>`);
     return `${q.speaker ? "<b>" + q.speaker + "</b>　" : ""}「${q.zh}」`;
   };
   const pages: string[] = [];
@@ -93,7 +93,7 @@ export function chapterPanel(g: Campus, id: StudentId) {
     pages.push(`<p>${step(1, "新年的抱负")}${quote("新年の抱負", event.storyId, event)}
       ${route ? '<span class="story-choice">训练员　' + route.zh + '</span>' : ""}</p>`);
     for (const r of route ? [route] : event.routes)
-      source.push(`<p><small>训练员 · #${event.fork} → #${r.next}</small><span lang="ja">${r.ja}</span></p>`);
+      source?.push(`<p><small>训练员 · #${event.fork} → #${r.next}</small><span lang="ja">${r.ja}</span></p>`);
     if (index >= 3 && route) {
       pages.push(`<p>${step(2, "新年 · 下文")}${quote("新年の抱負", event.storyId, route.reply)}</p>`);
     }
@@ -103,7 +103,7 @@ export function chapterPanel(g: Campus, id: StudentId) {
       <div>${step(3, "纪念册")}<p><b>情人节</b>　${quote("バレンタイン", story.valentine.storyId, story.valentine)}</p>
       <p><b>温泉旅行</b>　${quote("温泉旅行", story.onsen.storyId, story.onsen)}</p></div></div>`);
   }
-  story.home.forEach((v, i) => source.push(
+  if (source) story.home.forEach((v, i) => source.push(
     `<p><small>春季大厅 · ${v.voiceId}</small>${voices[id][i]!.zh}<br><span lang="ja">${v.text}</span></p>`,
   ));
   return `<div class="story-head">${portrait(id)}
@@ -114,7 +114,7 @@ export function chapterPanel(g: Campus, id: StudentId) {
     ${pages.length ? '<section class="story-letter">' + pages.join("") + '</section>' : ""}
     ${hint ? `<p class="story-hint">${hint}</p>` : ""}
     <div class="story-options">${options}</div>
-    <details class="story-original"><summary>日文原文与出处</summary>${source.join("")}</details>
+    ${source ? '<details class="story-original"><summary>日文原文与出处</summary>' + source.join("") + '</details>' : ""}
     <footer>${button("story", "我的故事")}${button("close", "回到校园")}</footer>`;
 }
 
@@ -132,7 +132,7 @@ export function bindStorybook(panel: HTMLElement, g: Campus, id?: StudentId) {
     return;
   }
   const index = chapterIndex(g.a, id);
-  panel.innerHTML = chapterPanel(g, id);
+  panel.innerHTML = chapterPanel(g, id, new URLSearchParams(location.search).get("debug") === "1");
   for (const el of panel.querySelectorAll<HTMLButtonElement>("[data-record]")) {
     el.onclick = () => {
       if (!el.isConnected || g.page !== "stories") return;

@@ -183,7 +183,8 @@ it.each([0, 1, 2] as const)("can follow New Year choice %i for every student and
     }
     const reply = stories[key].newYear.routes[choice]!.reply;
     expect(chapterPanel(g, key)).toContain(reply.zh);
-    expect(chapterPanel(g, key)).toContain(reply.ja);
+    expect(chapterPanel(g, key)).not.toContain("日文原文与出处");
+    expect(chapterPanel(g, key, true)).toContain(reply.ja);
   }
   const restored = readBackup(exportBackup(g.a));
   expect(collection(restored)).toBe(residents.length);
