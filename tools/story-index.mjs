@@ -1,5 +1,6 @@
 // Local authoring helper. Keep the crawler output outside the Vite graph.
-import { createReadStream, readFileSync } from "node:fs";
+import { createReadStream } from "node:fs";
+import { storyFiles } from "./story-source.mjs";
 import { resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { pathToFileURL } from "node:url";
@@ -42,8 +43,7 @@ export async function chapters(file, speaker, selected) {
 
 async function main([directory, query, chapter]) {
   const root = resolve(directory ?? "../umamusume-web-crawler/results/character_story");
-  const manifest = JSON.parse(readFileSync(resolve(root, "manifest.json"), "utf8"));
-  const byId = new Map(manifest.map((entry) => [entry.chara_id, entry]));
+  const byId = storyFiles(root);
   const selected = chapter ? Number(chapter) : undefined;
   if (chapter && (!query || !Number.isSafeInteger(selected) || selected < 1)) throw Error("Invalid chapter");
   const missing = [];
@@ -52,21 +52,19 @@ async function main([directory, query, chapter]) {
     const code = cast[id];
     if (query && ![id, name, String(code)].includes(query)) continue;
     const source = byId.get(code);
-    if (code && !source) throw Error("Missing manifest entry for " + id);
-    if (!source?.personal_story_count) {
+    if (!source) throw Error("Missing story file for " + id);
+    const list = await chapters(source.file, source.name, selected);
+    if (!list.length) {
       missing.push(name);
       continue;
     }
-    if (!source.relative_path.startsWith(code + "-") || /[\\/]/.test(source.relative_path))
-      throw Error("Unexpected source filename for " + id);
-    const list = await chapters(resolve(root, source.relative_path), source.chara_name, selected);
-    if ((!selected && list.length !== source.personal_story_count) || list.some((c) => !c.storyId))
+    if (list.some((c, i) => c.storyId !== "4" + code + String(i + 1).padStart(3, "0")))
       throw Error("Check chapter metadata for " + id);
     if (selected && !list[selected - 1]) throw Error("Chapter not found");
     covered++;
     total += list.length;
     if (query) {
-      console.log(id, name, source.chara_name);
+      console.log(id, name, source.name);
       list.forEach((c, i) => {
         if (selected && selected !== i + 1) return;
         console.log(i + 1, c.storyId, c.title);
