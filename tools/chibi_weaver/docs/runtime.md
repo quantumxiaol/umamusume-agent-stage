@@ -43,6 +43,6 @@ frames/
 
 ## 学园游戏资源
 
-当前运行时用 Phaser 的纹理管理器读取完整的 5 列 4 行图集。游戏内的 idle、walk 每个方向各两帧，stand 每方向一帧。角色预览取左上角的 idle/down/000，帧大小为 64×64，脚底锚点为 (32, 61)。仅含静止帧的通用导出物可以用于检查，请在补齐全部动作后再放入游戏。
+学园游戏通过 Canvas 2D 绘制 5 列 4 行的角色图集。开发时读取 `content/characters/<包名>/atlas.png`，构建时会按文件内容命名。请在原目录更新素材，保留两份 JSON 供工具和测试使用。游戏内的 idle、walk 每个方向各两帧，stand 每方向一帧。角色预览取左上角的 idle/down/000，帧大小为 64×64，脚底锚点为 (32, 61)。仅含静止帧的通用导出物可以用于检查，请在补齐全部动作后再放入游戏。
 
 学园另有独立的可选动作层。每个动作对应 `src/art/motions/<包名>/<动作名>.png`，列顺序、行数和播放速率读取 `src/art/motions.json`。这层与 actor.json 分开更新。基础包和选装包分别按[安装说明](../skills/chibi-sprite/references/stage.md)验收。学生名册、床位和日程分别位于 `src/game/students.json` 和 `src/game/campus-life.json`。

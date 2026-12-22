@@ -23,6 +23,8 @@ pnpm dev
 
 浏览器打开 [本地游戏](http://127.0.0.1:4173/)。`pnpm check` 会做类型检查、运行测试、构建静态站点。构建结果在 `dist/`，可用 `pnpm preview` 预览。
 
+**V2.6 加载优化**　游戏先准备当前角色和所在地图。首次打开学园全景或进入新区域时，可能会短暂显示加载进度，期间游戏时钟暂停。网络中断后可点「重试加载」。性能测试请使用构建后的站点，开发模式直接读取美术原图。详见[加载流程和复测方法](docs/performance.md)。
+
 ### 可选的自由交谈
 
 [直接在 GitHub Pages 试玩](https://quantumxiaol.github.io/umamusume-agent-stage/)。靠近学生或教职员互动，按 **T** 打开「自由交谈」。正式站点连接 Hugging Face 的 Agent 服务。
@@ -101,15 +103,16 @@ pnpm dev
 | `shrine` | 66×56 | 府中神社、鸟居、拜殿与抽签处 |
 | `racecourse` | 160×96 | 东京赛场、草地计时挑战与成绩板 |
 
-游戏由 Phaser 和 TypeScript 驱动，采用固定正交视角与分层像素画。建筑使用预绘立面。角色按脚底坐标排序，遮住玩家的前景会淡化。136 位学生都有自己的床位、练习偏好和跨区日程。普通玩法可完全离线运行，自由交谈使用 Stage API，本机默认经过网关，正式站点直连指定的 Hugging Face Space。
+游戏使用 TypeScript 和浏览器原生 Canvas 2D 绘制，采用固定正交视角与分层像素画。建筑使用预绘立面。角色按脚底坐标排序，遮住玩家的前景会淡化。136 位学生都有自己的床位、练习偏好和跨区日程。本地运行的日常玩法无需联网，自由交谈使用 Stage API，本机默认经过网关，正式站点直连指定的 Hugging Face Space。
 
 - [地图数据](src/game/world.ts) 定义坐标、设施占地、双向出口、人物路线和巡礼目标。[寻路](src/game/navigation.ts) 与手动移动共享碰撞网格。
 - [日程](src/game/schedule.ts)安排错峰出发和分组训练，[行走路线](src/game/traffic.ts)按门宽分道并协调步速。食堂和面包屋拥挤时，同学可以带餐到广场或大厅。
-- [模拟](src/game/simulation.ts) 处理游戏时钟、移动、对话和计时，独立于画面更新。[生活系统](src/game/life.ts) 定义存档、物品、好感和任务。
+- [模拟](src/game/simulation.ts)管理时钟、移动和计时。[实际行程](src/game/itinerary.ts)整合课表与约定，[人物交谈](src/game/encounters.ts)和[设施交互](src/game/facilities.ts)处理现场选择。[生活系统](src/game/life.ts) 定义存档、物品、好感和任务。
 - [宿舍与兴趣](src/game/residents.ts)、[自由活动与状态](src/game/pastimes.ts)、[自主选择](src/game/autonomy.ts)、[社交和记忆](src/game/community.ts)、[设施活动](src/game/venues.ts)和[人物面板](src/ui/people.ts)提供本机生活模拟和跟随视角。
 - [场边指导](src/game/coaching.ts)管理学员成绩和训练档案。[邀约解析](src/game/planner.ts)和[赴约结算](src/game/dates.ts)处理日程变更。[同行](src/game/company.ts)与[队伍活动](src/game/group.ts)管理跨区跟随和共同回忆。
 - [作息](src/game/schedule.ts)、[邀约](src/game/invitations.ts)、[合练](src/game/friendship.ts)、[校历](src/game/calendar.ts)和[出游](src/game/outings.ts)管理跨区域、跨日与跨周活动。
-- [地面](src/art/ground.ts)、[场景物件](src/art/scenery.ts)、[镜头与绘制](src/art/view.ts)、[全景导览](src/art/guide.ts) 共同构成地图。场景美术及原始提示词见 [制作记录](docs/scenery.md)。
+- [地面](src/art/ground.ts)、[场景素材](src/art/resources.ts)、[手绘物件](src/art/scenery.ts)、[镜头与绘制](src/art/view.ts)、[全景导览](src/art/guide.ts) 共同构成地图。场景美术及原始提示词见 [制作记录](docs/scenery.md)。
+- [游戏界面](src/ui/hud.ts)连接[输入](src/ui/input.ts)、[学园地图](src/ui/map.ts)和[手帐](src/ui/journal.ts)。
 - [角色造型前后对照](docs/character-art.png)展示了微光飞驹、黄金船等九位学生的制服和决胜服。按 **C** 可以在选角界面查看站姿。
 - [ChibiWeaver 2.2](tools/chibi_weaver/README.md) 提供[制作技能](tools/chibi_weaver/skills/chibi-sprite/SKILL.md)、139 份身份档案、动图预览和安装工具。基础包放在 [content/characters](content/characters)，[扩展动作](src/art/motions)按需加载。游戏启动时预载当前身份的基础图集和动作清单。其他角色进入画面或出现在名单时按需加载图集，触发动作或打开预览时才请求动作图。
 
