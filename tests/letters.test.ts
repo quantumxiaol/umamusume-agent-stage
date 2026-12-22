@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { expect, it, vi } from "vitest";
-import { requestLetter } from "../src/agent/letter";
+import { StageError } from "../src/agent/client";
+import { requestLetter, supportsLetters } from "../src/agent/letter";
 import { sceneFacts } from "../src/agent/scene";
 import { saveString } from "../src/game/archive";
 import { exportBackup, readBackup } from "../src/game/backup";
@@ -87,7 +88,9 @@ it("handles a gift, an offline reply, daily limits, HTML and deliberate model fa
   expect(letter.text).toContain("粉玫瑰");
   expect(letterPage(letter)).not.toContain("<script>");
   const fallback = letter.text;
-  expect(await requestLetter(a, letter, vi.fn().mockRejectedValue(Error("429")), () => true)).toBe(false);
+  const api = vi.fn().mockRejectedValue(new StageError(429, "限流", 12));
+  expect(await requestLetter(a, letter, api, () => true)).toMatchObject({ ok: false, reason: expect.stringContaining("12 秒") });
+  expect(unread(a)).toBe(1);
   expect(letter.text).toBe(fallback);
   expect(a.bag.rose).toBe(1);
   expect(a.hearts[id]).toBe(13);
@@ -105,11 +108,11 @@ it("sends only correspondence on explicit request and ignores actions and respon
   let current = true;
   const pending = requestLetter(a, l, api, () => current);
   current = false;
-  expect(await pending).toBe(false);
+  expect(await pending).toMatchObject({ ok: false });
   expect(l.ai).toBeUndefined();
   api.mockClear();
-  expect(await requestLetter(a, l, api, () => true)).toBe(true);
-  expect(await requestLetter(a, l, api, () => true)).toBe(false);
+  expect(await requestLetter(a, l, api, () => true)).toEqual({ ok: true });
+  expect(await requestLetter(a, l, api, () => true)).toMatchObject({ ok: false });
   expect(api).toHaveBeenCalledTimes(1);
   expect(api.mock.calls[0]![0]).toBe("letter");
   const python = process.env.TRACEN_AGENT_PYTHON;
@@ -193,3 +196,27 @@ for (const kind of ["shopping", "home"] as const) {
     expect(loaded.a.notebook?.entries.some(n => n.kind === "missed")).not.toBe(true);
   });
 }
+
+it("requires the Stage letter protocol, preserves unread local text on errors and retries on demand", async () => {
+  const api = vi.fn().mockRejectedValueOnce(new StageError(503, "服务未就绪"))
+    .mockResolvedValueOnce({}).mockResolvedValueOnce({ letter_reply: "1" })
+    .mockResolvedValueOnce({ letter_reply: 1 });
+  for (const expected of [false, false, false, true]) expect(await supportsLetters(api)).toBe(expected);
+  expect(api.mock.calls.map(([route]) => route)).toEqual(Array(4).fill("capabilities"));
+  const g = new Campus(), a = g.a;
+  shareBond(a, id, 10);
+  sendLetter(a, id, "日常问候", "在吗？");
+  g.nextDay();
+  const l = a.mail!.box[0]!, saved = saveString(a);
+  api.mockRejectedValueOnce(new StageError(504, "超时")).mockResolvedValueOnce({ text: " " })
+    .mockResolvedValueOnce({ text: "收到来信了！" });
+  for (let n = 0; n < 2; n++) {
+    expect(await requestLetter(a, l, api, () => true)).toMatchObject({ ok: false });
+    expect(saveString(a)).toBe(saved);
+  }
+  const retry = requestLetter(a, l, api, () => true);
+  expect(await requestLetter(a, l, api, () => true)).toMatchObject({ ok: false });
+  expect(await retry).toEqual({ ok: true });
+  expect(l).toMatchObject({ text: "收到来信了！", ai: true });
+  expect(api).toHaveBeenCalledTimes(7);
+});

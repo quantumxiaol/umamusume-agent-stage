@@ -1,5 +1,5 @@
 import type { Transport } from "../agent/client";
-import { requestLetter } from "../agent/letter";
+import { requestLetter, supportsLetters } from "../agent/letter";
 import {
   boxLimit, claim, discard, echoes, enclosed, readLetter, recipients, replyQuick, sendLetter,
   starLimit, titles, topics, treasure, unread, type Letter, type Topic,
@@ -25,30 +25,26 @@ function compose(a: Progress) {
     <footer><button class="primary" data-send>寄出</button></footer><p role="status"></p></details>`;
 }
 
-export function mailbox(a: Progress, online: boolean) {
+export function mailbox(a: Progress) {
   const box = a.mail?.box ?? [];
   const due = a.mail?.pending.filter(l => l.day <= a.day).length ?? 0;
-  const ai = online && box.some(l => l.kind === "reply" && !l.read);
   return `<div class="switch"><b>未读 ${unread(a)}　·　信件 ${box.length}/${boxLimit}</b>
     <span>★ ${box.filter(l => l.star).length}/${starLimit}</span></div>
     ${compose(a)}
     ${due ? "<p>还有 " + due + " 封待投递。删除旧信腾出位置后即可收到。</p>" : ""}
-    ${ai ? "<p>可选 AI 回信会发送来信、主题、署名、礼物和近期共同回忆，消耗模型额度。服务不可用时保留本地回信。</p>" : ""}
     ${box.length ? box.map((l, i) => `<article class="stationery envelope" data-index="${i}">
       ${portrait(l.peer)}<div><b>${l.star ? "★ " : ""}${roster[l.peer]}</b>
       <small>春 ${l.day} 日 · ${l.topic ? l.topic + "的回信" : titles[l.kind]}${enclosed(l) && !l.claimed ? " · 附礼" : ""}</small></div>
       <button class="${l.read ? "" : "primary"}" data-read>${l.read ? "重读" : "拆信"}</button>
-      ${online && !l.read && l.body ? '<button data-ai>请求 AI 亲笔回信</button>' : ""}
     </article>`).reverse().join("") : "<p>信匣里还没有信。试试寄封问候，或指导担当刷新圈速纪录。</p>"}
     <footer>${button("journal", "返回手帐")}</footer>`;
 }
 
-export function letterPage(l: Letter, failed = false) {
+export function letterPage(l: Letter) {
   const item = enclosed(l);
   return `<article class="stationery">
     <h2>${roster[l.peer]} · ${l.topic ?? titles[l.kind]}</h2>
     <small>春 ${l.day} 日　${l.ai ? "AI 亲笔回信" : l.body ? "本地回信" : "校园来信"}</small>
-    ${failed ? "<p role='status'>未能取得 AI 回信，已保留本地回信。</p>" : ""}
     ${l.body ? `<p><small>我的信${l.gift ? " · 附赠" + items[l.gift].name : ""}</small><br>${escapeText(l.body)}</p>` : ""}
     <p>${escapeText(l.text)}</p>
     ${item ? l.claimed ? "<small>已领取" + items[item].name + "</small>" :
@@ -64,11 +60,11 @@ export function letterPage(l: Letter, failed = false) {
 export function bindMail(panel: HTMLElement, g: Campus, api?: Transport) {
   const a = g.a, revision = g.revision;
   const active = () => panel.isConnected && g.a === a && g.page === "mail" && g.revision === revision;
-  const show = (l: Letter, failed = false) => {
+  const show = (l: Letter) => {
     if (!active()) return;
     readLetter(a, l);
     g.save();
-    panel.innerHTML = letterPage(l, failed);
+    panel.innerHTML = letterPage(l);
     panel.scrollTop = 0;
     const one = (sel: string) => panel.querySelector<HTMLButtonElement>(sel)!;
     const take = one("[data-claim]");
@@ -102,16 +98,39 @@ export function bindMail(panel: HTMLElement, g: Campus, api?: Transport) {
       g.open("mail");
     else panel.querySelector("[role=status]")!.textContent = "请检查正文字数、背包和信匣剩余位置。";
   };
+  const eligible: { card: HTMLElement; l: Letter; read: HTMLButtonElement }[] = [];
   for (const card of panel.querySelectorAll<HTMLElement>("[data-index]")) {
     const l = a.mail!.box[Number(card.dataset.index)]!;
-    card.querySelector<HTMLButtonElement>("[data-read]")!.onclick = () => show(l);
-    const ai = card.querySelector<HTMLButtonElement>("[data-ai]");
-    if (ai && api) ai.onclick = async () => {
-      if (!active() || !card.isConnected || ai.disabled) return;
-      for (const button of panel.querySelectorAll("button")) button.disabled = true;
-      ai.textContent = "正在等回信…";
-      const ok = await requestLetter(a, l, api, active);
-      if (active()) show(l, !ok);
-    };
+    const read = card.querySelector<HTMLButtonElement>("[data-read]")!;
+    read.onclick = () => show(l);
+    if (!l.read && !l.ai && l.body) eligible.push({ card, l, read });
   }
+  if (!api || !eligible.length || navigator.onLine === false) return;
+  void supportsLetters(api).then(supported => {
+    if (!supported || !active() || !eligible[0]!.card.isConnected || navigator.onLine === false) return;
+    // Never redraw the mailbox here. The player may already be composing a letter.
+    panel.querySelector(".envelope")!.insertAdjacentHTML("beforebegin",
+      "<p>可选 AI 回信会发送来信、主题、署名、礼物和近期共同回忆，消耗模型额度。直接拆信不调用模型。</p>");
+    for (const { card, l, read } of eligible) {
+      const current = () => active() && card.isConnected;
+      read.textContent = "直接拆信（本地回信）";
+      const ai = document.createElement("button");
+      ai.dataset.ai = "";
+      ai.textContent = "请求 AI 亲笔回信";
+      const status = document.createElement("small");
+      status.setAttribute("role", "status");
+      card.append(ai, status);
+      ai.onclick = async () => {
+        if (!current() || ai.disabled) return;
+        const buttons = panel.querySelectorAll("button:enabled");
+        buttons.forEach(b => b.setAttribute("disabled", ""));
+        status.textContent = "正在等回信…";
+        const result = await requestLetter(a, l, api, current);
+        if (!current()) return;
+        if (result.ok) return show(l);
+        buttons.forEach(b => b.removeAttribute("disabled"));
+        status.textContent = result.reason + " 信件仍未拆开，可以稍后重试或直接拆信。";
+      };
+    }
+  });
 }

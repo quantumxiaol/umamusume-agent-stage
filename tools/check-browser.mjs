@@ -33,7 +33,7 @@ const server = createServer((req, res) => {
 const errors = [];
 const viewport = { width: 1280, height: 760 };
 let browser, url;
-async function freshPage() {
+async function freshPage(mockStage = false) {
   const page = await browser.newPage({ viewport });
   page.setDefaultTimeout(10000);
   page.on("pageerror", (error) => errors.push(error.message));
@@ -41,6 +41,7 @@ async function freshPage() {
     if (/content security policy/i.test(msg.text())) errors.push(msg.text());
   });
   page.on("response", (res) => {
+    if (mockStage && res.url().startsWith(new URL("/api/stage/", url).href)) return;
     if (res.status() >= 400 || !res.url().startsWith(url)) errors.push(res.url());
   });
   return page;
@@ -249,7 +250,7 @@ async function stories() {
 }
 
 async function desk() {
-  const page = await freshPage();
+  const page = await freshPage(true);
   const action = (op) => page.locator('[data-do="' + op + '"]').click();
   const key = (s) => page.keyboard.press(s);
   const capture = async (name) => {
@@ -257,7 +258,16 @@ async function desk() {
     if (process.argv.includes("--capture")) await page.screenshot({ path: "draft/" + name + ".png" });
   };
   const calls = [];
-  page.on("request", r => { if (r.url().includes("/api/stage/")) calls.push(r.url()); });
+  let available = false, limit = true;
+  await page.route("**/api/stage/**", route => {
+    const req = route.request(), path = new URL(req.url()).pathname.slice("/api/stage/".length);
+    calls.push(req.method() + " " + path);
+    if (path === "capabilities") return route.fulfill({ json: available ? { letter_reply: 1 } : {} });
+    if (path === "letter") return limit
+      ? route.fulfill({ status: 429, headers: { "Retry-After": "3" }, json: {} })
+      : route.fulfill({ json: { text: "谢谢你的来信，花坛见！" } });
+    return route.abort();
+  });
   await page.goto(url);
   await page.locator("#hud").waitFor();
   await key("j");
@@ -304,9 +314,22 @@ async function desk() {
   await action("clock");
   await action("rate/20");
   await page.locator("#people.has-letter").waitFor();
+  assert.deepEqual(calls, []); // Writing and delivery do not contact Stage.
   await key("j");
+  const probe = page.waitForResponse("**/api/stage/capabilities");
   await action("mail");
-  await page.locator("[data-read]").click();
+  await (await probe).finished();
+  assert.equal(await page.locator("[data-ai]").count(), 0);
+  assert.doesNotMatch(await page.locator(".mail").textContent(), /消耗模型额度/);
+  const unreadSave = await page.evaluate(() => localStorage.getItem("tracen.spring.v1"));
+  available = true;
+  await action("journal");
+  await action("mail");
+  await page.locator("[data-ai]").click();
+  await page.getByText(/3 秒后重试/).waitFor();
+  assert.match(await page.locator(".mail").textContent(), /未读 1/);
+  assert.ok(await page.locator("[data-ai]").isEnabled());
+  await page.getByText("直接拆信（本地回信）").click();
   await page.getByText(/本地回信/, {exact: false}).first().waitFor();
   await capture("incoming");
   await page.locator("[data-echo='0']").click();
@@ -318,9 +341,32 @@ async function desk() {
   await page.locator("[data-read]").click();
   assert.match(await page.locator(".mail").textContent(), /已回信/);
   assert.match(await page.locator(".mail").textContent(), /取消珍藏/);
-  assert.deepEqual(calls, []);
+  assert.deepEqual(calls, ["GET capabilities", "GET capabilities", "POST letter"]);
+
+  // Retry on a fresh copy of the unopened envelope, then verify the AI reply survives a reload.
+  await page.addInitScript(save => {
+    if (sessionStorage.unread) return;
+    localStorage.setItem("tracen.spring.v1", save);
+    sessionStorage.unread = "yes";
+  }, unreadSave);
+  await page.reload();
+  await page.locator("#hud").waitFor();
+  await key("j");
+  await action("mail");
+  await page.locator("[data-ai]").click();
+  await page.getByText(/3 秒后重试/).waitFor();
+  limit = false;
+  await page.locator("[data-ai]").click();
+  await page.getByText("谢谢你的来信，花坛见！").waitFor();
+  await page.reload();
+  await page.locator("#hud").waitFor();
+  await key("j");
+  await action("mail");
+  await page.locator("[data-read]").click();
+  await page.getByText("谢谢你的来信，花坛见！").waitFor();
+  assert.deepEqual(calls.slice(3), ["GET capabilities", "POST letter", "POST letter"]);
   await page.close();
-  console.log("Trainer card, note privacy, offline mail, quick reply, reload and 390px layout passed.");
+  console.log("Trainer card, notes, offline mail, 429, local opening, explicit retry, reload and 390px layout passed.");
 }
 
 async function retry() {

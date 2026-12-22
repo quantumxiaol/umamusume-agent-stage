@@ -588,7 +588,7 @@ export class Hud {
       }
       case "planner":
         return plannerPanel(g);
-      case "mail": return mailbox(a, this.talk.enabled);
+      case "mail": return mailbox(a);
       case "notes": return notesPanel(g);
       case "trainer-card": return trainerPanel(a);
       case "team": {
