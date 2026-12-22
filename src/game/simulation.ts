@@ -183,6 +183,7 @@ export class Campus {
   }
   private formation = new Formation();
   private groupGoal: GroupActivity | undefined;
+  private onArrival: (() => void) | undefined;
   private visiting: { id: string; invitation: boolean } | undefined;
   visitInvitation() {
     const offer = openInvite(this.a);
@@ -496,6 +497,7 @@ export class Campus {
   cancel() {
     this.groupGoal = undefined;
     this.visiting = undefined;
+    this.onArrival = undefined;
     this.steps = [];
     this.approach = undefined;
     this.trip = undefined;
@@ -541,12 +543,13 @@ export class Campus {
     this.approach = target;
     if (!steps.length && target) this.interact(target);
   }
-  travel(to: Place, goal = world[to].start) {
+  travel(to: Place, goal = world[to].start, onArrival?: () => void) {
     if (this.coaching || this.observing) return;
     this.open(null);
     const exit = route(this.a.place, to)[0];
     this.moveTo(exit ?? goal, exit ?? this.zone.sites.find((s) => s === goal));
     if (this.steps.length) {
+      this.onArrival = onArrival;
       this.trip = to;
       this.destination = goal;
     }
@@ -591,6 +594,7 @@ export class Campus {
   private enter(e: Exit) {
     const group = this.groupGoal,
       visiting = this.visiting;
+    const onArrival = this.onArrival;
     const dest = this.trip;
     const goal = this.destination;
     const previous = this.a.place;
@@ -623,6 +627,7 @@ export class Campus {
     this.onSound("travel");
     if (dest) {
       const next = route(this.a.place, dest)[0];
+      if (onArrival && !next) return onArrival();
       if (visiting && !next) {
         const w = this.walkers.find((w) => w.id === visiting.id);
         if (visiting.invitation && openInvite(this.a)?.id !== visiting.id)
@@ -632,6 +637,7 @@ export class Campus {
       }
       this.moveTo(next ?? goal ?? this.zone.start, next ?? this.zone.sites.find((s) => s === goal));
       this.visiting = visiting;
+      this.onArrival = onArrival;
       if (this.a.companions.length) this.groupGoal = group;
       if (this.steps.length) {
         this.trip = dest;

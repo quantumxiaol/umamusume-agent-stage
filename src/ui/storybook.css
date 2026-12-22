@@ -48,6 +48,13 @@
   text-align: left;
   padding: 6px 10px;
 }
+.story-list button[hidden] {
+  display: none;
+}
+.album-heading .student-filter {
+  margin: 0;
+  flex: 1;
+}
 .story-list .available {
   background: #fff7c2;
 }

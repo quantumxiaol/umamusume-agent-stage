@@ -310,7 +310,7 @@ export function removePin(a: Progress, e: Entry) {
   dropCopy(a, e.other, a.player, e);
 }
 // Only recall recorded events. Do not invent follow-up actions or dialogue.
-const sharedMoments = new Set<Moment>(["gift", "activity", "coaching", "practice", "picnic", "shopping", "river", "social"]);
+const sharedMoments = new Set<Moment>(["gift", "activity", "coaching", "practice", "picnic", "shopping", "river", "social", "story"]);
 export function greeting(a: Progress, id: string) {
   const past = a.town.books[id]?.events.findLast(
     (e) => e.day < a.day && e.other === a.player && sharedMoments.has(e.kind),
@@ -323,7 +323,7 @@ export function sharedHistory(a: Progress, id: string) {
   const book = a.town.books[id];
   if (!book) return "";
   const shared = book.events.filter((e) => e.other === a.player);
-  const facts = shared.filter((e) => e.kind !== "pin" && e.kind !== "greeting" && e.day < a.day).slice(-3);
+  const facts = shared.filter((e) => e.kind !== "pin" && e.kind !== "greeting" && e.kind !== "story" && e.day < a.day).slice(-3);
   const notes = shared.filter((e) => e.kind === "pin").slice(-2);
   const history = facts.map((e) => "春" + e.day + "日在" + names[e.place] + describe(e) + "。").join("");
   return (

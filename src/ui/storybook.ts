@@ -5,12 +5,14 @@ import { voices } from "../game/voices";
 import { stories, type Quote } from "../game/stories";
 import { advanceStory, storyStep } from "../game/story-action";
 import { names } from "../game/world";
-import { portrait } from "./directory";
+import { matchesStudent, portrait } from "./directory";
 import { button } from "./elements";
 import { keepsakeIcon } from "./keepsake";
 import "./storybook.css";
 
 const labels = ["第七话", "新年", "下文", "收藏"];
+
+const filters = new WeakMap<object, { gifts: boolean; query: string; top: number }>();
 
 function album(g: Campus) {
   const a = g.a;
@@ -34,7 +36,7 @@ function album(g: Campus) {
       `<span><b>${roster[id]} · ${story.title}</b><small>${status}</small></span><em>♥ ${a.hearts[id]}</em>`,
       goal === undefined ? "collected" : ready ? "available" : "");
   });
-  return `<div class="album-heading"><b>${roster[a.player]}的故事</b><button type="button" data-gifts aria-pressed="false">纪念册 ${collection(a)} 本</button></div>
+  return `<div class="album-heading"><input type="search" class="student-filter" maxlength="64" aria-label="搜索故事角色" placeholder="搜索角色"><button type="button" data-gifts aria-pressed="false">纪念册 ${collection(a)} 本</button></div>
     <p>${list.length ? "点开故事查看下一步。点「纪念册」可筛选收藏。" : "先去和一位同学打招呼。达到 5 点好感，就能当面翻开第七话。"}</p>
     <div class="story-list">${cards.join("")}</div>
     <p class="empty-gifts" hidden>读完新年片段并达到 100 好感，再去见她就能收藏纪念册。</p>
@@ -64,8 +66,8 @@ export function chapterPanel(g: Campus, id: StudentId, debug = false) {
       hint = `还差 ${goal - heart} 点好感开启「${labels[index]}」。每天初次问候 +5，赠送粉玫瑰 +15，也可以一起参加活动。`;
       if (!nearby) options = find;
     } else if (index === 1) {
-      hint = `前往${place}。到达后按 J 打开「羁绊故事」，回顾她的新年故事。`;
-      options = button("go/" + story.place, "前往" + place, "primary");
+      hint = `前往${place}。到达后会自动打开她的新年故事。`;
+      options = `<button class="primary" data-visit>前往${place}</button>`;
     } else if (ready) {
       hint = index === 0 ? `达到 50 好感后，可前往${place}，翻看「新年的抱负」。` :
         index === 2 ? "看看当时的选择让故事有了怎样的下文。" : "收藏后可翻阅情人节和温泉旅行的回忆。";
@@ -122,17 +124,37 @@ export function bindStorybook(panel: HTMLElement, g: Campus, id?: StudentId) {
   if (!id || id === g.a.player) {
     panel.innerHTML = album(g);
     const filter = panel.querySelector<HTMLButtonElement>("[data-gifts]")!;
-    filter.onclick = () => {
-      const active = filter.getAttribute("aria-pressed") !== "true";
-      filter.setAttribute("aria-pressed", String(active));
-      for (const card of panel.querySelectorAll<HTMLButtonElement>(".story-list button:not(.collected)"))
-        card.hidden = active;
-      panel.querySelector<HTMLElement>(".empty-gifts")!.hidden = !active || collection(g.a) > 0;
+    const state = filters.get(g.a.hearts) ?? { gifts: false, query: "", top: 0 };
+    filters.set(g.a.hearts, state);
+    const field = panel.querySelector<HTMLInputElement>("input")!;
+    const empty = panel.querySelector<HTMLElement>(".empty-gifts")!;
+    const message = empty.textContent;
+    const apply = () => {
+      filter.setAttribute("aria-pressed", String(state.gifts));
+      let visible = 0;
+      for (const card of panel.querySelectorAll<HTMLButtonElement>(".story-list button")) {
+        card.hidden = (state.gifts && !card.classList.contains("collected")) ||
+          !matchesStudent(card.dataset.do!.split("/")[1]!, state.query);
+        if (!card.hidden) visible++;
+      }
+      empty.hidden = visible > 0 || (!state.gifts && !state.query);
+      empty.textContent = state.query ? "没有符合条件的故事" : message;
+      panel.scrollTop = state.top;
     };
+    field.value = state.query;
+    field.oninput = () => { state.query = field.value; state.top = 0; apply(); };
+    filter.onclick = () => { state.gifts = !state.gifts; state.top = 0; apply(); };
+    panel.onscroll = () => { if (panel.isConnected) state.top = panel.scrollTop; };
+    apply();
     return;
   }
   const index = chapterIndex(g.a, id);
   panel.innerHTML = chapterPanel(g, id, new URLSearchParams(location.search).get("debug") === "1");
+  const visit = panel.querySelector<HTMLButtonElement>("[data-visit]");
+  if (visit) visit.onclick = () => {
+    if (visit.isConnected && g.page === "stories")
+      g.travel(stories[id].place, undefined, () => g.open("stories"));
+  };
   for (const el of panel.querySelectorAll<HTMLButtonElement>("[data-record]")) {
     el.onclick = () => {
       if (!el.isConnected || g.page !== "stories") return;

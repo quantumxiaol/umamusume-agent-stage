@@ -5,7 +5,7 @@ import { roster } from "../game/life";
 import { raceGoal } from "../game/calendar";
 import { activePlan, inviting } from "../game/friendship";
 import { meetingNow } from "../game/invitations";
-import { bundle } from "../game/life";
+import { bundle, raceOutfit } from "../game/roles";
 import { Campus, type Focus } from "../game/simulation";
 import {
   checkpoints,
@@ -119,7 +119,7 @@ export class View {
   }
   private actor(c: Brush, place: Place, p: Point, id: string, face: Facing, moving: boolean, player: boolean) {
     const g = this.game;
-    const key = bundle(id, player ? g.a.race : ["training_ground", "racecourse"].includes(place));
+    const key = bundle(id, player ? g.a.race : raceOutfit(id, place));
     const image = this.actors.get(key);
     const t = this.time;
     const actorTime = motionTime(id, t);

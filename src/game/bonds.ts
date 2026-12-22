@@ -38,3 +38,28 @@ export function readAlbum(a: Profile, day: number) {
     (a.stories ??= {})[id] = { days, ...(choice !== undefined ? { choice } : {}), ...(event ? { event } : {}) };
   }
 }
+
+declare const __BOND_INDEX__: Record<StudentId, [string, string, string, string]>;
+
+export function storyContext(a: Profile, id: string) {
+  if (!isStudent(id)) return "";
+  const mark = a.stories?.[id];
+  if (!mark) return "";
+  const [title, ...choices] = __BOND_INDEX__[id];
+  let text = "羁绊故事《" + title + "》已一起翻开第七话。";
+  if (mark.event && mark.choice !== undefined) {
+    text += mark.days.length === 2 ? "玩家独自寻访，尚未分享新年选择。" :
+      "一起读过新年分支，训练员的选项是" + JSON.stringify(choices[mark.choice]) + "。";
+  }
+  if (mark.days.length === 4) text += "已收藏情人节和温泉旅行纪念册。";
+  return text;
+}
+
+export function storyLabel(a: Profile, id: StudentId) {
+  const index = chapterIndex(a, id);
+  const goal = milestones[index];
+  const next = index >= 2 && !a.stories?.[id]?.event ? "补选新年" :
+    goal === undefined ? "★ 已收藏" :
+    (a.hearts[id] ?? 0) < goal ? "♥ " + goal + " 解锁" : ["翻开第七话", "新年寻访", "读下文", "收藏纪念册"][index];
+  return "羁绊故事 · " + next;
+}

@@ -9,8 +9,9 @@ import type { Campus } from "./simulation";
 // Both the directory and "next stop" use the schedule after player invitations.
 export function itinerary(a: Progress, id: string) {
   const peer = a.town.walks.find((pair) => pair.includes(id))?.find((p) => p !== id);
-  let slots = agenda(id, a.day, a.town.walks, a.town.life).map((s) =>
-    peer && s.at > 1080 && s.at < 1200 ? { ...s, label: "约" + roster[peer] + "散步" } : s,
+  const base = agenda(id, a.day, a.town.walks, a.town.life);
+  let slots = base.map((s) =>
+    peer && s === base.at(-2) && !s.period ? { ...s, label: "约" + roster[peer] + "散步" } : s,
   );
   for (const p of [a, ...Object.values(a.lives)]) {
     for (const event of appointments(p, a.day)) {
@@ -100,9 +101,13 @@ export function position(g: Campus, id: string, profiles: Profile[]): Posture {
       };
     }
   }
-  if (a.minute >= 1160 && a.minute <= 1240 && !state.moving) {
-    const peer = a.town.walks.find((pair) => pair.includes(id))?.find((w) => w !== id);
-    if (peer && (peer !== a.player || g.observing)) state.label = "和" + roster[peer] + "散步";
+  const peer = a.town.walks.find((pair) => pair.includes(id))?.find((w) => w !== id);
+  if (peer && !state.moving && (peer !== a.player || g.observing)) {
+    const walking = (who: string) => {
+      const slot = agenda(who, a.day, a.town.walks, a.town.life).at(-2)!;
+      return !slot.period && slot.place === state.place && slot.at <= a.minute && a.minute <= slot.leave;
+    };
+    if (walking(id) && walking(peer)) state.label = "和" + roster[peer] + "散步";
   }
   if (g.speed === 0) state.moving = false;
   return state;

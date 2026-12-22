@@ -10,7 +10,8 @@ import {
   expired,
   isActivity,
 } from "../game/invitations";
-import { directory, isStaff, isStudent, staffRoles, type StudentId } from "../game/roles";
+import { storyLabel } from "../game/bonds";
+import { directory, raceOutfit, isStaff, isStudent, staffRoles, type StudentId } from "../game/roles";
 import { duties, dutySite } from "../game/staff";
 import { raceGoal } from "../game/calendar";
 import { activePlan } from "../game/friendship";
@@ -246,7 +247,7 @@ export class Hud {
         break;
       case "talk":
         if (g.page && typeof g.page !== "string" && g.page.contact)
-          this.talk.open(g.page, portrait(g.page.contact.id, g.a.place === "training_ground"));
+          this.talk.open(g.page, portrait(g.page.contact.id, raceOutfit(g.page.contact.id, g.a.place)));
         break;
       case "slot":
         this.slot(Number(value));
@@ -504,14 +505,14 @@ export class Hud {
     return (
       '<div class="talk">' +
       (p.portrait
-        ? "<div>" + portrait(p.portrait) + "<small>好感 " + this.g.a.hearts[p.portrait] + "</small></div>"
+        ? "<div>" + portrait(p.portrait, raceOutfit(p.portrait, this.g.a.place)) + "<small>好感 " + this.g.a.hearts[p.portrait] + "</small></div>"
         : "") +
       "<p>" +
       p.body +
       "</p></div>" +
       (p.notes?.length ? '<div class="encounter-notes">' + p.notes.join("<br>") + "</div>" : "") +
       (p.contact && isStudent(p.contact.id) && !this.g.lap
-        ? button("story/" + p.contact.id, "羁绊故事", "open-story") : "") +
+        ? button("story/" + p.contact.id, storyLabel(this.g.a, p.contact.id), "open-story") : "") +
       (enabled ? button("talk", "<span>•••</span> 自由交谈 <kbd>T</kbd>", "open-talk") : "") +
       "<footer>" +
       p.actions.map((action, i) => button("choice/" + i, action.label, i === 0 ? "primary" : "")).join("") +

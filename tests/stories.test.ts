@@ -1,3 +1,4 @@
+import { sceneFacts } from "../src/agent/scene";
 import cast from "../tools/story-cast.json";
 import { expect, it } from "vitest";
 import { saveString } from "../src/game/archive";
@@ -91,6 +92,7 @@ it.each([0, 1, 2] as const)("persists choice %i during a real walk, return visit
   expect(advanceStory(g, id, 1, choice)).toBe(true);
   expect(advanceStory(g, id, 1, choice)).toBe(false);
   expect(g.a.town.books[id]!.events.filter((e) => e.kind === "story")).toHaveLength(1);
+  expect(sceneFacts(g, id).story).not.toContain(story.newYear.routes[choice]!.zh);
   expect(chapterPanel(g, id)).toContain(story.newYear.routes[choice]!.zh);
   expect(chapterPanel(g, id)).not.toContain(story.newYear.routes[choice]!.reply.zh);
   g = new Campus(saveString(g.a));
@@ -121,6 +123,8 @@ it.each([0, 1, 2] as const)("persists choice %i during a real walk, return visit
   g = new Campus(saveString(result));
   g.change("trainer");
   expect(g.a.stories?.[id]).toEqual({ days: [1, 1, 1, 1], choice, event: "newYear" });
+  expect(sceneFacts(g, id).story).toContain(story.newYear.routes[choice]!.zh);
+  expect(sceneFacts(g, id).story).toContain("纪念册");
   expect(chapterPanel(g, id)).toContain(story.onsen.zh);
   g.reset();
   expect(collection(g.a)).toBe(0);

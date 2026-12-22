@@ -45,3 +45,17 @@ it("recreates the same position after changing areas, reloading or switching pla
   loaded.change("trainer");
   expect(loaded.walkers.find((w) => w.id === id)).toMatchObject(s.pos);
 });
+
+it("uses the actual overlap for early and late evening strolls", () => {
+  const g = new Campus();
+  const [host, guest] = ["tokai-teio", "mejiro-mcqueen"] as const;
+  g.a.town.walks = [[host, guest]];
+  const a = g.today(host).at(-2)!;
+  const b = g.today(guest).at(-2)!;
+  g.a.minute = Math.max(a.at, b.at);
+  expect(g.a.minute).toBeLessThan(1160);
+  expect(g.where(host).label).toContain("目白麦昆");
+  expect(g.where(guest).label).toContain("东海帝皇");
+  g.a.minute = Math.min(a.leave, b.leave) + 1;
+  expect(g.where(host).label).not.toContain("目白麦昆");
+});

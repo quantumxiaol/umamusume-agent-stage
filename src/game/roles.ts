@@ -18,6 +18,10 @@ export const staffRoles: Record<StaffId, string> = {
   "hayakawa-tazuna": "理事长秘书",
 };
 
+export function raceOutfit(id: string, place: string) {
+  return isStudent(id) && (place === "training_ground" || place === "racecourse");
+}
+
 export function bundle(id: string, race = false) {
   return isStudent(id) ? id + (race ? "-race-outfit" : "-uniform") : id;
 }

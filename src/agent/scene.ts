@@ -1,3 +1,4 @@
+import { storyContext } from "../game/bonds";
 import { personalHistory, sharedHistory } from "../game/community";
 import {
   activities,
@@ -82,6 +83,7 @@ export function sceneFacts(g: Campus, id: string) {
     plans: plans.join(""),
     personal: personalHistory(a, id),
     shared: sharedHistory(a, id),
+    story: storyContext(a, id),
   };
 }
 

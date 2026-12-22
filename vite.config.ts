@@ -1,3 +1,4 @@
+import album from "./src/game/text/album.json";
 import { defineConfig, loadEnv } from "vite";
 import { campusAssets } from "./server/campus-assets";
 import { motionAssets } from "./server/motion-assets";
@@ -7,6 +8,13 @@ export default defineConfig(({ command, mode }) => {
   const gateway = () => stageGateway(loadEnv(mode, process.cwd(), "UMAMUSUME_AGENT_"));
   return {
     base: "./",
+    // Conversations need short labels even after a reload. Keep all scene
+    // transcripts and translations in the lazy storybook chunk.
+    define: {
+      __BOND_INDEX__: JSON.stringify(Object.fromEntries(Object.entries(album).map(([id, chapter]) =>
+        [id, [chapter.title, ...chapter.newYear.routes.map((r) => r.zh)]],
+      ))),
+    },
     publicDir: command === "serve" ? "content" : false,
     // A bulk import can outpace Vite's publicDir watcher. If the public
     // index misses an atlas, let the dev server serve it from disk directly.
