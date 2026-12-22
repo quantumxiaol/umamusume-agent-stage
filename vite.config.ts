@@ -1,12 +1,13 @@
 import { defineConfig, loadEnv } from "vite";
+import { campusAssets } from "./server/campus-assets";
 import { motionAssets } from "./server/motion-assets";
 import { stageGateway } from "./server/stage-gateway";
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
   const gateway = () => stageGateway(loadEnv(mode, process.cwd(), "UMAMUSUME_AGENT_"));
   return {
     base: "./",
-    publicDir: "content",
+    publicDir: command === "serve" ? "content" : false,
     // A bulk import can outpace Vite's publicDir watcher. If the public
     // index misses an atlas, let the dev server serve it from disk directly.
     resolve: {
@@ -16,6 +17,7 @@ export default defineConfig(({ mode }) => {
     },
     envPrefix: [],
     plugins: [
+      campusAssets(),
       motionAssets(),
       {
         name: "tracen-local-stage",
@@ -29,12 +31,5 @@ export default defineConfig(({ mode }) => {
     ],
     server: { host: "127.0.0.1", port: 4173, cors: false },
     preview: { host: "127.0.0.1", port: 4174, cors: false },
-    build: {
-      chunkSizeWarningLimit: 1600,
-      // Keep the engine cacheable across changes to the campus and sprite catalog.
-      rolldownOptions: {
-        output: { codeSplitting: { groups: [{ name: "phaser", test: /node_modules[\\/]phaser[\\/]/ }] } },
-      },
-    },
   };
 });

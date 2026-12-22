@@ -1,53 +1,11 @@
-import { type Kind } from "../game/world";
+import type { Kind } from "../game/world";
+import type { Sprite } from "./sprites";
 import { box, paper, X } from "./ground";
 
-export const sheets = [
-  "trees",
-  "props",
-  "hall",
-  "town",
-  "fountain",
-  "lobby",
-  "details",
-  "stand",
-  "arcade",
-  "furniture",
-  "residence",
-  "fuchu",
-] as const;
-type Source = (key: string) => HTMLImageElement;
-
-export function buildScenery(image: Source) {
-  // Source rectangles are calibrated to each sprite's footprint, not the atlas cell.
-  function sprite(
-    sheet: (typeof sheets)[number],
-    w: number,
-    h: number,
-    x = 0,
-    y = 0,
-    sw = image(sheet).width,
-    sh = image(sheet).height,
-  ) {
-    const c = paper(w, h);
-    c.imageSmoothingQuality = "high";
-    c.drawImage(image(sheet), x, y, sw, sh, 0, 0, w, h);
-    return c.canvas;
-  }
-  const result: Record<Kind, HTMLCanvasElement> = {
-    bedLeft: sprite("residence", 94, 143, 114, 40, 268, 445),
-    bedRight: sprite("residence", 94, 143, 1154, 40, 268, 445),
-    bayWindow: sprite("residence", 148, 125, 541, 75, 454, 390),
-    nightstands: sprite("residence", 175, 98, 515, 610, 506, 350),
-    deskLeft: sprite("residence", 112, 122, 67, 539, 385, 459),
-    deskRight: sprite("residence", 112, 122, 1084, 548, 399, 452),
+export function drawings(): Record<Exclude<Kind, Sprite>, HTMLCanvasElement> {
+  return {
     ottoman: ottoman(),
     roomDoor: roomDoor(),
-    bed: sprite("furniture", 95, 114, 56, 10, 342, 409),
-    wardrobe: sprite("furniture", 82, 112, 472, 0, 303, 413),
-    desk: sprite("furniture", 98, 86, 841, 18, 393, 391),
-    chalkboard: sprite("furniture", 168, 113, 3, 451, 439, 347),
-    pupil: sprite("furniture", 52, 54, 476, 455, 305, 369),
-    window: sprite("furniture", 102, 111, 844, 418, 403, 409),
     door: door(),
     medical: furniture("medical"),
     weights: furniture("weights"),
@@ -55,49 +13,11 @@ export function buildScenery(image: Source) {
     scoreboard: furniture("scoreboard"),
     torii: shrineArt(true),
     sanctuary: shrineArt(false),
-    counter: sprite("furniture", 146, 106, 0, 871, 430, 378),
-    oven: sprite("furniture", 126, 134, 431, 834, 380, 411),
-    station: sprite("fuchu", 748, 283, 6, 6, 750, 304),
-    bus: sprite("fuchu", 280, 100, 843, 52, 671, 248),
-    slides: sprite("fuchu", 241, 152, 116, 317, 561, 352),
-    gazebo: sprite("fuchu", 245, 152, 874, 317, 584, 353),
-    bridge: sprite("fuchu", 607, 200, 5, 725, 794, 277),
-    tree: sprite("trees", 162, 154, 0, 0, 615, 568),
-    cherry: sprite("trees", 187, 164, 619, 0, 635, 572),
-    linden: sprite("trees", 116, 174, 66, 576, 448, 645),
-    oak: sprite("trees", 186, 158, 515, 580, 739, 636),
-    bench: sprite("props", 65, 41, 32, 79, 374, 301),
-    lamp: sprite("props", 26, 95, 565, 0, 124, 410),
-    sign: sprite("props", 39, 55, 925, 40, 244, 362),
-    roses: sprite("props", 74, 33, 10, 504, 392, 234),
-    hedge: sprite("props", 76, 36, 430, 521, 392, 220),
-    plant: sprite("props", 34, 47, 920, 425, 250, 385),
-    board: sprite("props", 76, 77, 15, 845, 380, 380),
-    vendor: sprite("props", 44, 66, 494, 848, 264, 380),
-    table: sprite("props", 82, 56, 836, 875, 417, 338),
-    fountain: sprite("fountain", 204, 174),
-    hall: sprite("hall", 40 * X, 373, 52, 0, 1878, 793),
-    bakery: sprite("town", 317, 240, 14, 4, 486, 495),
-    florist: sprite("town", 317, 226, 540, 47, 455, 453),
-    cafe: sprite("town", 317, 231, 1056, 37, 453, 464),
-    dormRed: sprite("town", 413, 274, 4, 550, 504, 456),
-    dormBlue: sprite("town", 413, 274, 516, 550, 504, 456),
-    stage: sprite("town", 232, 148, 1030, 581, 504, 420),
-    glass: sprite("lobby", 44 * X, 260),
-    arch: sprite("arcade", 490, 139, 84, 0, 2004, 724),
-    gate: sprite("details", 48, 116, 164, 11, 190, 490),
-    wall: sprite("details", 96, 52, 560, 205, 394, 269),
-    stairs: sprite("details", 142, 138, 1024, 10, 490, 490),
-    sofa: sprite("details", 82, 52, 17, 590, 480, 380),
-    shelf: sprite("details", 95, 97, 1016, 548, 498, 424),
-    jukebox: sprite("details", 51, 76, 593, 528, 307, 453),
-    stand: sprite("stand", 29 * X, 147, 24, 44, 2125, 647),
     goal: net(true),
     net: net(false),
     flag: flag(),
     plot: plot(),
   };
-  return result;
 }
 
 function ottoman() {

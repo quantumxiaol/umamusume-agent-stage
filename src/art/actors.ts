@@ -1,3 +1,4 @@
+import assets from "virtual:tracen-assets";
 import type { Facing } from "../game/world";
 
 // All campus bundles have the same 5 × 4 frame order. Verified against
@@ -9,7 +10,7 @@ export function baseFrame(face: Facing, moving: boolean, phase: number) {
 }
 
 export function actorURL(key: string) {
-  return "./characters/" + key + "/atlas.png";
+  return assets.actors[key] ?? "./characters/" + key + "/atlas.png";
 }
 
 // Loaded sheet, in-flight request (null), or the earliest retry time.

@@ -47,9 +47,31 @@ body {
   letter-spacing: 0.1em;
 }
 #loading small {
+  display: block;
   font-size: 15px;
   margin-top: 14px;
   color: #906344;
+}
+#loading.travel {
+  background: #41264452;
+}
+#loading.travel > div,
+#loading button {
+  padding: 12px 22px;
+  border-radius: 10px;
+  border: 3px solid var(--ink);
+  background: var(--panel);
+}
+#loading.travel strong {
+  display: none;
+}
+#loading.travel small {
+  margin: 0;
+}
+#loading button {
+  margin-top: 16px;
+  font-size: 16px;
+  background: #ffda84;
 }
 #hud {
   pointer-events: none;
@@ -104,7 +126,7 @@ kbd {
   width: 42px;
   aspect-ratio: 1;
   image-rendering: pixelated;
-  background-image: url("/scenery/icons.webp");
+  background-image: var(--icons);
   background-size: 400% 300%;
   background-repeat: no-repeat;
   vertical-align: middle;
@@ -898,7 +920,7 @@ dd {
   color: #fff5d6;
 }
 .icon.bento {
-  background-image: url("/scenery/fuchu.webp");
+  background-image: var(--bento);
   background-size: 288% 330%;
   background-position: 90% 97%;
   aspect-ratio: 1.63;

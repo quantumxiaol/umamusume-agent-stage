@@ -1,4 +1,3 @@
-import type Phaser from "phaser";
 import { freeTime } from "../game/autonomy";
 import { lines, liveMeeting } from "../game/community";
 import { isHall, isRoom, nameplate, roomNumber, occupants, type Room } from "../game/dorms";
@@ -24,7 +23,7 @@ import {
 } from "../game/world";
 import { box, floor, oval, tau, X, Y, type Brush } from "./ground";
 import { campusGuide, localGuide } from "./guide";
-import { buildScenery } from "./scenery";
+import type { Pictures } from "./resources";
 import { ActorBank, baseFrame } from "./actors";
 import { animated, MotionBank } from "./animation";
 import { bedPosition, motionTime, posture } from "./posture";
@@ -76,7 +75,6 @@ function bubble(c: Brush, x: number, y: number) {
 }
 
 export class View {
-  private props: ReturnType<typeof buildScenery>;
   private current?: Zone;
   private ground?: HTMLCanvasElement;
   private camera = point(0, 0);
@@ -92,11 +90,11 @@ export class View {
   hover: Focus | undefined;
   constructor(
     readonly game: Campus,
-    textures: Phaser.Textures.TextureManager,
+    private props: Pictures,
+    initialImage: HTMLImageElement,
   ) {
     const initial = bundle(game.a.player, game.a.race);
-    this.actors = new ActorBank(initial, textures.get(initial).getSourceImage() as HTMLImageElement);
-    this.props = buildScenery((k) => textures.get(k).getSourceImage() as HTMLImageElement);
+    this.actors = new ActorBank(initial, initialImage);
   }
   resize(w: number, h: number) {
     const scale = clamp(h / 490, Math.min(1.32, w / 350), Math.max(1.18, w / 710)) * this.zoom;
@@ -169,7 +167,7 @@ export class View {
   }
   private object(c: Brush, p: Prop) {
     const g = this.game;
-    const img = this.props[p.kind];
+    const img = this.props(p.kind);
     const w = img.width,
       h = img.height;
     const x = p.x * X,
@@ -349,8 +347,8 @@ export class View {
     if (!indoors(z.id) && z.id !== "riverbank")
       for (let i = -1; i <= Math.ceil(w / 100); i++) {
         const x = (Math.floor(left / 100) + i) * 100;
-        if (top < 75) c.drawImage(this.props.tree, x, -149);
-        if (top + h > z.h * Y - 15) c.drawImage(this.props.oak, x, z.h * Y - 7);
+        if (top < 75) c.drawImage(this.props("tree"), x, -149);
+        if (top + h > z.h * Y - 15) c.drawImage(this.props("oak"), x, z.h * Y - 7);
       }
     // Draw in increasing foot depth so that nearby objects can conceal distant ones.
     const actors = [

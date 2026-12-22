@@ -1,0 +1,172 @@
+// Test the production build under a Pages-style subdirectory on loopback.
+// Use a fresh browser context per scenario. No gateway or external model.
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { createServer } from "node:http";
+import { extname, join } from "node:path";
+import { gzipSync } from "node:zlib";
+import { chromium } from "playwright";
+
+const prefix = "/umamusume-agent-stage/";
+const mime = { ".css": "text/css", ".js": "text/javascript", ".html": "text/html", ".png": "image/png", ".webp": "image/webp" };
+const files = new Map();
+for (const path of readdirSync("dist", { recursive: true })) {
+  const type = mime[extname(path)];
+  if (!type) continue;
+  const raw = readFileSync(join("dist", path));
+  const zip = !type.startsWith("image/");
+  files.set(prefix + path, {
+    data: zip ? gzipSync(raw) : raw,
+    headers: {
+      "content-type": type,
+      "cache-control": path.endsWith(".html") ? "no-store" : "public, max-age=600",
+      ...(zip ? { "content-encoding": "gzip" } : {}),
+    },
+  });
+}
+const server = createServer((req, res) => {
+  const file = files.get(req.url === prefix ? prefix + "index.html" : req.url);
+  if (!file) return res.writeHead(404).end();
+  res.writeHead(200, file.headers).end(file.data);
+});
+const errors = [];
+const viewport = { width: 1280, height: 760 };
+let browser, url;
+async function freshPage() {
+  const page = await browser.newPage({ viewport });
+  page.setDefaultTimeout(10000);
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("response", (res) => {
+    if (res.status() >= 400 || !res.url().startsWith(url)) errors.push(res.url());
+  });
+  return page;
+}
+
+async function benchmark() {
+  const times = [];
+  for (let trial = 1; trial <= 3; trial++) {
+    const page = await freshPage();
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Network.enable");
+    await cdp.send("Network.emulateNetworkConditions", {
+      offline: false, latency: 60, downloadThroughput: 625000, uploadThroughput: 625000,
+    });
+    await page.addInitScript(() => {
+      new MutationObserver((_, observer) => {
+        const hud = document.getElementById("hud");
+        if (!hud || hud.hidden) return;
+        observer.disconnect();
+        requestAnimationFrame(() => performance.mark("game-visible"));
+      }).observe(document, { subtree: true, attributes: true, attributeFilter: ["hidden"] });
+    });
+    await page.goto(url, { waitUntil: "domcontentloaded" });
+    await page.waitForFunction(() => performance.getEntriesByName("game-visible").length, null, { timeout: 35000 });
+    await page.waitForLoadState("networkidle");
+    const result = await page.evaluate(() => {
+      const entries = [...performance.getEntriesByType("navigation"), ...performance.getEntriesByType("resource")];
+      return {
+        ms: Math.round(performance.getEntriesByName("game-visible")[0].startTime),
+        requests: entries.length,
+        bytes: entries.reduce((n, entry) => n + entry.encodedBodySize, 0),
+      };
+    });
+    console.log("Cold start", trial, result);
+    times.push(result.ms);
+    await page.close();
+  }
+  console.log("Median", times.sort((a, b) => a - b)[1], "ms");
+}
+
+async function campus() {
+  const page = await freshPage();
+  const scenes = [];
+  const visible = (selector) => page.locator(selector).waitFor({ state: "visible" });
+  const action = (name) => page.locator('[data-do="' + name + '"]').click();
+  const key = (name) => page.keyboard.press(name);
+  page.on("request", (req) => {
+    const match = req.url().match(/\/assets\/scenery\/(\w+)-[0-9a-f]{12}\.webp$/);
+    if (match) scenes.push(match[1]);
+  });
+  await page.goto(url);
+  await visible("#hud");
+  assert.deepEqual([...scenes].sort(), ["arcade", "fountain", "hall", "props", "stage", "trees"]);
+  assert.match(await page.locator(".map.icon").evaluate((el) => getComputedStyle(el).backgroundImage), /\/assets\/ui\/icons-/);
+  const width = () => page.locator("#game canvas").evaluate((el) => el.width);
+  const initial = await width();
+  await key("=");
+  assert.ok(await width() < initial);
+  await key("0");
+  assert.equal(await width(), initial);
+  await key("v");
+  const search = page.locator(".student-filter");
+  await search.fill("目白");
+  await page.locator('.people-list [data-do="person/mejiro-mcqueen"]').click();
+  await action("panel/memories");
+  assert.equal(await search.inputValue(), "目白");
+  await action("close");
+  await key("j");
+  await visible(".window.journal");
+  await action("close");
+  await key("m");
+  await visible('.local canvas[width="720"]');
+  assert.ok(scenes.includes("bridge"));
+  await action("switchMap");
+  await visible('.local canvas[width="800"]');
+  await action("close");
+  await key("c");
+  await action("wear/silence-suzuka");
+  await page.locator("#where").getByText("主楼大厅").waitFor();
+  assert.ok(scenes.includes("lobby"));
+  assert.equal(new Set(scenes).size, scenes.length);
+  await key("Escape");
+  await action("backup");
+  const download = page.waitForEvent("download");
+  await page.locator("[data-export]").click();
+  await page.locator('input[type="file"]').setInputFiles(await (await download).path());
+  await visible(".save-preview");
+  await page.locator("[data-confirm]").click();
+  await page.locator("#overlay").waitFor({ state: "hidden" });
+  scenes.length = 0;
+  await page.reload();
+  await visible("#hud");
+  assert.match(await page.locator("#where").textContent(), /主楼大厅/);
+  assert.ok(scenes.includes("lobby") && !scenes.includes("hall") && !scenes.includes("fountain"));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForFunction(() => document.querySelector("#game canvas").width < 500);
+  await page.close();
+  console.log("Plaza, controls, directory, journal, maps, role, backup, restored lobby and resize passed.");
+}
+
+async function retry() {
+  const page = await freshPage();
+  let attempts = 0, trees = 0;
+  await page.route("**/assets/scenery/hall-*.webp", (route) =>
+    ++attempts < 3 ? route.abort("failed") : route.continue());
+  await page.route("**/assets/scenery/trees-*.webp", (route) => {
+    trees++;
+    return route.continue();
+  });
+  await page.goto(url);
+  await page.locator("#loading button").click();
+  await page.locator("#hud").waitFor();
+  assert.equal(attempts, 3);
+  assert.equal(trees, 1);
+  await page.close();
+  console.log("Automatic retry, manual retry and retained assets passed.");
+}
+
+try {
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  url = "http://127.0.0.1:" + server.address().port + prefix;
+  browser = await chromium.launch();
+  if (process.argv.includes("--bench")) await benchmark();
+  else {
+    await campus();
+    await retry();
+  }
+  assert.deepEqual(errors, []);
+} finally {
+  await browser?.close();
+  server.close();
+  if (errors.length) console.error(errors);
+}

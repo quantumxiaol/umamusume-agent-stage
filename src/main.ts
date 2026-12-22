@@ -1,12 +1,14 @@
-import Phaser from "phaser";
-import { sheets } from "./art/scenery";
+import assets from "virtual:tracen-assets";
+import { actorURL } from "./art/actors";
+import { Scenery, loadImage } from "./art/resources";
 import { View } from "./art/view";
 import { saveString } from "./game/archive";
-import { actorURL } from "./art/actors";
 import { bundle, saveKey } from "./game/life";
 import { Campus } from "./game/simulation";
-import { clamp } from "./game/world";
+import { clamp, names, world, type Place } from "./game/world";
 import { Hud } from "./ui/hud";
+import { bindControls } from "./ui/input";
+import { showLoading } from "./ui/loading";
 import { Sound } from "./ui/sound";
 import "./ui/game.css";
 
@@ -17,149 +19,115 @@ function loadProgress() {
     return null;
   }
 }
-const loading = document.querySelector("#loading small")!;
-class Academy extends Phaser.Scene {
-  private campus = new Campus(loadProgress());
-  private view!: View;
-  private hud!: Hud;
-  private screen!: Phaser.Textures.CanvasTexture;
-  private keys = new Set<string>();
-  private soundtrack = new Sound();
-  private eventsAbort = new AbortController();
-  private failed = false;
-  preload() {
-    this.load.on("loaderror", () => {
-      loading.textContent = "素材加载失败，请刷新重试。";
-      this.failed = true;
-    });
-    this.load.on("progress", (fraction: number) => {
-      if (!this.failed) loading.textContent = "正在准备春日校园 · " + Math.round(100 * fraction) + "%";
-    });
-    for (const id of sheets) this.load.image(id, "./scenery/" + id + ".webp");
-    const { player, race } = this.campus.a;
-    const key = bundle(player, race);
-    this.load.image(key, actorURL(key));
+
+async function start() {
+  const g = new Campus(loadProgress());
+  const scenery = new Scenery();
+  const root = document.documentElement.style;
+  // CSS variables resolve relative URLs against the consuming stylesheet,
+  // which lives under assets/ on Pages. Resolve once against the game URL.
+  for (const key of ["icons", "bento"] as const)
+    root.setProperty("--" + key, 'url("' + new URL(assets[key], document.baseURI).href + '")');
+  const player = bundle(g.a.player, g.a.race);
+  let portrait!: HTMLImageElement;
+  await showLoading([
+    async () => {
+      portrait = await loadImage(actorURL(player));
+      if (portrait.naturalWidth !== 320 || portrait.naturalHeight !== 256) throw Error("Invalid actor atlas");
+    },
+    async () => { await loadImage(assets.icons); },
+    ...scenery.missing(g.zone),
+  ]);
+
+  const view = new View(g, scenery.picture, portrait);
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d", { alpha: false })!;
+  document.querySelector("#game")!.replaceChildren(canvas);
+  const hud = new Hud(g, view);
+  const soundtrack = new Sound();
+  const events = new AbortController();
+  const { signal } = events;
+  const step = bindControls(canvas, g, view, hud, soundtrack, signal);
+
+  function resize() {
+    view.resize(innerWidth, innerHeight);
+    canvas.width = view.width;
+    canvas.height = view.height;
   }
-  create() {
-    if (this.failed) return;
-    const g = this.campus;
-    this.view = new View(g, this.textures);
-    this.hud = new Hud(g, this.view);
-    this.screen = this.textures.createCanvas("world", 1, 1)!;
-    this.add.image(0, 0, "world").setOrigin(0);
-    const resize = () => {
-      this.view.resize(innerWidth, innerHeight);
-      this.scale.resize(this.view.width, this.view.height);
-      this.screen.setSize(this.view.width, this.view.height);
-    };
+  resize();
+  window.addEventListener("resize", resize, { signal });
+  hud.onZoom = (d) => {
+    view.zoom = d === 0 ? 1 : clamp(view.zoom + d * 0.125, 0.75, 1.5);
     resize();
-    const signal = this.eventsAbort.signal;
-    window.addEventListener("resize", resize, { signal });
-    this.hud.onZoom = (d) => {
-      this.view.zoom = d === 0 ? 1 : clamp(this.view.zoom + d * 0.125, 0.75, 1.5);
-      resize();
-    };
-    g.onSave = (a) => localStorage.setItem(saveKey, saveString(a));
-    g.onSound = (cue) => {
-      if (!g.a.muted) this.soundtrack.cue(cue);
-    };
-    const canvas = this.game.canvas;
-    const pick = (e: PointerEvent) => {
-      const r = canvas.getBoundingClientRect();
-      return this.view.locate(
-        ((e.clientX - r.left) * this.view.width) / r.width,
-        ((e.clientY - r.top) * this.view.height) / r.height,
-      );
-    };
-    document.addEventListener("pointerdown", () => this.soundtrack.unlock(), { signal, capture: true });
-    canvas.addEventListener(
-      "pointerdown",
-      (e) => {
-        if (g.page || g.coaching || g.observing || e.button !== 0) return;
-        const { p, target } = pick(e);
-        g.moveTo(p, target);
-      },
-      { signal },
-    );
-    canvas.addEventListener(
-      "pointermove",
-      (e) => {
-        this.view.hover = pick(e).target;
-        canvas.style.cursor = this.view.hover ? "pointer" : "crosshair";
-      },
-      { signal },
-    );
-    window.addEventListener(
-      "keydown",
-      (e) => {
-        if (this.hud.talk.active) {
-          if (!e.isComposing && e.key === "Escape") {
-            e.preventDefault();
-            this.hud.talk.close();
-          }
-          return;
-        }
-        if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
-        if (
-          e.key !== "Escape" &&
-          e.target instanceof HTMLElement &&
-          (e.target.isContentEditable || e.target.matches("input, textarea, select"))
-        )
-          return;
-        if (e.target instanceof HTMLButtonElement && ["Enter", " "].includes(e.key)) return;
-        const key = e.key.toLowerCase();
-        if ([" ", "arrowdown", "arrowup", "arrowleft", "arrowright"].includes(key)) e.preventDefault();
-        if (e.repeat) return;
-        this.soundtrack.unlock();
-        if (!g.page) this.keys.add(key);
-        this.hud.key(key);
-      },
-      { signal },
-    );
-    window.addEventListener("keyup", (e) => this.keys.delete(e.key.toLowerCase()), { signal });
-    window.addEventListener("blur", () => this.keys.clear(), { signal });
-    window.addEventListener("pagehide", () => {
-      this.hud.talk.close(false);
-      g.save();
-    }, { signal });
-    document.addEventListener(
-      "visibilitychange",
-      () => {
-        if (document.hidden) g.save();
-      },
-      { signal },
-    );
-    this.events.once("shutdown", () => {
-      this.hud.talk.close(false);
-      this.eventsAbort.abort();
-    });
+  };
+  g.onSave = (a) => localStorage.setItem(saveKey, saveString(a));
+  g.onSound = (cue) => {
+    if (!g.a.muted) soundtrack.cue(cue);
+  };
+
+  let last: number | undefined;
+  let ready = g.zone;
+  let guideReady = false;
+  let approaching: Place | undefined;
+  let request = 0;
+  let loading = false;
+  function schedule() {
+    if (!document.hidden && !request && !loading && !signal.aborted)
+      request = requestAnimationFrame(frame);
   }
-  override update(_now: number, ms: number) {
-    if (this.failed) return;
-    const g = this.campus;
-    if (g.page || g.observing || g.coaching) this.keys.clear();
-    const held = (a: string, b: string) => Number(this.keys.has(a) || this.keys.has(b));
-    const dt = Math.min(ms / 1000, 0.06);
-    this.hud.talk.tick(dt);
-    g.tick(
-      dt,
-      held("d", "arrowright") - held("a", "arrowleft"),
-      held("s", "arrowdown") - held("w", "arrowup"),
-      this.keys.has("shift"),
-    );
-    this.soundtrack.tick(g.music && !g.a.muted);
-    this.view.paint(this.screen.context, dt);
-    this.hud.update();
+  function draw(dt: number) {
+    view.paint(context, dt);
+    hud.update();
   }
+  function frame(now: number) {
+    request = 0;
+    const dt = last === undefined ? 0 : Math.min((now - last) / 1000, 0.06);
+    last = now;
+    hud.talk.tick(dt);
+    step(dt);
+    soundtrack.tick(g.music && !g.a.muted);
+    const zone = g.zone;
+    const guide = g.page === "map" && !guideReady;
+    if (ready !== zone || guide) {
+      const jobs = scenery.missing(zone, guide);
+      ready = zone;
+      if (guide) guideReady = true;
+      if (jobs.length) {
+        loading = true;
+        void showLoading(jobs, guide ? "学园地图" : names[zone.id]).then(() => {
+          loading = false;
+          last = undefined;
+          draw(0);
+          schedule();
+        });
+        return;
+      }
+    }
+    // A planned walk gives us time to load the next room before reaching
+    // its door. A failed speculative request will be retried on entry.
+    const next = g.approach && "to" in g.approach ? g.approach.to : undefined;
+    if (approaching !== next) {
+      approaching = next;
+      if (next) for (const load of scenery.missing(world[next])) void load().catch(() => {});
+    }
+    draw(dt);
+    schedule();
+  }
+  function suspend() {
+    cancelAnimationFrame(request);
+    request = 0;
+    last = undefined;
+    g.save();
+  }
+  document.addEventListener("visibilitychange", () => document.hidden ? suspend() : schedule(), { signal });
+  window.addEventListener("pageshow", schedule, { signal });
+  window.addEventListener("pagehide", (e) => {
+    hud.talk.close(false);
+    suspend();
+    if (!e.persisted) events.abort();
+  }, { signal });
+  draw(0);
+  schedule();
 }
-new Phaser.Game({
-  type: Phaser.CANVAS,
-  parent: "game",
-  width: 840,
-  height: 490,
-  pixelArt: true,
-  banner: false,
-  audio: { noAudio: true },
-  input: { keyboard: false, mouse: false, touch: false },
-  scene: Academy,
-});
+
+void start();

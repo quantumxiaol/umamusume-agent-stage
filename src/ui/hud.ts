@@ -88,7 +88,6 @@ export class Hud {
   ) {
     this.people = new PeoplePanel(g);
     this.talk = new TalkPanel(g, this.overlay);
-    get("#loading").hidden = true;
     this.ui.hidden = false;
     this.ui.addEventListener("click", (e) => this.click(e));
     this.overlay.addEventListener("click", (e) => this.click(e));

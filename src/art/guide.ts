@@ -1,9 +1,8 @@
 import { houseName, isHall } from "../game/dorms";
 import { box, oval, random, tau, X, Y, type Brush } from "./ground";
 import { names, regionOf, type Region, type Kind, type Place, type Point, type Zone } from "../game/world";
-import type { buildScenery } from "./scenery";
+import type { Pictures } from "./resources";
 
-type Pictures = ReturnType<typeof buildScenery>;
 const regions: Record<Region, Point> = {
   ritto_1f: { x: 108, y: 501 },
   miho_1f: { x: 450, y: 501 },
@@ -38,7 +37,7 @@ export function pin(c: Brush, x: number, y: number, r: number, color: string) {
 }
 
 function picture(c: Brush, art: Pictures, kind: Kind, x: number, y: number, w: number, h: number) {
-  c.drawImage(art[kind], x - w / 2, y - h, w, h);
+  c.drawImage(art(kind), x - w / 2, y - h, w, h);
 }
 
 export function localGuide(
@@ -56,7 +55,7 @@ export function localGuide(
   for (const p of [...z.props].sort((a, b) => a.y - b.y)) {
     const tree = ["tree", "oak", "cherry", "linden"].includes(p.kind);
     const w = tree ? 42 : p.width * 10;
-    const h = Math.min(100, (w * art[p.kind].height) / art[p.kind].width);
+    const h = Math.min(100, (w * art(p.kind).height) / art(p.kind).width);
     picture(c, art, p.kind, p.x * 10, p.y * 7 + (tree ? 11 : p.kind === "fountain" ? 24 : 2), w, h);
   }
   for (const p of z.exits) pin(c, p.x * 10, p.y * 7, 8 * r, "#057378");
