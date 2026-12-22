@@ -1,4 +1,5 @@
-import type { Progress } from "./life";
+import type { Letter, Mail } from "./letters";
+import type { Profile, Progress } from "./life";
 import type { Town } from "./community";
 
 // Store repeated IDs once per save. The dictionary travels with the data so
@@ -39,7 +40,18 @@ export function saveString(a: Progress) {
     m.variant,
     code(m.pastime),
   ]);
-  return JSON.stringify({ ...a, town: { ...town, archiveV1: { words, diaries, meetings } } });
+  function row({ day, peer, kind, topic, ...data }: Letter) {
+    return [day, code(peer), code(kind), code(topic), data] as const;
+  }
+  function slot({ mail, ...p }: Profile) {
+    return !mail ? p : { ...p, mailV1: {
+      firsts: Object.entries(mail.firsts).map(([id, mask]) => [code(id), mask]),
+      box: mail.box.map(row), pending: mail.pending.map(row),
+    } };
+  }
+  const active = slot(a);
+  const lives = Object.fromEntries(Object.entries(a.lives).map(([id, p]) => [id, slot(p)]));
+  return JSON.stringify({ ...active, lives, town: { ...town, archiveV1: { words, diaries, meetings } } });
 }
 
 type Row = [number, number, number, number, number, number, number, string?];
@@ -101,4 +113,28 @@ export function expandTown(town?: Town & { archiveV1?: Archive }) {
     ...(pastime >= 0 ? { pastime: words[pastime] } : {}),
   }));
   return { ...rest, books, news } as Town;
+}
+
+type MailRow = [number, number, number, number, Omit<Letter, "day" | "peer" | "kind" | "topic">];
+type MailArchive = { firsts: [number, number][]; box: MailRow[]; pending: MailRow[] };
+
+export function expandMail(slot: object, words?: string[]) {
+  const p = slot as { mailV1?: MailArchive; mail?: Mail };
+  if (!p.mailV1) return;
+  const packed = p.mailV1;
+  delete p.mailV1;
+  if (!Array.isArray(words)) return;
+  try {
+    const letter = ([day, id, kind, topic, rest]: MailRow) => ({
+      ...rest, day, peer: words[id], kind: words[kind], ...(topic >= 0 ? { topic: words[topic] } : {}),
+    } as Letter);
+    p.mail = {
+      firsts: Object.fromEntries(packed.firsts.map(([id, mask]) => [words[id], mask])),
+      box: packed.box.map(letter),
+      pending: packed.pending.map(letter),
+    };
+  } catch {
+    // A malformed letter must not prevent loading the rest of an autosave.
+    delete p.mail;
+  }
 }

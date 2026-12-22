@@ -6,7 +6,7 @@ export class StageError extends Error {
   }
 }
 
-export type Endpoint = "capabilities" | "sessions" | "sessions/recover" | "turn";
+export type Endpoint = "capabilities" | "sessions" | "sessions/recover" | "letter" | "turn";
 export type Transport = (route: Endpoint, signal: AbortSignal, data?: unknown) => Promise<unknown>;
 
 const errors: Record<number, string> = {
@@ -45,7 +45,7 @@ export function browserTransport(target: Connection): Transport {
     if (!target) throw new StageError(503, errors[503]!);
     const local = target === "gateway";
     token ??= browserIdentity();
-    const timeout = AbortSignal.timeout(route === "turn" ? 60_000 : 20_000);
+    const timeout = AbortSignal.timeout(route === "turn" || route === "letter" ? 60_000 : 20_000);
     try {
       const response = await fetch((local ? "/api/stage/" : spaceStage) + route, {
         headers: {

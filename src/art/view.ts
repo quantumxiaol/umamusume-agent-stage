@@ -83,6 +83,7 @@ export class View {
   private time = 0;
   private greeting: { speaker: Campus["walkers"][number]; text: string; until: number } | undefined;
   private greeted = new Map<string, number>();
+  private nextGreeting = 0;
   private motions = new MotionBank();
   private actors: ActorBank;
   private high = 0;
@@ -396,13 +397,14 @@ export class View {
         break;
       }
       if (!voice && !g.observing && !g.lap && a.player === "trainer") {
-        if (!this.greeting || this.time >= this.greeting.until + 6) {
+        if (this.time >= this.nextGreeting) {
+          this.nextGreeting = this.time + 0.35;
           for (const w of actors) {
             if (dist(w, focus) > 4.5) break;
-            if (w.moving || g.companion(w.id) || (this.greeted.get(w.id) ?? 0) > this.time ||
-                g.today(w.id).some((s) => s.at <= a.minute && a.minute <= s.leave && s.fixed)) continue;
+            if (w.moving || g.companion(w.id) || (this.greeted.get(w.id) ?? 0) > this.time) continue;
             const text = salute(a, w.id);
-            if (!text) continue;
+            if (!text || g.today(w.id).some((s) => s.at <= a.minute && a.minute <= s.leave && s.fixed)) continue;
+            this.nextGreeting = this.time + 9;
             this.greeting = { speaker: w, text, until: this.time + 3 };
             this.greeted.set(w.id, this.time + 90);
             break;

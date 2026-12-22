@@ -1,4 +1,5 @@
 import { profile, rank, ranks } from "../game/trainer";
+import { letterFact } from "../game/letters";
 import { sharedNote } from "../game/vignettes";
 import { storyContext } from "../game/bonds";
 import { personalHistory, sharedHistory } from "../game/community";
@@ -92,6 +93,7 @@ export function sceneFacts(g: Campus, id: string) {
     shared: sharedHistory(a, id),
     story: storyContext(a, id),
     desk: sharedNote(a, id),
+    letter: letterFact(a, id),
   };
 }
 
@@ -130,6 +132,7 @@ export function sceneEvent(next: SceneContext, previous?: SceneContext) {
     else if (old?.[key]) {
       if (key === "companions") text.push("现在没有同行的学生。");
       if (key === "plans") text.push("双方目前没有待办的共同约定。");
+      if (key === "letter") text.push("已收起书信，请勿再引用。");
       if (key === "desk") text.push("已收起手帐随笔，请勿再引用先前的随笔内容。");
       if (key === "shared") text.push("目前没有可引用的共同回忆。");
     }

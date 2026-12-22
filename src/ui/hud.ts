@@ -1,3 +1,5 @@
+import { bindMail, mailbox } from "./mail";
+import { unread } from "../game/letters";
 import { bindNotes, notesPanel } from "./vignettes";
 import { bindTrainer, career, trainerPanel } from "./trainer";
 import { groupActivities, groupDetails, isGroupActivity } from "../game/group";
@@ -42,6 +44,7 @@ const titles: Record<Page, string> = {
   bag: "随身背包",
   journal: "学园手帐",
   notes: "手帐随笔",
+  mail: "信匣",
   stories: "羁绊故事",
   wardrobe: "扮演与个人存档",
   motions: "动作预览",
@@ -385,12 +388,14 @@ export class Hud {
       this.meter.title = "体力 " + Math.ceil(a.stamina) + " / 100";
       this.oldStatus = stamp;
     }
-    const barKey = [this.selected, ...Object.values(a.bag), a.tourStep].join(".");
+    const letters = unread(a);
+    const barKey = [this.selected, ...Object.values(a.bag), a.tourStep, letters].join(".");
     if (this.oldBelt !== barKey) {
       this.quick.innerHTML = belt
         .map((id, i) => {
           const label = id === "bag" || id === "journal" ? titles[id] : items[id].name;
           const count =
+            id === "journal" && letters ? `<b class="quest">${letters}</b>` :
             id === "journal" && a.tourStep < 0
               ? '<b class="quest">!</b>'
               : id === "bag" || id === "journal"
@@ -496,6 +501,7 @@ export class Hud {
     if (pg === "map") bindMap(get<HTMLCanvasElement>(".local canvas"), g, this.view, this.wide);
     if (pg === "planner") bindPlanner(this.overlay, g);
     if (pg === "clock") bindClock(this.overlay, g);
+    if (pg === "mail") bindMail(get(".mail .inside"), g, this.talk.enabled ? this.talk.transport : undefined);
     if (pg === "notes") bindNotes(this.overlay, g);
     if (pg === "trainer-card") bindTrainer(this.overlay, g);
     if (pg === "backup") bindBackup(this.overlay, g);
@@ -509,6 +515,7 @@ export class Hud {
   private dialogue(p: PopUp) {
     const enabled = p.contact && this.talk.enabled;
     return (
+      (p.prelude ? '<div class="encounter-echo">' + p.prelude + '</div>' : "") +
       '<div class="talk">' +
       (p.portrait
         ? "<div>" + portrait(p.portrait, raceOutfit(p.portrait, this.g.a.place)) + "<small>好感 " + this.g.a.hearts[p.portrait] + "</small></div>"
@@ -581,6 +588,7 @@ export class Hud {
       }
       case "planner":
         return plannerPanel(g);
+      case "mail": return mailbox(a, this.talk.enabled);
       case "notes": return notesPanel(g);
       case "trainer-card": return trainerPanel(a);
       case "team": {

@@ -1,3 +1,4 @@
+import { unread } from "../game/letters";
 import { favorite, freeTime, openInvite, why } from "../game/autonomy";
 import { pastimes, periods, visitMinutes } from "../game/pastimes";
 import { describe, lines, liveMeeting, project, removePin } from "../game/community";
@@ -10,9 +11,8 @@ import { duties } from "../game/staff";
 import type { Campus, Scene } from "../game/simulation";
 import { names } from "../game/world";
 import { speedLabel } from "./clock";
-import { button } from "./elements";
+import { button, escapeText } from "./elements";
 
-const escapeText = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 const time = (e: { day: number; minute: number }) => "春 " + e.day + " 日 · " + clock(e.minute);
 type Tab = "today" | "memories" | "news" | "leisure";
 
@@ -178,7 +178,10 @@ export class PeoplePanel {
       this.badgeStamp = stamp;
       const invited = !id && !g.lap && !!openInvite(a);
       this.badge.classList.toggle("has-invite", invited);
-      this.badge.title = invited ? "收到了临时邀请 · V 查看" : "学园动态 · V";
+      const count = unread(a);
+      this.badge.classList.toggle("has-letter", count > 0);
+      this.badge.title = count ? "信匣有 " + count + " 封未读 · J 查看" :
+        invited ? "收到了临时邀请 · V 查看" : "学园动态 · V";
     }
     this.watchBar.hidden = !id;
     if (!id || !followed) {
@@ -358,8 +361,9 @@ export class PeoplePanel {
       detail += '<p class="quiet">跟随时校园时间会继续流逝，按 Esc 回到原角色。日常社交在本机运行。</p>';
     }
     return (
+      (!g.observing && unread(a) ? button("mail", "信匣 · " + unread(a) + " 封未读", "primary") : "") +
       '<div class="person-head">' +
-      avatar(id) +
+      avatar(id, false, slot?.trainerProfile?.look) +
       "<div><b>" +
       roster[id] +
       "</b>" +
@@ -392,7 +396,7 @@ export class PeoplePanel {
       .map((key) =>
         button(
           "person/" + key,
-          avatar(key) +
+          avatar(key, false, (key === this.g.a.player ? this.g.a : this.g.a.lives[key])?.trainerProfile?.look) +
             "<span>" +
             roster[key] +
             "<small>" +

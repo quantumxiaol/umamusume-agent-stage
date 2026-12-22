@@ -1,7 +1,8 @@
-import { addNote, validNotebook, type Notebook } from "./vignettes";
+import { validNotebook, type Notebook } from "./vignettes";
 import { profile, validTrainer, type Trainer } from "./trainer";
 import { readAlbum, type Album } from "./bonds";
-import { expandTown } from "./archive";
+import { bondLetters, overnightMail, validMail, type Mail } from "./letters";
+import { expandMail, expandTown } from "./archive";
 import { adjust } from "./pastimes";
 import { readCompany, type Companion } from "./company";
 import { readTeam, type Team } from "./coaching";
@@ -28,6 +29,7 @@ export type Item = keyof typeof items;
 export type Profile = {
   // A friend can gain progress before the player ever takes control of them.
   unplayed?: true;
+  mail?: Mail;
   notebook?: Notebook;
   trainerProfile?: Trainer;
   team: Team;
@@ -111,6 +113,7 @@ const countMap = (x: unknown) =>
   !!x && typeof x === "object" && !Array.isArray(x) && Object.values(x).every(nonnegative);
 function parseProfile(a: Progress) {
   try {
+    if (!validMail(a)) delete a.mail;
     if (!validNotebook(a)) delete a.notebook;
     if (!validTrainer(a)) delete a.trainerProfile;
     readAlbum(a, a.day);
@@ -226,6 +229,7 @@ export function restore(raw: string | null) {
   try {
     const data = JSON.parse(raw);
     const { lives, town, companions, ...fields } = data;
+    expandMail(fields, town?.archiveV1?.words);
     let a = parseProfile(fields);
     if (!a) {
       a = fresh(Object.hasOwn(roster, fields.player) ? fields.player : "trainer");
@@ -238,6 +242,7 @@ export function restore(raw: string | null) {
     if (lives && typeof lives === "object") {
       for (const [id, slot] of Object.entries(lives)) {
         if (!Object.hasOwn(roster, id) || id === a.player || !slot || typeof slot !== "object") continue;
+        expandMail(slot, town?.archiveV1?.words);
         const p = parseProfile({ ...slot, day: a.day, minute: a.minute, muted: a.muted } as Progress);
         if (p?.player === id) a.lives[id] = personal(p);
       }
@@ -272,9 +277,7 @@ export function sleep(a: Progress, watching = false) {
   if (a.player === "trainer" && !watching) (a.trainerProfile ??= profile(a)).days++;
   for (const slot of [a, ...Object.values(a.lives)]) {
     remember(slot, a.day);
-    const missed = slot.memory?.day === a.day && slot.memory.result === "missed" ? slot.memory.id :
-      slot.bookings.find(b => b.day === a.day)?.id;
-    if (missed) addNote(slot, a.day, "missed", missed);
+    overnightMail(slot, a.day);
     slot.outing = null;
     slot.riverStep = -1;
     if (a.day % 7 === 0) {
@@ -347,8 +350,11 @@ export function garden(a: Progress, p: Point) {
 }
 export function shareBond(a: Progress, id: string, gain: number, peerGain = gain) {
   const peer = profileSlot(a, id);
-  a.hearts[id] = clamp((a.hearts[id] ?? 0) + gain, 0, 100);
-  peer.hearts[a.player] = clamp((peer.hearts[a.player] ?? 0) + peerGain, 0, 100);
+  const before = a.hearts[id] ?? 0, other = peer.hearts[a.player] ?? 0;
+  a.hearts[id] = clamp(before + gain, 0, 100);
+  peer.hearts[a.player] = clamp(other + peerGain, 0, 100);
+  bondLetters(a, a.day, id, before);
+  bondLetters(peer, a.day, a.player, other);
   return peer;
 }
 export function bond(a: Progress, id: string, gift = false) {

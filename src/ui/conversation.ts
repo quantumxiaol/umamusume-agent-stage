@@ -1,4 +1,4 @@
-import { browserTransport } from "../agent/client";
+import { browserTransport, type Transport } from "../agent/client";
 import { accessMeta, connection } from "../agent/pages";
 import { Conversation } from "../agent/conversation";
 import { freeUntil } from "../game/company";
@@ -11,13 +11,15 @@ import type { Campus, PopUp } from "../game/simulation";
 export class TalkPanel {
   private chat: Conversation;
   readonly enabled: boolean;
+  readonly transport: Transport;
   private lastSecond = 0;
   private render: () => void = () => {};
   constructor(private g: Campus, private overlay: HTMLElement) {
     const code = document.querySelector<HTMLMetaElement>(`meta[name="${accessMeta}"]`)?.content;
     const target = connection(new URL(location.href), code);
     this.enabled = !!target;
-    this.chat = new Conversation(g, browserTransport(target));
+    this.transport = browserTransport(target);
+    this.chat = new Conversation(g, this.transport);
     g.onReplace = () => this.chat.reset();
     this.chat.onChange = () => this.render();
   }

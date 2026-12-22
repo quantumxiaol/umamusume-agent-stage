@@ -36,3 +36,22 @@
   .looks label { font-size: 12px; padding: 4px; }
   .career > div { flex-wrap: wrap; }
 }
+
+.encounter-echo {
+  padding: 8px 12px;
+  margin: 5px auto 0;
+  border-left: 3px solid #c57a33;
+  background: #fff8d9;
+}
+@media (max-width: 440px) {
+  .window:is(.team, .wardrobe) header h1 { font-size: 16px; }
+  .window:is(.team, .wardrobe) header .student-filter { width: 31%; }
+  .wardrobe .switch { flex-wrap: wrap; }
+}
+.stationery summary { cursor: pointer; font-weight: bold; padding-block: 5px; }
+.envelope { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.envelope .portrait { width: 48px; height: 56px; margin: 0; }
+.envelope div { flex: 1; min-width: 114px; }
+.envelope small { display: block; }
+.mail .stationery button { white-space: normal; margin-block: 3px; }
+.envelope [data-ai] { flex-basis: 100%; }

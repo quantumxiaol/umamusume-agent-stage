@@ -1,3 +1,4 @@
+import { missedMeeting } from "./letters";
 import { addNote } from "./vignettes";
 import { jog } from "./trainer";
 import { interruptFreeTime, openInvite } from "./autonomy";
@@ -68,6 +69,7 @@ export type Page =
   | "people"
   | "map"
   | "bag"
+  | "mail"
   | "notes"
   | "journal"
   | "stories"
@@ -84,6 +86,7 @@ export const clockSpeeds: readonly number[] = [0, 1, 2, 5, 10, 20];
 export type PopUp = {
   title: string;
   body: string;
+  prelude?: string;
   notes?: string[];
   actions: { label: string; run: () => void }[];
   portrait?: string;
@@ -566,8 +569,15 @@ export class Campus {
     this.cancel();
     if ((!this.observing || this.page === "clock") && this.speed > 1) this.speed = 1;
     this.a.minute = minute;
+    this.checkMissed();
     this.populate();
     this.finish("时间到了 · 打开手帐查看安排");
+  }
+  private checkMissed() {
+    const a = this.a, plan = activePlan(a);
+    if (plan && a.minute >= practiceTime(plan).end) missedMeeting(a, a.day, plan.id);
+    for (const b of a.bookings)
+      if (b.day === a.day && expired(a, b)) missedMeeting(a, a.day, b.id);
   }
   cancelBooking(kind: Activity) {
     if (this.lap) return;
@@ -688,13 +698,15 @@ export class Campus {
     const meetStart = practiceTime(a.plan).start;
     if (activePlan(a) && previousMinute < meetStart && a.minute >= meetStart)
       this.toast("合练时间到了 · 同学正在训练场看台等你");
+    if (activePlan(a) && previousMinute < practiceTime(a.plan).end && a.minute >= practiceTime(a.plan).end)
+      missedMeeting(a, a.day, a.plan!.id);
     for (const date of a.bookings) {
       if (date.day !== a.day) continue;
       const slot = slotFor(date);
       if (previousMinute < slot.start && a.minute >= slot.start)
         this.toast(roster[date.id] + "正在" + slot.location + "等你");
       if (previousMinute < slot.end && a.minute >= slot.end) {
-        addNote(a, a.day, "missed", date.id);
+        missedMeeting(a, a.day, date.id);
         this.toast("今天的" + slot.title + "时间已过");
       }
     }
@@ -866,7 +878,9 @@ export class Campus {
     this.lap = null;
     this.playSpeed = this.watchSpeed = 1;
     this.populate();
-    this.finish("第 " + this.a.day + " 天 · 一觉醒来，体力充沛！");
+    const letter = this.a.mail?.box.findLast(l => !l.read && l.day === this.a.day);
+    this.finish("第 " + this.a.day + " 天 · " + (letter ?
+      "书桌上有来自" + roster[letter.peer] + "的信（按 J 查看）" : "一觉醒来，体力充沛！"));
     this.onSound("reward");
   }
   reset() {

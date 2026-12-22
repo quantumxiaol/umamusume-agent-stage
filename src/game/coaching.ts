@@ -1,3 +1,4 @@
+import { queueLetter } from "./letters";
 import { addNote } from "./vignettes";
 import { profile } from "./trainer";
 import { eligible, finishRace, raceGoal, weeklyGoal } from "./calendar";
@@ -160,8 +161,14 @@ export function settleCoaching(a: Progress, run: Coaching) {
     if (a.plan?.id === id && a.plan.state === "ready") a.plan.state = record ? "record" : "finished";
   }
   const t = (a.trainerProfile ??= profile(a));
-  if (record) t.records++;
-  if (drill === "race" && seconds <= raceGoal(a.day)) t.qualified++;
+  if (record) {
+    t.records++;
+    queueLetter(a, a.day, id, "record");
+  }
+  if (drill === "race" && seconds <= raceGoal(a.day)) {
+    t.qualified++;
+    queueLetter(a, a.day, id, "race");
+  }
   a.knowledge++;
   a.partners[id] = (a.partners[id] ?? 0) + 1;
   athlete.partners[a.player] = (athlete.partners[a.player] ?? 0) + 1;

@@ -3,7 +3,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { isIP } from "node:net";
 
-const routes = new Set(["GET /capabilities", "POST /sessions", "POST /sessions/recover", "POST /turn"]);
+const routes = new Set(["GET /capabilities", "POST /sessions", "POST /sessions/recover", "POST /letter", "POST /turn"]);
 const prefix = "/api/stage";
 const loopback = (host: string) => ["localhost", "127.0.0.1", "[::1]"].includes(host);
 const limit = 96 * 1024;

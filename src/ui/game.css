@@ -1419,6 +1419,7 @@ body:has(.chatting) #hud {
   padding: 4px 8px;
   margin-bottom: 4px;
 }
+#people.has-letter::after,
 #people.has-invite::after {
   content: "!";
   position: absolute;
@@ -1769,3 +1770,5 @@ body:has(.chatting) #hud {
   content: "♥ ";
   color: #c33231;
 }
+
+#people.has-letter::after { content: "✉"; }

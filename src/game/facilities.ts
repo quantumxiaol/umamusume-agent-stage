@@ -42,7 +42,7 @@ export function interactSite(g: Campus, target: Site) {
   if (
     trainer &&
     target.event === "long_run" &&
-    !a.done.includes("river") &&
+    (!a.done.includes("river") || !a.done.includes("jog")) &&
     (!a.outing || a.done.includes("shared")) &&
     bookingToday(a)?.kind !== "picnic"
   )
@@ -57,6 +57,7 @@ export function interactSite(g: Campus, target: Site) {
         (a.team.lead ? roster[a.team.lead] : "尚未选择") +
         "。选择担当、查看成绩或准备今天的训练。",
       actions: [
+        { label: "书桌 · 信匣与写信", run: () => g.open("mail") },
         { label: "担当与训练档案", run: () => g.open("team") },
         { label: "制定计划", run: () => g.finish(venue(a, "planning")!.run()) },
         { label: "离开", run: close },

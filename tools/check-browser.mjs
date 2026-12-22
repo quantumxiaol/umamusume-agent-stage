@@ -37,6 +37,9 @@ async function freshPage() {
   const page = await browser.newPage({ viewport });
   page.setDefaultTimeout(10000);
   page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (msg) => {
+    if (/content security policy/i.test(msg.text())) errors.push(msg.text());
+  });
   page.on("response", (res) => {
     if (res.status() >= 400 || !res.url().startsWith(url)) errors.push(res.url());
   });
@@ -245,6 +248,81 @@ async function stories() {
   console.log("Lazy story, lobby encounter, walk, branching choice, keepsake, reload and phone layout passed.");
 }
 
+async function desk() {
+  const page = await freshPage();
+  const action = (op) => page.locator('[data-do="' + op + '"]').click();
+  const key = (s) => page.keyboard.press(s);
+  const capture = async (name) => {
+    assert.ok(await page.locator(".window .inside").evaluate(el => el.scrollWidth <= el.clientWidth + 1), name);
+    if (process.argv.includes("--capture")) await page.screenshot({ path: "draft/" + name + ".png" });
+  };
+  const calls = [];
+  page.on("request", r => { if (r.url().includes("/api/stage/")) calls.push(r.url()); });
+  await page.goto(url);
+  await page.locator("#hud").waitFor();
+  await key("j");
+  const seed = await page.evaluate(() => JSON.parse(localStorage.getItem("tracen.spring.v1")));
+  seed.hearts = { "silence-suzuka": 40 };
+  await page.addInitScript(seed => {
+    if (sessionStorage.desk) return;
+    localStorage.setItem("tracen.spring.v1", JSON.stringify(seed));
+    sessionStorage.desk = "yes";
+  }, seed);
+  await page.reload();
+  await page.locator("#hud").waitFor();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await key("c");
+  await action("trainer-card");
+  await page.locator("[name=nickname]").fill("北原训练员");
+  await page.locator("[name=policy]").fill("先听听每个人对这场比赛的想法。");
+  await page.locator("[value=trainer-woman]").check();
+  await capture("trainer-card");
+  await page.locator("[data-apply]").click();
+  await page.locator(".career").waitFor();
+  await capture("career");
+  await key("j");
+  await action("notes");
+  await page.locator(".notes textarea").fill("私密文字<script>不可执行</script>");
+  await page.locator("[data-write]").click();
+  await page.locator("[data-toggle]").click();
+  await page.getByText("收起上锁").click();
+  assert.equal(await page.locator(".notes script").count(), 0);
+  await action("journal");
+  await action("mail");
+  await page.locator("[data-compose] summary").click();
+  await page.locator("select[name=peer]").selectOption("silence-suzuka");
+  await page.locator("select[name=topic]").selectOption("日常问候");
+  await page.locator(".mail textarea").fill("今天在花坛看到第一朵玫瑰开了。");
+  await page.locator("[name=gift]").selectOption("rose");
+  await capture("outgoing");
+  await page.locator("[data-send]").click();
+  await page.getByText(/今天的信已经寄出/).waitFor();
+  await key("Escape");
+  await action("clock");
+  await page.locator('input[type="time"]').fill("23:59");
+  await page.locator(".clock-jump button[type=submit]").click();
+  await action("clock");
+  await action("rate/20");
+  await page.locator("#people.has-letter").waitFor();
+  await key("j");
+  await action("mail");
+  await page.locator("[data-read]").click();
+  await page.getByText(/本地回信/, {exact: false}).first().waitFor();
+  await capture("incoming");
+  await page.locator("[data-echo='0']").click();
+  await page.locator("[data-star]").click();
+  await page.reload();
+  await page.locator("#hud").waitFor();
+  await key("j");
+  await action("mail");
+  await page.locator("[data-read]").click();
+  assert.match(await page.locator(".mail").textContent(), /已回信/);
+  assert.match(await page.locator(".mail").textContent(), /取消珍藏/);
+  assert.deepEqual(calls, []);
+  await page.close();
+  console.log("Trainer card, note privacy, offline mail, quick reply, reload and 390px layout passed.");
+}
+
 async function retry() {
   const page = await freshPage();
   let attempts = 0, trees = 0;
@@ -271,6 +349,7 @@ try {
   else {
     await campus();
     await stories();
+    await desk();
     await retry();
   }
   assert.deepEqual(errors, []);

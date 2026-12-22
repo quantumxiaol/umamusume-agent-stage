@@ -1,3 +1,4 @@
+import { letterEcho } from "./letters";
 import { mealNote, noticeNote } from "./vignettes";
 import { freeTime, openInvite } from "./autonomy";
 import { adjust, visitMinutes } from "./pastimes";
@@ -54,10 +55,10 @@ export function meetWalker(g: Campus, target: Walker) {
   const id = target.id;
   if (!a.done.includes("talk:" + id)) rememberMoment(a, "greeting", id);
   const bonus = bond(a, id);
-  const visitor = noticeNote(a, id);
+  const visitor = [letterEcho(a, id), noticeNote(a, id)].filter(Boolean).join("　");
   if (isStaff(id)) {
     const visit = meetStaff(g, target, id);
-    if (visitor) visit.notes = [visitor];
+    if (visitor) visit.prelude = visitor;
     if (bonus) visit.body += "　好感 +" + bonus;
     if (g.lap) delete visit.contact;
     return g.open(visit);
@@ -199,8 +200,9 @@ export function meetWalker(g: Campus, target: Walker) {
     portrait: id,
     ...(!g.lap ? { contact: target } : {}),
     body: springLine(id, a.day, a.minute, trainer),
+    prelude: visitor,
     notes: [
-      visitor, recollection(a, id) || greeting(a, id), line,
+      recollection(a, id) || greeting(a, id), line,
       [bonus ? "好感 +" + bonus : "", reward ? "金币 +" + reward : ""].filter(Boolean).join("　"),
     ].filter(Boolean),
     actions,

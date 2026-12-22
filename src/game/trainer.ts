@@ -60,9 +60,10 @@ export function jog(a: Progress) {
 
 export function salute(a: Progress, id: string) {
   if (a.player !== "trainer" || !isStudent(id)) return "";
-  const t = profile(a);
-  const name = t.name === "训练员" && rank(a) ? ranks[rank(a)] : t.name;
-  if (a.team.history.some((r) => r.day === a.day - 1 && r.id === id)) return name + "，谢谢昨天的指导！";
-  if ((a.hearts[id] ?? 0) < 40) return "";
+  const coachedYesterday = a.team.history.some((r) => r.day === a.day - 1 && r.id === id);
+  if (!coachedYesterday && (a.hearts[id] ?? 0) < 40) return "";
+  const t = profile(a), level = rank(a);
+  const name = t.name === "训练员" && level ? ranks[level] : t.name;
+  if (coachedYesterday) return name + "，谢谢昨天的指导！";
   return (a.minute < 660 ? "早上好" : a.minute < 1080 ? "你好" : "晚上好") + "，" + name + "！";
 }

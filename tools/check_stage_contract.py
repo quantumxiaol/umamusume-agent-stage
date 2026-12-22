@@ -37,6 +37,18 @@ async def check(pair, root):
     settings.OUTPUTS_DIRECTORY = str(root / "outputs")
     settings.DIALOGUE_HISTORY_DIRECTORY = str(root / "dialogue")
     settings.DIRECTOR_HISTORY_DIRECTORY = str(root / "director")
+    if letter := pair.get("letter"):
+        generate = AsyncMock(return_value=completion({"action": "走向操场", "dialogue": "收到你的来信了。"}))
+        llm = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=generate)))
+        services = build_services(settings=settings, llm_client=llm, tts_client=object())
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=create_app(services=services)),
+            base_url="http://testserver", headers={"X-User-Token": "11" * 32},
+        ) as client:
+            response = (await client.post("/stage/letter", json=letter)).raise_for_status().json()
+            assert response == {"text": "收到你的来信了。"}
+            assert not services.stage_sessions and generate.await_count == 1
+            return response
     request = pair["turn"]
     binding, = request["actor_bindings"]
     invite = "activity.invite" in request.get("allowed_actions", [])

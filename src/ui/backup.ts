@@ -13,7 +13,7 @@ export function backupPanel(g: Campus) {
   const a = g.a;
   return `<div class="save-current">${portrait(a.player, a.race, a.trainerProfile?.look)}
     <div><small>当前学园</small><b>${summary(a)}</b></div></div>
-    <p>一次备份整个学园，包括所有角色的进度、约定、回忆和手动摘录。请妥善保管下载的 JSON 文件。</p>
+    <p>一次备份整个学园，包括所有角色的进度、约定、私密随笔、书信和手动摘录。请妥善保管下载的 JSON 文件。</p>
     <div class="save-actions">
       <button class="primary" data-export>导出本地存档</button>
       <button data-import>导入本地存档</button>
@@ -56,6 +56,7 @@ export function bindBackup(panel: HTMLElement, g: Campus) {
   const revision = g.revision;
   const active = () => g.page === "backup" && g.revision === revision && file.isConnected;
   let pending: Progress | undefined;
+  let reading = 0;
   button("export").onclick = () => {
     try {
       download(g.a);
@@ -68,10 +69,12 @@ export function bindBackup(panel: HTMLElement, g: Campus) {
   file.onchange = async () => {
     const chosen = file.files?.[0];
     if (!chosen || !active()) return;
+    const ticket = ++reading;
     file.value = "";
     pending = undefined;
     preview.hidden = true;
     if (chosen.size > maxBackupBytes) {
+      button("import").disabled = false;
       status.textContent = "存档超过 2 MB，未导入。";
       return;
     }
@@ -79,7 +82,7 @@ export function bindBackup(panel: HTMLElement, g: Campus) {
     status.textContent = "正在检查存档…";
     try {
       const text = await chosen.text();
-      if (!active()) return;
+      if (!active() || ticket !== reading) return;
       pending = readBackup(text);
       preview.querySelector("b")!.textContent = summary(pending);
       status.textContent = "已读取文件，请核对日期和身份。";
@@ -88,7 +91,7 @@ export function bindBackup(panel: HTMLElement, g: Campus) {
     } catch {
       status.textContent = "文件损坏或版本不兼容。当前学园已保留。";
     } finally {
-      if (active()) button("import").disabled = false;
+      if (active() && ticket === reading) button("import").disabled = false;
     }
   };
   button("cancel").onclick = () => {

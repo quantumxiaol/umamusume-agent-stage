@@ -71,9 +71,10 @@ export function readBackup(text: string): Progress {
   const data = file.campus;
   checkKeys(data);
   const fields = personal(fresh());
+  const optional = new Set(["unplayed", "stories", "trainerProfile", "notebook", "mailV1"]);
   const validProfile = (slot: unknown) =>
     !!slot && typeof slot === "object" && !Array.isArray(slot) &&
-    Object.keys(slot).every((key) => key === "unplayed" || key === "stories" || key === "trainerProfile" || key === "notebook" || Object.hasOwn(fields, key));
+    Object.keys(slot).every((key) => optional.has(key) || Object.hasOwn(fields, key));
   const { lives, town, companions, day, minute, muted, ...active } = data;
   if (
     !validProfile(active) || active.unplayed !== undefined ||

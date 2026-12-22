@@ -63,6 +63,7 @@ export const moments = {
   greeting: "互相打了招呼",
   gift: "分享了粉玫瑰",
   story: "留下了羁绊回忆",
+  letter: "收到书信",
   practice: "完成了合练",
   coaching: "完成了指导训练",
   activity: "一起参加了活动",
@@ -214,6 +215,7 @@ export function describe(e: Entry) {
   if (e.kind === "leisure" && e.pastime) return "自由活动 · " + pastimes[e.pastime].title;
   if (e.kind === "routine") return "自主练习 · " + (projects[e.place] ?? names[e.place]);
   if (e.kind === "pin") return e.note ?? "";
+  if (e.kind === "letter") return "书信往来 · " + (e.other ? people[e.other] + " · " : "") + (e.note ?? "来信");
   if (e.kind === "story") return (e.other ? "和" + people[e.other] + " · " : "") + (e.note ?? moments.story);
   if (e.kind === "activity")
     return (e.other ? "和" + people[e.other] + " · " : "") + (e.note ?? "一起活动");
@@ -323,7 +325,7 @@ export function sharedHistory(a: Progress, id: string) {
   const book = a.town.books[id];
   if (!book) return "";
   const shared = book.events.filter((e) => e.other === a.player);
-  const facts = shared.filter((e) => e.kind !== "pin" && e.kind !== "greeting" && e.kind !== "story" && e.day < a.day).slice(-3);
+  const facts = shared.filter((e) => e.kind !== "pin" && e.kind !== "greeting" && e.kind !== "story" && e.kind !== "letter" && e.day < a.day).slice(-3);
   const notes = shared.filter((e) => e.kind === "pin").slice(-2);
   const history = facts.map((e) => "春" + e.day + "日在" + names[e.place] + describe(e) + "。").join("");
   return (

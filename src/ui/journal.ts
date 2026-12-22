@@ -1,3 +1,4 @@
+import { unread } from "../game/letters";
 import {
   slotFor,
   practiceTime,
@@ -215,8 +216,9 @@ export function journalPanel(g: Campus) {
     "</b>" +
     (!g.lap ? button("home", isStudent(a.player) ? "回寝室" : "回办公室") : "") +
     button("mine", "个人回忆") +
-    button("notes", "手帐随笔 " + (a.notebook?.entries.length ?? 0)) +
     "</div>" +
+    '<div class="switch">' + button("notes", "手帐随笔 " + (a.notebook?.entries.length ?? 0)) +
+    button("mail", unread(a) ? "信匣 · " + unread(a) + " 封未读" : "信匣与写信", unread(a) ? "primary" : "") + "</div>" +
     (!g.lap ? button("story", "羁绊故事　·　纪念册 " + collection(a) + " 本", "open-story") : "") +
     (a.player === "trainer"
       ? '<div class="sites">' +
