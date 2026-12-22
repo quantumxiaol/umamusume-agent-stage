@@ -1,0 +1,26 @@
+slug: trainer-man
+name: 男训练员
+identity:
+  body: chibi_trainer
+  skin: {color: '#FFE1CE'}
+  hair: {style: side parted short wavy blue-black hair, base: '#2A2336', highlight: '#6A7188'}
+  eyes: {style: warm, iris: '#995337'}
+  ears: {shape: human, accessory: none}
+  tail: {style: none}
+outfits:
+  staff:
+    outfit:
+      outfit_id: trainer-man
+      top: white shirt and long crimson necktie
+      bottom: navy trousers with brown belt
+      tights: none
+      shoes: brown leather shoes
+      palette: {tie: '#D5223F', gold: '#E7AA3D', stockings: '#34324B', shoes: '#734339'}
+    signature_features:
+      - adjusting the tie
+    identity_invariants:
+      - side parted short wavy blue-black hair
+      - white shirt and long crimson necktie
+    reference_images:
+      - role: turnaround
+        path: drawings/staff/trainer-man.png

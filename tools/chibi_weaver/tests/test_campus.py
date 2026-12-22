@@ -21,7 +21,7 @@ PROFILES = TOOL / "identities"
 
 def test_reusable_identity_library():
     names = json.loads((STAGE / "src/game/students.json").read_bytes())
-    staff = campus.staff_names(STAGE)
+    staff = campus.staff_names(STAGE) | campus.TRAINERS
     for path in PROFILES.glob("*.yaml"):
         identity = load_yaml_model(path, Identity)
         assert identity.slug == path.stem

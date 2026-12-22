@@ -9,7 +9,7 @@ description: 制作、换装、修复、预览和验收 Q 版角色与像素行�
 
 ## 学园角色先用个人原稿
 
-制作秋川理事长、骏川手纲时，先看[教职员工作装](../../docs/staff-art.md)。从 `drawings/staff/` 下的单行原稿执行 `uv run python staff.py` 预检。教职员使用独立名单和一套基础包，跳过学生登记流程。
+制作秋川理事长、骏川手纲时，先看[教职员工作装](../../docs/staff-art.md)。从 `drawings/staff/` 下的单行原稿执行 `uv run python staff.py` 预检。教职员使用独立名单和一套基础包，跳过学生登记流程。男、女训练员是同一玩家的两套外观，用 `uv run python staff.py --trainers` 单独预检，保留经典 T。
 
 新增、重画或批量制作学园学生时，先读[个人原稿流程](references/cast.md)。已有 `drawings/<slug>.png` 时，先执行 `uv run chibiweaver cast build --slug <slug> --preview` 看当前效果。原有 29 位学生的动作定位见[学园接入](references/stage.md#复用在校生的动作定位)。
 

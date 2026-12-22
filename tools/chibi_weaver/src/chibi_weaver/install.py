@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 
 from pydantic import Field
 
-from .campus import OUTFITS, check_base, identity_distance, staff_names
+from .campus import OUTFITS, TRAINERS, check_base, identity_distance, staff_names
 from .schemas import StrictModel
 
 
@@ -69,7 +69,7 @@ def registration_files(root: Path, student: Student, *, replace=False) -> dict[P
     names = json.loads(roster.read_bytes())
     life = json.loads(campus.read_bytes())
     slug = student.slug
-    staff = staff_names(root)
+    staff = staff_names(root) | TRAINERS
     if slug in {"trainer", "constructor", "prototype", *staff} or not student.name.strip():
         raise ValueError("Reserved slug or blank display name")
     existing = slug in names

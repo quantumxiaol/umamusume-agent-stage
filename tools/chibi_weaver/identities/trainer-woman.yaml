@@ -1,0 +1,26 @@
+slug: trainer-woman
+name: 女训练员
+identity:
+  body: chibi_trainer
+  skin: {color: '#FFE1CE'}
+  hair: {style: loose chestnut hair to waist with gold barrette, base: '#522D3C', highlight: '#BD8063'}
+  eyes: {style: warm, iris: '#20767C'}
+  ears: {shape: human, accessory: none}
+  tail: {style: none}
+outfits:
+  staff:
+    outfit:
+      outfit_id: trainer-woman
+      top: ivory blazer with a coral red silk bow
+      bottom: navy pencil skirt and charcoal tights
+      tights: charcoal
+      shoes: red low pumps
+      palette: {tie: '#D5223F', gold: '#E7AA3D', stockings: '#534352', shoes: '#9E3949'}
+    signature_features:
+      - waving with the left hand
+    identity_invariants:
+      - loose chestnut hair to waist with gold barrette
+      - ivory blazer with a coral red silk bow
+    reference_images:
+      - role: turnaround
+        path: drawings/staff/trainer-woman.png

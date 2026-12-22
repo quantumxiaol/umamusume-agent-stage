@@ -11,9 +11,10 @@ from chibi_weaver.cast.animation import read_keys
 from chibi_weaver.install import Student, registration_files
 
 
-def test_rebuild_single_outfit_from_checked_in_keys(tmp_path):
-    targets = staff.build(tmp_path)
-    names = staff_names(STAGE)
+@pytest.mark.parametrize("trainers", [False, True])
+def test_rebuild_single_outfit_from_checked_in_keys(tmp_path, trainers):
+    targets = staff.build(tmp_path, trainers=trainers)
+    names = staff.TRAINERS if trainers else staff_names(STAGE)
     assert {p.parent.name for p in targets} == set(names)
     assert len(targets) == 3 * len(names)
     for path, data in targets.items():
@@ -49,6 +50,7 @@ def test_catalog_separates_staff_from_students(tmp_path):
     "slug, name, error",
     [
         ("akikawa-yayoi", "测试", "Reserved slug"),
+        ("trainer-woman", "测试", "Reserved slug"),
         ("test-student", "骏川手纲", "Duplicate display name"),
     ],
 )

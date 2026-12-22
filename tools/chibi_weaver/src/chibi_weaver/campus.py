@@ -113,6 +113,10 @@ def silhouette_groups(poses: dict[str, Image.Image]) -> dict:
     }
 
 
+# Alternate appearances of the player, never additional residents.
+TRAINERS = {"trainer-man": "男训练员", "trainer-woman": "女训练员"}
+
+
 def staff_names(root: Path) -> dict[str, str]:
     path = root / "src/game/staff.json"
     return json.loads(path.read_bytes()) if path.exists() else {}
@@ -120,7 +124,7 @@ def staff_names(root: Path) -> dict[str, str]:
 
 def audit(root: Path, slug: str | None = None) -> dict:
     names = json.loads((root / "src/game/students.json").read_text(encoding="utf8"))
-    single = ["trainer", *staff_names(root)]
+    single = ["trainer", *TRAINERS, *staff_names(root)]
     folder = root / "content/characters"
     if slug and slug not in single and slug not in names:
         raise ValueError(f"Unknown character {slug}")

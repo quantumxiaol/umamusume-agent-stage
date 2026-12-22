@@ -298,7 +298,7 @@ def frames_for(card: Design, slot: str, drawings=DRAWINGS):
     return frames, Performance(rig, relaxed, rest, marks.flags)
 
 
-def base_poses(keys, pose, iris):
+def base_poses(keys, pose, iris, *, accents=()):
     """Use the greeting for idle, but release handheld props to walk."""
     cells = {}
     for d in Direction:
@@ -310,7 +310,9 @@ def base_poses(keys, pose, iris):
             cells[f"walk/{d}/{phase:03d}"] = stride(
                 keys["rest"] if d == "down" else key, pose, d, phase
             )
-    locked = lock_shared_palette(cells.values(), 32, fixed_colors=[ImageColor.getrgb(iris)])
+    # Keep small identifying details (e.g. a necktie) distinct from nearby skin and hair.
+    fixed = [ImageColor.getrgb(c) for c in (iris, *accents)]
+    locked = lock_shared_palette(cells.values(), 32, fixed_colors=fixed)
     return dict(zip(cells, locked, strict=True))
 
 
