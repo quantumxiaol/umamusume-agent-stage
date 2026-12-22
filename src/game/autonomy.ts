@@ -1,3 +1,4 @@
+import { rank } from "./trainer";
 import { clock } from "./calendar";
 import { roommateOf } from "./dorms";
 import { appointments, slotFor } from "./invitations";
@@ -174,7 +175,9 @@ export function decideFreeTime(a: Progress, period: Period, watching: boolean, b
   }
   // One optional, drop-in invitation. It never reserves a player's calendar.
   if (!watching && !occupied(a, a.player, arrive, finish + 1)) {
+    const tier = rank(a);
     const score = (id: string) =>
+      tier * Math.min(3, a.partners[id] ?? 0) +
       (id === a.team.lead ? 200 : 0) +
       (a.hearts[id] ?? 0) +
       (a.town.books[id]?.ties[a.player]?.affinity ?? 0) +

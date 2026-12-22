@@ -1,3 +1,4 @@
+import { salute } from "../game/trainer";
 import { freeTime } from "../game/autonomy";
 import { lines, liveMeeting } from "../game/community";
 import { isHall, isRoom, nameplate, roomNumber, occupants, type Room } from "../game/dorms";
@@ -80,6 +81,8 @@ export class View {
   private ground?: HTMLCanvasElement;
   private camera = point(0, 0);
   private time = 0;
+  private greeting: { speaker: Campus["walkers"][number]; text: string; until: number } | undefined;
+  private greeted = new Map<string, number>();
   private motions = new MotionBank();
   private actors: ActorBank;
   private high = 0;
@@ -94,7 +97,7 @@ export class View {
     private props: Pictures,
     initialImage: HTMLImageElement,
   ) {
-    const initial = bundle(game.a.player, game.a.race);
+    const initial = bundle(game.a.player, game.a.race, game.a.trainerProfile?.look);
     this.actors = new ActorBank(initial, initialImage);
   }
   resize(w: number, h: number) {
@@ -119,7 +122,7 @@ export class View {
   }
   private actor(c: Brush, place: Place, p: Point, id: string, face: Facing, moving: boolean, player: boolean) {
     const g = this.game;
-    const key = bundle(id, player ? g.a.race : raceOutfit(id, place));
+    const key = bundle(id, player ? g.a.race : raceOutfit(id, place), g.a.trainerProfile?.look);
     const image = this.actors.get(key);
     const t = this.time;
     const actorTime = motionTime(id, t);
@@ -391,6 +394,28 @@ export class View {
         const friend = actors.find((other) => other.id === m.pair[speaker])!;
         voice = { speaker: friend, text: lines(m)[speaker + 1]! };
         break;
+      }
+      if (!voice && !g.observing && !g.lap && a.player === "trainer") {
+        if (!this.greeting || this.time >= this.greeting.until + 6) {
+          for (const w of actors) {
+            if (dist(w, focus) > 4.5) break;
+            if (w.moving || g.companion(w.id) || (this.greeted.get(w.id) ?? 0) > this.time ||
+                g.today(w.id).some((s) => s.at <= a.minute && a.minute <= s.leave && s.fixed)) continue;
+            const text = salute(a, w.id);
+            if (!text) continue;
+            this.greeting = { speaker: w, text, until: this.time + 3 };
+            this.greeted.set(w.id, this.time + 90);
+            break;
+          }
+        }
+        if (this.greeting && this.time < this.greeting.until && actors.includes(this.greeting.speaker)) {
+          const w = this.greeting.speaker;
+          if (!w.moving && dist(w, focus) <= 5) {
+            const dx = focus.x - w.x, dy = focus.y - w.y;
+            w.facing = Math.abs(dx) > Math.abs(dy) ? dx > 0 ? "right" : "left" : dy > 0 ? "down" : "up";
+            voice = this.greeting;
+          }
+        }
       }
       if (!voice && Math.floor(a.minute) % 24 < 4) {
         for (const w of actors) {

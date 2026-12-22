@@ -28,7 +28,7 @@ async function start() {
   // which lives under assets/ on Pages. Resolve once against the game URL.
   for (const key of ["icons", "bento"] as const)
     root.setProperty("--" + key, 'url("' + new URL(assets[key], document.baseURI).href + '")');
-  const player = bundle(g.a.player, g.a.race);
+  const player = bundle(g.a.player, g.a.race, g.a.trainerProfile?.look);
   let portrait!: HTMLImageElement;
   await showLoading([
     async () => {

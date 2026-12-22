@@ -1,0 +1,38 @@
+.stationery {
+  margin: 10px 0;
+  padding: 12px 16px;
+  background: #fff8dc;
+  border: 2px solid #d69951;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.stationery small { color: #8e4b28; font-size: 13px; }
+.stationery p { margin: 7px 0; white-space: pre-wrap; }
+.stationery :is(input:not([type=radio]), textarea, select) {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  border-radius: 6px;
+  border: 2px solid #b97436;
+  color: var(--ink);
+  background: #fffdf3;
+  font: inherit;
+  margin: 5px 0 10px;
+}
+.stationery textarea { resize: vertical; }
+.career > div, .looks { display: flex; align-items: center; gap: 8px; }
+.career button { margin-left: auto; }
+.career .portrait { width: 58px; height: 64px; flex: none; }
+.looks label { flex: 1; min-width: 0; text-align: center; font-size: 14px; cursor: pointer; padding: 6px; }
+.looks label:has(:checked) { background: #ffe49d; border-radius: 8px; box-shadow: inset 0 0 0 2px #d68336; }
+.looks .portrait { display: block; margin: 0 auto 4px; max-width: 100%; }
+.looks { margin-bottom: 14px; }
+@media (max-width: 540px) {
+  .stationery { padding: 10px; }
+  .looks { gap: 2px; }
+  .looks label { font-size: 12px; padding: 4px; }
+  .career > div { flex-wrap: wrap; }
+}

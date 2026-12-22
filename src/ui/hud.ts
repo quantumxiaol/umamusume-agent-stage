@@ -1,3 +1,4 @@
+import { bindTrainer, career, trainerPanel } from "./trainer";
 import { groupActivities, groupDetails, isGroupActivity } from "../game/group";
 import { maxCompany } from "../game/company";
 import { drills } from "../game/coaching";
@@ -46,6 +47,7 @@ const titles: Record<Page, string> = {
   options: "操作与设置",
   backup: "学园存档",
   clock: "学园时钟",
+  "trainer-card": "训练员名片",
   team: "担当与训练档案",
   planner: "当面邀约",
   company: "结伴同行",
@@ -492,6 +494,7 @@ export class Hud {
     if (pg === "map") bindMap(get<HTMLCanvasElement>(".local canvas"), g, this.view, this.wide);
     if (pg === "planner") bindPlanner(this.overlay, g);
     if (pg === "clock") bindClock(this.overlay, g);
+    if (pg === "trainer-card") bindTrainer(this.overlay, g);
     if (pg === "backup") bindBackup(this.overlay, g);
     if (pg === "motions") bindGallery(this.overlay);
     bindStudentFilter(this.overlay, query);
@@ -575,11 +578,12 @@ export class Hud {
       }
       case "planner":
         return plannerPanel(g);
+      case "trainer-card": return trainerPanel(a);
       case "team": {
         const lead = a.team.lead;
         const slot = lead ? a.lives[lead] : undefined;
         return (
-          '<div class="tour"><h2>' +
+          career(a) + '<div class="tour"><h2>' +
           (lead ? "担当 · " + roster[lead] : "请选择一位担当") +
           "</h2><p>" +
           (lead
@@ -673,6 +677,7 @@ export class Hud {
           " · " +
           (isStaff(a.player) ? staffRoles[a.player] + " · 工作装" : a.race ? "决胜服" : "日常装") +
           "</b>" +
+          (a.player === "trainer" ? button("trainer-card", "训练员名片") : "") +
           button("motions", "动作预览") +
           (isStudent(a.player) ? button("change", "换上" + (a.race ? "制服" : "决胜服")) : "") +
           "</div>" +
@@ -684,7 +689,7 @@ export class Hud {
             .map((k) =>
               button(
                 "wear/" + k,
-                portrait(k, (k === a.player ? a : a.lives[k])?.race) +
+                portrait(k, (k === a.player ? a : a.lives[k])?.race, (k === a.player ? a : a.lives[k])?.trainerProfile?.look) +
                   "<span>" +
                   roster[k] +
                   "</span><small>" +

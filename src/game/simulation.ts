@@ -1,3 +1,4 @@
+import { jog } from "./trainer";
 import { interruptFreeTime, openInvite } from "./autonomy";
 import { saveString } from "./archive";
 import { periods, periodsOfDay } from "./pastimes";
@@ -73,6 +74,7 @@ export type Page =
   | "options"
   | "backup"
   | "clock"
+  | "trainer-card"
   | "team"
   | "company"
   | "planner";
@@ -935,7 +937,14 @@ export class Campus {
     const a = this.a;
     if (a.player !== "trainer") return;
     const id = partner ?? a.team.lead;
-    if (!id) return this.open("team");
+    const solo = kind === "tokyo" || partner ? [] : [{
+      label: a.done.includes("jog") ? "今日已慢跑" : "自主慢跑锻炼 · 25 分钟 · 体力 −15",
+      run: () => this.finish(jog(a)),
+    }];
+    if (!id) return solo.length ? this.open({
+      title: "训练员的锻炼", body: "可以独自慢跑，或选择一位担当进行场边指导。",
+      actions: [{ label: "选择担当", run: () => this.open("team") }, ...solo],
+    }) : this.open("team");
     const start = (drill: Drill) => {
       const reason = coachBlock(a, id, drill);
       if (reason) return this.finish(reason);
@@ -960,6 +969,7 @@ export class Campus {
         (kind === "practice" ? "耐力提升体能，冲刺强化末段速度，弯道训练兼顾学识。" : ""),
       actions: [
         ...options.map((drill) => ({ label: drills[drill], run: () => start(drill) })),
+        ...solo,
         { label: "离开", run: () => this.open(null) },
       ],
     });

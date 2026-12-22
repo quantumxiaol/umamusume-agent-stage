@@ -22,7 +22,8 @@ export function raceOutfit(id: string, place: string) {
   return isStudent(id) && (place === "training_ground" || place === "racecourse");
 }
 
-export function bundle(id: string, race = false) {
+export function bundle(id: string, race = false, look = "trainer") {
+  if (id === "trainer") return look;
   return isStudent(id) ? id + (race ? "-race-outfit" : "-uniform") : id;
 }
-export const bundles = residents.flatMap((id) => [bundle(id), bundle(id, true)]).concat("trainer", staffIds);
+export const bundles = residents.flatMap((id) => [bundle(id), bundle(id, true)]).concat("trainer", "trainer-man", "trainer-woman", staffIds);

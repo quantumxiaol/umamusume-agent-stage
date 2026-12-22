@@ -1,4 +1,5 @@
-import { eligible, finishRace, weeklyGoal } from "./calendar";
+import { profile } from "./trainer";
+import { eligible, finishRace, raceGoal, weeklyGoal } from "./calendar";
 import { rememberMoment } from "./community";
 import { isStudent, reserved } from "./invitations";
 import { complete, roster, shareBond, studentSlot, type Progress } from "./life";
@@ -157,6 +158,9 @@ export function settleCoaching(a: Progress, run: Coaching) {
     if (drill === "race") result = finishRace(a, seconds);
     if (a.plan?.id === id && a.plan.state === "ready") a.plan.state = record ? "record" : "finished";
   }
+  const t = (a.trainerProfile ??= profile(a));
+  if (record) t.records++;
+  if (drill === "race" && seconds <= raceGoal(a.day)) t.qualified++;
   a.knowledge++;
   a.partners[id] = (a.partners[id] ?? 0) + 1;
   athlete.partners[a.player] = (athlete.partners[a.player] ?? 0) + 1;

@@ -2,8 +2,8 @@ import { actorURL } from "../art/actors";
 import { bundle, roster } from "../game/life";
 import { isStaff, staffRoles } from "../game/roles";
 
-export function portrait(id: string, race = false) {
-  const url = actorURL(bundle(id, race));
+export function portrait(id: string, race = false, look?: string) {
+  const url = actorURL(bundle(id, race, look));
   return `<span class="portrait"><img alt="" loading="lazy" decoding="async" src="${url}"></span>`;
 }
 

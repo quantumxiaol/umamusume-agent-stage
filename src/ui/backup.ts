@@ -11,7 +11,7 @@ function summary(a: Progress) {
 
 export function backupPanel(g: Campus) {
   const a = g.a;
-  return `<div class="save-current">${portrait(a.player, a.race)}
+  return `<div class="save-current">${portrait(a.player, a.race, a.trainerProfile?.look)}
     <div><small>当前学园</small><b>${summary(a)}</b></div></div>
     <p>一次备份整个学园，包括所有角色的进度、约定、回忆和手动摘录。请妥善保管下载的 JSON 文件。</p>
     <div class="save-actions">

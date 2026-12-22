@@ -1,3 +1,4 @@
+import { profile, validTrainer, type Trainer } from "./trainer";
 import { readAlbum, type Album } from "./bonds";
 import { expandTown } from "./archive";
 import { adjust } from "./pastimes";
@@ -26,6 +27,7 @@ export type Item = keyof typeof items;
 export type Profile = {
   // A friend can gain progress before the player ever takes control of them.
   unplayed?: true;
+  trainerProfile?: Trainer;
   team: Team;
   stamina: number;
   coins: number;
@@ -107,6 +109,7 @@ const countMap = (x: unknown) =>
   !!x && typeof x === "object" && !Array.isArray(x) && Object.values(x).every(nonnegative);
 function parseProfile(a: Progress) {
   try {
+    if (!validTrainer(a)) delete a.trainerProfile;
     readAlbum(a, a.day);
     a.team = readTeam(a.team);
     a.tokyoBest ??= 0;
@@ -263,6 +266,7 @@ export { clock } from "./calendar";
 
 export function sleep(a: Progress, watching = false) {
   a.companions = [];
+  if (a.player === "trainer" && !watching) (a.trainerProfile ??= profile(a)).days++;
   for (const slot of [a, ...Object.values(a.lives)]) {
     remember(slot, a.day);
     slot.outing = null;
