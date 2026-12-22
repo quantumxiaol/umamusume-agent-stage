@@ -1,3 +1,4 @@
+import cast from "../tools/story-cast.json";
 import { expect, it } from "vitest";
 import { saveString } from "../src/game/archive";
 import { exportBackup, readBackup } from "../src/game/backup";
@@ -20,24 +21,61 @@ function meet(g: Campus) {
   g.open("stories");
 }
 
-it("gives every student a complete original chapter with two different outcomes", () => {
+it("anchors all four translated excerpts and the three choices to each student's source", () => {
   expect(Object.keys(stories).sort()).toEqual([...residents].sort());
-  const all = Object.values(stories);
-  for (const key of ["title", "gift", "wish", "letter"] as const)
-    expect(new Set(all.map((c) => c[key])).size).toBe(residents.length);
-  for (const c of all) {
+  for (const [id, c] of Object.entries(stories)) {
+    const code = String(cast[id as keyof typeof cast]);
     expect(world[c.place]).toBeDefined();
-    expect(c.answers[0]).not.toEqual(c.answers[1]);
-    expect(c.options[0]).not.toEqual(c.options[1]);
-    for (const text of [c.title, c.gift, c.wish, ...c.answers, ...c.options, c.letter]) {
+    expect(c.personal.storyId).toBe(Number("4" + code + "007"));
+    expect(c.newYear.storyId).toBe(Number("50" + code + "101"));
+    expect(c.valentine.storyId).toBe(Number("50" + code + "107"));
+    expect(c.onsen.storyId).toBe(Number("50" + code + "112"));
+    expect(c.home.map((v) => v.voiceId)).toEqual([90006, 91012]);
+    const routes = c.newYear.routes;
+    expect(routes).toHaveLength(3);
+    expect(new Set(routes.map((r) => r.next)).size).toBe(3);
+    expect(new Set(routes.map((r) => r.zh)).size).toBe(3);
+    const texts = [c.title, c.original, ...c.home.map((v) => v.text)];
+    for (const q of [c.personal, c.newYear, c.valentine, c.onsen, ...routes.map((r) => r.reply)]) {
+      expect(q.block).toBeGreaterThan(0);
+      texts.push(q.ja, q.zh);
+      if (q.speaker) texts.push(q.speaker);
+    }
+    for (const option of routes) texts.push(option.ja, option.zh);
+    for (const text of texts) {
       expect(text.trim()).toBe(text);
       expect(text).not.toMatch(/[<>]/);
-      expect(text.length).toBeGreaterThan(1);
+      expect(text.length).toBeGreaterThan(0);
     }
   }
 });
 
-it.each([0, 1] as const)("persists choice %i during a real walk, return visit and handover", (choice) => {
+it("credits the guest instead of making the student speak the guest's line", () => {
+  const g = new Campus();
+  const guest = "tsurumaru-tsuyoshi";
+  g.a.hearts[guest] = 100;
+  g.a.stories = { [guest]: { days: [1, 1, 1], choice: 2, event: "newYear" } };
+  expect(chapterPanel(g, guest)).toContain("スペシャルウィーク");
+  expect(chapterPanel(g, guest)).toContain("我的胃是无敌的");
+});
+
+it("does not silently assign a new route when reading old preview saves", () => {
+  const g = new Campus();
+  g.a.stories = { [id]: { days: [1, 1, 1, 1], choice: 0 } };
+  g.a.hearts[id] = 100;
+  const loaded = new Campus(saveString(readBackup(exportBackup(g.a))));
+  loaded.open("stories");
+  expect(collection(loaded.a)).toBe(1);
+  expect(chapterPanel(loaded, id)).toContain("补选");
+  expect(chapterPanel(loaded, id)).not.toContain(story.newYear.routes[0]!.reply.zh);
+  expect(advanceStory(loaded, id, 4, 2)).toBe(true);
+  expect(advanceStory(loaded, id, 4, 1)).toBe(false);
+  expect(loaded.a.stories?.[id]).toEqual({ days: [1,1,1,1], choice: 2, event: "newYear" });
+  expect(chapterPanel(loaded, id)).toContain(story.newYear.routes[2]!.reply.zh);
+  expect(collection(loaded.a)).toBe(1);
+});
+
+it.each([0, 1, 2] as const)("persists choice %i during a real walk, return visit and handover", (choice) => {
   let g = new Campus();
   meet(g);
   expect(g.a.hearts[id]).toBe(5);
@@ -49,29 +87,29 @@ it.each([0, 1] as const)("persists choice %i during a real walk, return visit an
   go(g, story.place);
   g.open("stories");
   expect(advanceStory(g, id, 1)).toBe(false);
-  expect(advanceStory(g, id, 1, 2 as 0)).toBe(false);
+  expect(advanceStory(g, id, 1, 3 as 0)).toBe(false);
   expect(advanceStory(g, id, 1, choice)).toBe(true);
   expect(advanceStory(g, id, 1, choice)).toBe(false);
   expect(g.a.town.books[id]!.events.filter((e) => e.kind === "story")).toHaveLength(1);
-  expect(chapterPanel(g, id)).toContain(story.options[choice]);
-  expect(chapterPanel(g, id)).not.toContain(story.answers[choice]);
+  expect(chapterPanel(g, id)).toContain(story.newYear.routes[choice]!.zh);
+  expect(chapterPanel(g, id)).not.toContain(story.newYear.routes[choice]!.reply.zh);
   g = new Campus(saveString(g.a));
   g.a.hearts[id] = 80;
   g.open("stories");
   expect(advanceStory(g, id, 2)).toBe(false);
   meet(g);
   expect(advanceStory(g, id, 2)).toBe(true);
-  expect(chapterPanel(g, id)).toContain(story.answers[choice]);
-  expect(chapterPanel(g, id)).not.toContain(story.answers[choice === 1 ? 0 : 1]);
+  expect(chapterPanel(g, id)).toContain(story.newYear.routes[choice]!.reply.zh);
+  expect(chapterPanel(g, id)).not.toContain(story.newYear.routes[choice === 1 ? 0 : 1]!.reply.zh);
   expect(advanceStory(g, id, 3)).toBe(false);
-  expect(chapterPanel(g, id)).not.toContain(story.gift);
+  expect(chapterPanel(g, id)).not.toContain(story.valentine.zh);
   g.a.hearts[id] = 100;
   const before = [g.a.coins, g.a.minute, g.a.hearts[id]];
   expect(advanceStory(g, id, 3)).toBe(true);
   expect(advanceStory(g, id, 3)).toBe(false);
   expect(advanceStory(g, id, 4)).toBe(false);
   expect([g.a.coins, g.a.minute, g.a.hearts[id]]).toEqual(before);
-  expect(chapterPanel(g, id)).toContain(story.gift);
+  expect(chapterPanel(g, id)).toContain(story.valentine.zh);
   expect(collection(g.a)).toBe(1);
   expect(g.a.town.books[id]!.events.filter((e) => e.kind === "story")).toHaveLength(3);
   for (let i = 0; i < 40; i++) rememberMoment(g.a, "meal");
@@ -82,8 +120,8 @@ it.each([0, 1] as const)("persists choice %i during a real walk, return visit an
   const result = readBackup(exportBackup(g.a));
   g = new Campus(saveString(result));
   g.change("trainer");
-  expect(g.a.stories?.[id]).toEqual({ days: [1, 1, 1, 1], choice });
-  expect(chapterPanel(g, id)).toContain(story.letter);
+  expect(g.a.stories?.[id]).toEqual({ days: [1, 1, 1, 1], choice, event: "newYear" });
+  expect(chapterPanel(g, id)).toContain(story.onsen.zh);
   g.reset();
   expect(collection(g.a)).toBe(0);
 });
@@ -130,7 +168,7 @@ it("recovers damaged bookmarks individually, rejects lossy imports and reads old
   }
 });
 
-it("can complete all routes for all student IDs without double rewards", () => {
+it.each([0, 1, 2] as const)("can follow New Year choice %i for every student and restore the album", (choice) => {
   const g = new Campus();
   g.open("stories");
   for (const key of residents) {
@@ -140,13 +178,19 @@ it("can complete all routes for all student IDs without double rewards", () => {
     g.walkers = [{ ...g.a.pos, id: key, facing: "up", moving: false }];
     for (const [index, threshold] of milestones.entries()) {
       g.a.hearts[key] = threshold;
-      expect(advanceStory(g, key, index, index === 1 ? 0 : undefined), key).toBe(true);
+      expect(advanceStory(g, key, index, index === 1 ? choice : undefined), key).toBe(true);
+      expect(advanceStory(g, key, index, index === 1 ? choice : undefined), key).toBe(false);
     }
+    const reply = stories[key].newYear.routes[choice]!.reply;
+    expect(chapterPanel(g, key)).toContain(reply.zh);
+    expect(chapterPanel(g, key)).toContain(reply.ja);
   }
-  expect(collection(readBackup(exportBackup(g.a)))).toBe(residents.length);
+  const restored = readBackup(exportBackup(g.a));
+  expect(collection(restored)).toBe(residents.length);
+  expect(restored.stories).toEqual(g.a.stories);
 });
 
-it("can earn the whole ribbon starting with an ordinary trainer and five days of visits", () => {
+it("can collect both seasonal excerpts starting with an ordinary trainer and five days of visits", () => {
   const g = new Campus();
   const schedule = () => {
     g.seek(id);
@@ -171,5 +215,5 @@ it("can earn the whole ribbon starting with an ordinary trainer and five days of
     if (day === 4) expect(advanceStory(g, id, 2)).toBe(true);
     if (day === 5) expect(advanceStory(g, id, 3)).toBe(true);
   }
-  expect(g.a.stories?.[id]).toEqual({ days: [1, 3, 4, 5], choice: 0 });
+  expect(g.a.stories?.[id]).toEqual({ days: [1, 3, 4, 5], choice: 0, event: "newYear" });
 });

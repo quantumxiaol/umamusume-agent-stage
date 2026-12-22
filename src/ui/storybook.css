@@ -86,7 +86,34 @@
   border-radius: 6px;
 }
 .story-letter p {
-  line-height: 1.65;
+  margin: 12px 0;
+  line-height: 1.6;
+}
+.story-choice {
+  display: block;
+  color: #345f42;
+  font-weight: bold;
+}
+.story-original {
+  margin-top: 10px;
+  padding: 8px 12px;
+  background: #ffe6a3;
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.story-original summary {
+  cursor: pointer;
+  font-weight: bold;
+}
+.story-original span {
+  font-family: system-ui, sans-serif;
+}
+.story-head > div,
+.story-list button > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .story-hint {
   font-size: 14px;
@@ -97,7 +124,8 @@
   gap: 10px;
 }
 .story-options button {
-  flex: 1 1 145px;
+  flex: 1 1 100%;
+  white-space: normal;
 }
 .stories footer {
   margin-top: 16px;
@@ -111,7 +139,7 @@
   font-size: 18px;
 }
 .keepsake p {
-  margin: 4px 0;
+  margin: 6px 0;
 }
 .souvenir {
   flex: none;

@@ -2,8 +2,11 @@ import type { Profile } from "./life";
 import { isStudent, type StudentId } from "./roles";
 
 export const milestones = [5, 50, 80, 100] as const;
-export type Choice = 0 | 1;
-export type Bookmark = { days: number[]; choice?: Choice };
+export type Choice = 0 | 1 | 2;
+export const isChoice = (value: unknown): value is Choice => value === 0 || value === 1 || value === 2;
+// Choices in the original 2.7 preview belonged to unrelated stories. Keep
+// their dates, but let the player choose again instead of misattributing them.
+export type Bookmark = { days: number[]; choice?: Choice; event?: "newYear" };
 export type Album = Partial<Record<StudentId, Bookmark>>;
 
 export function chapterIndex(a: Profile, id: StudentId) {
@@ -23,13 +26,15 @@ export function readAlbum(a: Profile, day: number) {
   if (!entries || typeof entries !== "object" || Array.isArray(entries)) return;
   for (const [id, record] of Object.entries(entries)) {
     if (!isStudent(id) || id === a.player || !record || typeof record !== "object") continue;
-    const { days, choice } = record;
+    const { days, choice, event } = record;
     if (
       !Array.isArray(days) || days.length < 1 || days.length > milestones.length ||
       !days.every((d, i) => Number.isSafeInteger(d) && d > 0 && d <= day && (!i || d >= days[i - 1]!)) ||
-      (days.length === 1 ? choice !== undefined : choice !== 0 && choice !== 1) ||
+      (event !== undefined && event !== "newYear") ||
+      (days.length === 1 ? choice !== undefined || event !== undefined :
+        !isChoice(choice) || (event === undefined && choice === 2)) ||
       !((a.hearts[id] ?? 0) >= milestones[days.length - 1]!)
     ) continue;
-    (a.stories ??= {})[id] = choice === undefined ? { days } : { days, choice };
+    (a.stories ??= {})[id] = { days, ...(choice !== undefined ? { choice } : {}), ...(event ? { event } : {}) };
   }
 }

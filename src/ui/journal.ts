@@ -216,7 +216,7 @@ export function journalPanel(g: Campus) {
     (!g.lap ? button("home", isStudent(a.player) ? "回寝室" : "回办公室") : "") +
     button("mine", "个人回忆") +
     "</div>" +
-    (!g.lap ? button("story", "羁绊故事　·　纪念物 " + collection(a) + " 件", "open-story") : "") +
+    (!g.lap ? button("story", "羁绊故事　·　纪念册 " + collection(a) + " 本", "open-story") : "") +
     (a.player === "trainer"
       ? '<div class="sites">' +
         button(
