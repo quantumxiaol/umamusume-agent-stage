@@ -1,0 +1,48 @@
+import { it, expect } from "vitest";
+import { sceneEvent, sceneFacts } from "../src/agent/scene";
+import { exportBackup, readBackup } from "../src/game/backup";
+import { Campus } from "../src/game/simulation";
+import { addNote, drawLot, manageNote, mealNote, noticeNote } from "../src/game/vignettes";
+import { notesPanel } from "../src/ui/vignettes";
+
+const id = "special-week";
+it("only shares one open note, limits desk effects and clears stale Stage context", () => {
+  const g = new Campus();
+  const a = g.a;
+  addNote(a, 1, "manual", undefined, "<script>private</script>");
+  addNote(a, 1, "manual", id, "公开一篇");
+  const [first, second] = a.notebook!.entries;
+  expect(notesPanel(g)).not.toContain("<script>");
+  expect(JSON.stringify(sceneFacts(g, id))).not.toContain("private");
+  manageNote(a, first!, "open");
+  expect(sceneFacts(g, id).desk).toBe("");
+  manageNote(a, second!, "open");
+  expect(first!.open).toBe(false);
+  const prior = { facts: sceneFacts(g, id) };
+  expect(prior.facts.desk).toContain("公开一篇");
+  expect(sceneFacts(g, "silence-suzuka").desk).toBe("");
+  a.place = "office"; a.pos = { x: 16, y: 26 };
+  expect(noticeNote(a, id)).not.toBe("");
+  noticeNote(a, id);
+  expect(a.hearts[id]).toBe(1);
+  manageNote(a, second!, "lock");
+  const change = sceneEvent({ facts: sceneFacts(g, id) }, prior);
+  expect(change).toContain("已收起");
+  expect(change).not.toContain("公开一篇");
+  manageNote(a, first!, "delete");
+  expect(exportBackup(a)).not.toContain("private");
+  expect(readBackup(exportBackup(a)).notebook).toEqual(a.notebook);
+});
+it("keeps meal totals and lucky draws, locks by default and never overwrites a full notebook", () => {
+  const g = new Campus(), a = g.a;
+  mealNote(a, 70, [id]);
+  mealNote(a, 35, [id]);
+  drawLot(a, true);
+  drawLot(a, true);
+  expect(a.notebook!.entries.map(n => n.kind)).toEqual(["spend", "lucky"]);
+  for (let n = 0; n < 10; n++) expect(addNote(a, 1, "manual", undefined, "私".repeat(80))).toBe(true);
+  expect(addNote(a, 1, "late")).toBe(false);
+  expect(a.notebook!.entries.every(n => !n.open)).toBe(true);
+  g.change(id);
+  expect(g.a.notebook).toBeUndefined();
+});

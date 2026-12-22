@@ -1,3 +1,4 @@
+import { drawLot } from "./vignettes";
 import { rememberMoment } from "./community";
 import { roster, studentSlot, type Progress } from "./life";
 import { reserved } from "./invitations";
@@ -55,6 +56,7 @@ export function venue(a: Progress, event: EventId) {
       a.minute += time;
       rememberMoment(a, id, trainee ?? undefined);
       if (id === "lot") {
+        drawLot(a, a.day % 3 === 0);
         a.bag.seed++;
         return (
           ["大吉 · 直道上有顺风", "中吉 · 留意身旁的同伴", "小吉 · 早睡明日更有精神"][a.day % 3]! +

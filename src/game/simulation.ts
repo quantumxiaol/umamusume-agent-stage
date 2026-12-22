@@ -1,3 +1,4 @@
+import { addNote } from "./vignettes";
 import { jog } from "./trainer";
 import { interruptFreeTime, openInvite } from "./autonomy";
 import { saveString } from "./archive";
@@ -67,6 +68,7 @@ export type Page =
   | "people"
   | "map"
   | "bag"
+  | "notes"
   | "journal"
   | "stories"
   | "wardrobe"
@@ -138,6 +140,7 @@ export class Campus {
     checkpoint: number;
     seconds: number;
     offTrack: boolean;
+    penalized?: boolean;
     partner?: string;
     competition?: boolean;
   } | null = null;
@@ -690,7 +693,10 @@ export class Campus {
       const slot = slotFor(date);
       if (previousMinute < slot.start && a.minute >= slot.start)
         this.toast(roster[date.id] + "正在" + slot.location + "等你");
-      if (previousMinute < slot.end && a.minute >= slot.end) this.toast("今天的" + slot.title + "时间已过");
+      if (previousMinute < slot.end && a.minute >= slot.end) {
+        addNote(a, a.day, "missed", date.id);
+        this.toast("今天的" + slot.title + "时间已过");
+      }
     }
     if (a.minute >= 1440) {
       this.nextDay();
@@ -750,14 +756,19 @@ export class Campus {
     }
     if (this.moving && this.sprint)
       a.stamina = Math.max(0, a.stamina - dt * Math.max(0.3, 0.55 - a.knowledge * 0.02));
+    if (a.minute >= 1380 && this.moving && !this.lap && !this.observing &&
+        !a.done.includes("note:late") && ["academy_gate", "goddess_plaza", "dormitory", "training_ground"].includes(a.place))
+      addNote(a, a.day, "late");
     if (this.lap) {
       const r = dist(a.pos, point(clamp(a.pos.x, 46, 114), 41.5));
       this.lap.offTrack = r < 22.5 || r > 31;
+      if (this.lap.offTrack) this.lap.penalized = true;
       this.lap.seconds += dt * (this.lap.offTrack ? 3 : 1);
       if (
         dist(a.pos, checkpoints[this.lap.checkpoint]!) < 5 &&
         ++this.lap.checkpoint === checkpoints.length
       ) {
+        if (this.lap.penalized) addNote(a, a.day, "penalty");
         const seconds = this.lap.seconds;
         const improved = a.record > 0 && seconds < a.record;
         const { partner, competition } = this.lap;

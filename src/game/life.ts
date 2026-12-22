@@ -1,3 +1,4 @@
+import { addNote, validNotebook, type Notebook } from "./vignettes";
 import { profile, validTrainer, type Trainer } from "./trainer";
 import { readAlbum, type Album } from "./bonds";
 import { expandTown } from "./archive";
@@ -27,6 +28,7 @@ export type Item = keyof typeof items;
 export type Profile = {
   // A friend can gain progress before the player ever takes control of them.
   unplayed?: true;
+  notebook?: Notebook;
   trainerProfile?: Trainer;
   team: Team;
   stamina: number;
@@ -109,6 +111,7 @@ const countMap = (x: unknown) =>
   !!x && typeof x === "object" && !Array.isArray(x) && Object.values(x).every(nonnegative);
 function parseProfile(a: Progress) {
   try {
+    if (!validNotebook(a)) delete a.notebook;
     if (!validTrainer(a)) delete a.trainerProfile;
     readAlbum(a, a.day);
     a.team = readTeam(a.team);
@@ -269,6 +272,9 @@ export function sleep(a: Progress, watching = false) {
   if (a.player === "trainer" && !watching) (a.trainerProfile ??= profile(a)).days++;
   for (const slot of [a, ...Object.values(a.lives)]) {
     remember(slot, a.day);
+    const missed = slot.memory?.day === a.day && slot.memory.result === "missed" ? slot.memory.id :
+      slot.bookings.find(b => b.day === a.day)?.id;
+    if (missed) addNote(slot, a.day, "missed", missed);
     slot.outing = null;
     slot.riverStep = -1;
     if (a.day % 7 === 0) {

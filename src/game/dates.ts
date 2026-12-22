@@ -1,3 +1,4 @@
+import { mealNote } from "./vignettes";
 import { attend } from "./pastimes";
 import { interruptFreeTime } from "./autonomy";
 import { advanceCommunity, rememberMoment } from "./community";
@@ -69,6 +70,7 @@ export function finishDate(a: Progress, b: Booking) {
     return "体力不足，请休息后再来。";
   const guest = shareBond(a, b.id, 6);
   a.coins -= price;
+  mealNote(a, price, [b.id]);
   a.stamina = Math.min(100, a.stamina + ownEnergy);
   guest.stamina = Math.min(100, guest.stamina + energy);
   guest.knowledge += study;

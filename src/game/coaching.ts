@@ -1,3 +1,4 @@
+import { addNote } from "./vignettes";
 import { profile } from "./trainer";
 import { eligible, finishRace, raceGoal, weeklyGoal } from "./calendar";
 import { rememberMoment } from "./community";
@@ -166,6 +167,7 @@ export function settleCoaching(a: Progress, run: Coaching) {
   athlete.partners[a.player] = (athlete.partners[a.player] ?? 0) + 1;
   shareBond(a, id, river ? 8 : 10, 5);
   const line = drills[drill] + " · " + seconds.toFixed(2) + " 秒";
+  if (a.team.history.some(r => r.day === a.day && r.id !== id)) addNote(a, a.day, "coach", id);
   a.team.history.push({ id, day: a.day, drill, seconds, cues });
   a.team.history = a.team.history.slice(-24);
   rememberMoment(a, "coaching", id, line);

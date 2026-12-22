@@ -1,6 +1,7 @@
 import { freeUntil } from "./company";
 import { attend } from "./pastimes";
 import { advanceCommunity, rememberMoment } from "./community";
+import { mealNote } from "./vignettes";
 import { scenes } from "./dates";
 import { activities, canParticipate } from "./invitations";
 import { clock, roster, shareBond, type Progress } from "./life";
@@ -66,6 +67,7 @@ export function groupActivity(a: Progress, kind: GroupActivity) {
   advanceCommunity(a);
   a.done.push("group:" + kind);
   const ids = a.companions.map((m) => m.id);
+  mealNote(a, cost, ids);
   for (const id of [a.player, ...ids]) {
     attend(a.town.life, id, kind);
     const p = id === a.player ? a : shareBond(a, id, 4);

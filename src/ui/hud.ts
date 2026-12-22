@@ -1,3 +1,4 @@
+import { bindNotes, notesPanel } from "./vignettes";
 import { bindTrainer, career, trainerPanel } from "./trainer";
 import { groupActivities, groupDetails, isGroupActivity } from "../game/group";
 import { maxCompany } from "../game/company";
@@ -40,6 +41,7 @@ const titles: Record<Page, string> = {
   map: "学园地图",
   bag: "随身背包",
   journal: "学园手帐",
+  notes: "手帐随笔",
   stories: "羁绊故事",
   wardrobe: "扮演与个人存档",
   motions: "动作预览",
@@ -494,6 +496,7 @@ export class Hud {
     if (pg === "map") bindMap(get<HTMLCanvasElement>(".local canvas"), g, this.view, this.wide);
     if (pg === "planner") bindPlanner(this.overlay, g);
     if (pg === "clock") bindClock(this.overlay, g);
+    if (pg === "notes") bindNotes(this.overlay, g);
     if (pg === "trainer-card") bindTrainer(this.overlay, g);
     if (pg === "backup") bindBackup(this.overlay, g);
     if (pg === "motions") bindGallery(this.overlay);
@@ -578,6 +581,7 @@ export class Hud {
       }
       case "planner":
         return plannerPanel(g);
+      case "notes": return notesPanel(g);
       case "trainer-card": return trainerPanel(a);
       case "team": {
         const lead = a.team.lead;
