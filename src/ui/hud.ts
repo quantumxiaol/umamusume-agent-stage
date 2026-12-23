@@ -1,7 +1,7 @@
 import { bindMail, mailbox } from "./mail";
 import { unread } from "../game/letters";
 import { bindNotes, notesPanel } from "./vignettes";
-import { bindTrainer, career, trainerPanel } from "./trainer";
+import { bindTrainer, career, trainerPanel, type TrainerOrigin } from "./trainer";
 import { groupActivities, groupDetails, isGroupActivity } from "../game/group";
 import { maxCompany } from "../game/company";
 import { drills } from "../game/coaching";
@@ -72,6 +72,7 @@ export class Hud {
   private oldBelt = "";
   private oldAction = "";
   private selected = 0;
+  private trainerOrigin: TrainerOrigin = "team";
   private storyId: StudentId | undefined;
   private wide = true;
   private resetConfirm = false;
@@ -134,6 +135,12 @@ export class Hud {
       return;
     if (this.people.command(cmd!, value)) return;
     switch (cmd) {
+      case "trainer-card":
+        if (g.a.player === "trainer" && (g.page === "wardrobe" || g.page === "team")) {
+          this.trainerOrigin = g.page;
+          g.open("trainer-card");
+        }
+        break;
       case "story":
         if (g.lap || g.observing) return;
         this.storyId = isStudent(value) && value !== g.a.player ? value : undefined;
@@ -504,10 +511,11 @@ export class Hud {
     if (pg === "clock") bindClock(this.overlay, g);
     if (pg === "mail") bindMail(get(".mail .inside"), g, this.talk.enabled ? this.talk.transport : undefined);
     if (pg === "notes") bindNotes(this.overlay, g);
-    if (pg === "trainer-card") bindTrainer(this.overlay, g);
+    if (pg === "trainer-card") bindTrainer(this.overlay, g, this.trainerOrigin);
     if (pg === "backup") bindBackup(this.overlay, g);
     if (pg === "motions") bindGallery(this.overlay);
-    bindStudentFilter(this.overlay, query, displayName(g.a, "trainer"));
+    const trainer = g.a.player === "trainer" ? g.a : g.a.lives.trainer;
+    bindStudentFilter(this.overlay, query, trainer?.trainerProfile);
     if (pg === "people")
       this.overlay
         .querySelector(".people-list .chosen")
@@ -591,7 +599,7 @@ export class Hud {
         return plannerPanel(g);
       case "mail": return mailbox(a);
       case "notes": return notesPanel(g);
-      case "trainer-card": return trainerPanel(a);
+      case "trainer-card": return trainerPanel(a, this.trainerOrigin);
       case "team": {
         const lead = a.team.lead;
         const slot = lead ? a.lives[lead] : undefined;

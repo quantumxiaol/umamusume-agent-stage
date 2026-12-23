@@ -286,7 +286,10 @@ async function desk() {
   await page.setViewportSize({ width: 390, height: 844 });
   await key("c");
   await action("trainer-card");
-  await page.locator("[name=nickname]").fill("北原训练员");
+  await page.locator(".trainer-card footer [data-do]").click();
+  await page.locator(".wardrobe").waitFor();
+  await action("trainer-card");
+  await page.locator("[name=nickname]").fill("北原");
   await page.locator("[name=gender]").selectOption("female");
   await page.locator("[name=ageGroup]").selectOption("25-29");
   await page.locator("[name=bio]").fill("从府中来的田径社校友。喜欢在河堤散步，周末会带相机去看比赛。");
@@ -297,16 +300,23 @@ async function desk() {
     await capture(size.width === 390 ? "trainer-card" : "trainer-card-" + size.width);
   }
   await page.locator("[data-apply]").click();
-  await page.locator(".career").waitFor();
-  assert.match(await page.locator(".career").textContent(), /北原训练员.*女 · 25–29 岁/);
-  await capture("career");
-  await key("c");
-  assert.match(await page.locator(".wardrobe .switch b").textContent(), /北原训练员 · 女训练员/);
-  await page.locator(".student-filter").fill("北原");
-  assert.equal(await page.locator(".cast button:visible").count(), 1);
+  assert.match(await page.locator(".wardrobe .switch b").textContent(), /北原 · 女训练员/);
+  const searchTrainer = async (grid) => {
+    for (const [term, count] of [["经典", 0], ["女训练员", 1], ["北原", 1]]) {
+      await page.locator(".student-filter").fill(term);
+      assert.equal(await page.locator(grid + " button:visible").count(), count);
+    }
+  };
+  await searchTrainer(".cast");
   await action("motions");
   const picker = page.getByLabel("预览角色");
   assert.equal(await picker.inputValue(), "trainer-woman");
+  for (const [term, value] of [["经典", "trainer"], ["女训练员", "trainer-woman"]]) {
+    await page.locator(".student-filter").fill(term);
+    assert.equal(await picker.locator("option").count(), 1);
+    assert.equal(await picker.inputValue(), value);
+  }
+  await page.locator(".student-filter").fill("");
   for (const id of ["trainer-woman", "trainer-man", "trainer", "hayakawa-tazuna"]) {
     await picker.selectOption(id);
     assert.equal(await page.locator(".poses figure").count(), 8);
@@ -316,12 +326,28 @@ async function desk() {
   }
   await picker.selectOption("silence-suzuka");
   assert.equal(await page.locator(".gallery-looks button:visible").count(), 2);
+  await action("wardrobe");
+  await action("wear/special-week");
+  await page.locator("#overlay").waitFor({ state: "hidden" });
   await key("v");
-  await page.locator(".student-filter").fill("北原");
-  await page.locator('.people-list [data-do="person/trainer"]').click();
-  await page.locator(".person-head b").filter({ hasText: "北原训练员" }).waitFor();
+  await searchTrainer(".people-list");
+  await action("person/trainer");
+  await page.locator(".person-head b").filter({ hasText: "北原" }).waitFor();
+  assert.equal(await page.locator('[data-do="person/trainer"] small').textContent(), "三女神广场");
+  assert.match(await page.locator(".person-head").textContent(), /三女神广场 · 待命/);
+  await page.locator('.person-head [data-do="wear/trainer"]').click();
+  await page.locator("#overlay").waitFor({ state: "hidden" });
   await key("j");
-  assert.match(await page.locator(".journal .switch b").first().textContent(), /北原训练员/);
+  assert.match(await page.locator(".journal .switch b").first().textContent(), /北原/);
+  await action("team");
+  await action("trainer-card");
+  await page.locator(".trainer-card footer [data-do]").click();
+  await page.locator(".career").waitFor();
+  await action("trainer-card");
+  await page.locator("[data-apply]").click();
+  assert.match(await page.locator(".career").textContent(), /北原.*女 · 25–29 岁/);
+  await capture("career");
+  await key("j");
   await action("notes");
   await page.locator(".notes textarea").fill("私密文字<script>不可执行</script>");
   await page.locator("[data-write]").click();

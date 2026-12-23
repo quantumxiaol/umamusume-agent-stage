@@ -26,7 +26,9 @@ const options = (labels: Record<string, string>, current: string) =>
   Object.entries(labels).map(([id, label]) =>
     `<option value="${id}"${current === id ? " selected" : ""}>${label}</option>`).join("");
 
-export function trainerPanel(a: Progress) {
+export type TrainerOrigin = "team" | "wardrobe";
+
+export function trainerPanel(a: Progress, origin: TrainerOrigin = "team") {
   const t = profile(a);
   return `<section class="stationery profile-form">
     <fieldset><legend>外观形象</legend>
@@ -43,10 +45,10 @@ export function trainerPanel(a: Progress) {
       <textarea name="bio" rows="3" placeholder="写写你的经历、爱好，或是来到学园的理由。">${escapeText(t.bio)}</textarea></label>
     <small>外观可随时更换。自由交谈会将名片发给 AI，请勿填写隐私信息。</small>
     <p role="status"></p></section>
-    <footer>${button("team", "返回")}<button data-apply class="primary">保存名片</button></footer>`;
+    <footer>${button(origin, "返回")}<button data-apply class="primary">保存名片</button></footer>`;
 }
 
-export function bindTrainer(panel: HTMLElement, g: Campus) {
+export function bindTrainer(panel: HTMLElement, g: Campus, origin: TrainerOrigin) {
   panel.querySelector<HTMLButtonElement>("[data-apply]")!.onclick = () => {
     if (!panel.isConnected || g.page !== "trainer-card") return;
     const read = (name: string) => panel.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
@@ -54,7 +56,7 @@ export function bindTrainer(panel: HTMLElement, g: Campus) {
     )!.value;
     if (editTrainer(g.a, {
       name: read("nickname"), gender: read("gender"), ageGroup: read("ageGroup"), look: read("look"), bio: read("bio"),
-    })) g.open("team");
-    else panel.querySelector('[role="status"]')!.textContent = "姓名或称呼最多 12 字，个人简介最多 " + bioLimit + " 字。";
+    })) g.open(origin);
+    else panel.querySelector('[role="status"]')!.textContent = "姓名或称呼限单行 12 字，不能含制表符。个人简介最多 " + bioLimit + " 字。";
   };
 }

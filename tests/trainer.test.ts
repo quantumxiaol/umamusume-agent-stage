@@ -86,6 +86,27 @@ it("separates appearance and identity, escapes headings and validates every fiel
   expect(() => readBackup(JSON.stringify(file))).toThrow();
 });
 
+it.each([true, false])("accepts only trimmed single-line names in backups (active %s)", active => {
+  const g = new Campus();
+  for (const name of ["北\n原", "北\r原", "北\t原"])
+    expect(editTrainer(g.a, { ...card, name })).toBe(false);
+  expect(editTrainer(g.a, { ...card, name: "  北 原🌱  " })).toBe(true);
+  if (!active) g.change("special-week");
+  const backup = exportBackup(g.a);
+  const loaded = readBackup(backup);
+  expect(displayName(loaded, "trainer")).toBe("北 原🌱");
+  const file = JSON.parse(backup);
+  const slot = active ? file.campus : file.campus.lives.trainer;
+  for (const name of [" 北原", "北原 ", "北\n原", "北\r原", "北\t原", "　", "原".repeat(13)]) {
+    slot.trainerProfile.name = name;
+    expect(() => readBackup(JSON.stringify(file))).toThrow();
+  }
+  slot.trainerProfile.name = " 北\t原 ";
+  slot.trainerProfile.records = 7;
+  const restored = new Campus(JSON.stringify(file.campus)).a;
+  expect((active ? restored : restored.lives.trainer!).trainerProfile).toMatchObject({ name: "北 原", records: 7 });
+});
+
 it.each([true, false])("migrates v2 trainer cards in automatic and manual saves (active %s)", active => {
   const g = new Campus();
   if (!active) g.change("special-week");

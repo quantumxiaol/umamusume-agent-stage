@@ -393,15 +393,16 @@ export class PeoplePanel {
     );
   }
   render() {
+    const a = this.g.a;
     const list = directory
       .map((key) =>
         button(
           "person/" + key,
-          avatar(key, false, (key === this.g.a.player ? this.g.a : this.g.a.lives[key])?.trainerProfile?.look) +
+          avatar(key, false, (key === a.player ? a : a.lives[key])?.trainerProfile?.look) +
             "<span>" +
-            escapeText(displayName(this.g.a, key)) +
+            escapeText(displayName(a, key)) +
             "<small>" +
-            (key === this.g.a.player ? "当前身份" : names[key === "trainer" ? "office" : this.g.where(key).place]) +
+            (key === a.player ? "当前身份" : names[key === "trainer" ? (a.lives.trainer?.place ?? "office") : this.g.where(key).place]) +
             "</small></span>",
           this.selected === key ? "chosen" : "",
         ),

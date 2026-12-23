@@ -42,10 +42,22 @@ export function migrateTrainer(p: { player: string; trainerProfile?: Trainer | L
   p.trainerProfile = { ...fields, gender: "unspecified", ageGroup: "unspecified", bio: policy };
 }
 
+const singleLine = (name: string) => name.replace(/[\r\n\t\u2028\u2029]/g, " ").trim();
+
+export function readTrainer(p: Profile) {
+  migrateTrainer(p);
+  // Old automatic saves may have pasted whitespace. Preserve the career
+  // counters. Manual imports still require an unchanged round trip.
+  const t = p.trainerProfile;
+  if (typeof t?.name === "string") t.name = singleLine(t.name);
+  if (!validTrainer(p)) delete p.trainerProfile;
+}
+
 export function validTrainer(p: Profile) {
   const t = p.trainerProfile;
-  return t && p.player === "trainer" && typeof t.name === "string" && !!t.name.trim() &&
-    [...t.name].length <= 12 && typeof t.bio === "string" && [...t.bio].length <= bioLimit &&
+  return t && p.player === "trainer" && typeof t.name === "string" && !!t.name &&
+    t.name === singleLine(t.name) && [...t.name].length <= 12 &&
+    typeof t.bio === "string" && [...t.bio].length <= bioLimit &&
     typeof t.gender === "string" && Object.hasOwn(genders, t.gender) &&
     typeof t.ageGroup === "string" && Object.hasOwn(ages, t.ageGroup) &&
     !("policy" in t) &&
