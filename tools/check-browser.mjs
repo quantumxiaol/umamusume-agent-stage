@@ -258,17 +258,19 @@ async function desk() {
     if (process.argv.includes("--capture")) await page.screenshot({ path: "draft/" + name + ".png" });
   };
   const calls = [];
-  let service = "unconfigured", limit = true;
-  await page.route("**/api/stage/**", route => {
+  let service = "unconfigured", limit = true, held;
+  await page.route("**/api/stage/**", async route => {
     const req = route.request(), path = new URL(req.url()).pathname.slice("/api/stage/".length);
     calls.push(req.method() + " " + path);
     if (path === "capabilities") return route.fulfill({
       status: service === "unconfigured" ? 503 : 200,
       json: service === "ready" ? { letter_reply: 1 } : {},
     });
-    if (path === "letter") return limit
-      ? route.fulfill({ status: 429, headers: { "Retry-After": "3" }, json: {} })
-      : route.fulfill({ json: { text: "谢谢你的来信，花坛见！" } });
+    if (path === "letter") {
+      if (limit) return route.fulfill({ status: 429, headers: { "Retry-After": "3" }, json: {} });
+      if (held) await held.promise;
+      return route.fulfill({ json: { text: "谢谢你的来信，花坛见！" } });
+    }
     return route.abort();
   });
   await page.goto(url);
@@ -425,8 +427,63 @@ async function desk() {
   await page.locator("[data-read]").click();
   await page.getByText("谢谢你的来信，花坛见！").waitFor();
   assert.deepEqual(calls.slice(4), ["GET capabilities", "POST letter", "POST letter"]);
+  // Hold the same kind of reply in flight while the player leaves the mailbox.
+  for (const switchRole of [false, true]) {
+    const before = calls.length;
+    await page.evaluate(() => sessionStorage.removeItem("unread"));
+    await page.reload();
+    await page.locator("#hud").waitFor();
+    await key("j");
+    await action("mail");
+    held = Promise.withResolvers();
+    const posted = page.waitForRequest("**/api/stage/letter");
+    await page.locator("[data-ai]").click();
+    assert.equal((await posted).postDataJSON().sender, "训练员 · 北原");
+    await key("Escape");
+    await page.locator("#overlay").waitFor({ state: "hidden" });
+    if (switchRole) {
+      await key("c");
+      await action("wear/special-week");
+      await page.locator("#overlay").waitFor({ state: "hidden" });
+    }
+    await key("j");
+    await action("mail");
+    await page.locator(".mail").waitFor();
+    if (!switchRole) {
+      await page.getByText(/正在等回信/).waitFor();
+      assert.ok(await page.locator("[data-ai]").isDisabled());
+      assert.ok(await page.locator("[data-read]").isDisabled());
+      assert.equal(await page.locator(".envelope button:visible").count(), 0);
+      await capture("letter-pending");
+      await page.locator("[data-compose] summary").click();
+      await page.locator(".mail textarea").fill("写到一半的草稿");
+    }
+    held.resolve();
+    await page.waitForFunction(() => localStorage.getItem("tracen.spring.v1").includes("谢谢你的来信，花坛见！"));
+    if (switchRole) {
+      assert.doesNotMatch(await page.locator(".mail").textContent(), /花坛见|拆开 AI 回信/);
+      assert.match(await page.locator(".mail").textContent(), /未读 0/);
+    } else {
+      await page.getByText("拆开 AI 回信").waitFor();
+      assert.equal(await page.locator(".mail textarea").inputValue(), "写到一半的草稿");
+      assert.equal(await page.locator("[data-ai], [data-ai-info]").count(), 0);
+    }
+    await page.reload();
+    await page.locator("#hud").waitFor();
+    if (switchRole) {
+      await key("c");
+      await action("wear/trainer");
+      await page.locator("#overlay").waitFor({ state: "hidden" });
+    }
+    await key("j");
+    await action("mail");
+    assert.match(await page.locator(".mail").textContent(), /未读 1/);
+    await page.getByText("拆开 AI 回信").click();
+    await page.getByText("谢谢你的来信，花坛见！").waitFor();
+    assert.deepEqual(calls.slice(before), ["GET capabilities", "POST letter"]);
+  }
   await page.close();
-  console.log("Trainer card, notes, offline mail, 429, local opening, explicit retry, reload and 390px layout passed.");
+  console.log("Trainer navigation, look search, location, notes, 429, mail retry, pending replies, role switch and reload passed.");
 }
 
 async function retry() {

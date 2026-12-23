@@ -91,4 +91,9 @@
 .envelope small { display: block; }
 .mail .stationery button { white-space: normal; margin-block: 3px; }
 .envelope [data-ai], .envelope [role=status] { flex-basis: 100%; }
-.envelope [role=status]:empty { display: none; }
+.envelope button:disabled, .envelope [role=status]:empty { display: none; }
+.envelope [role=status] {
+  padding: 6px 10px;
+  border-left: 3px solid #ce8a42;
+  background: #ffedbf;
+}

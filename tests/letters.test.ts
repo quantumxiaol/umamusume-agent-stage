@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { expect, it, vi } from "vitest";
 import { StageError } from "../src/agent/client";
-import { requestLetter, supportsLetters } from "../src/agent/letter";
+import { pendingLetter, requestLetter, supportsLetters } from "../src/agent/letter";
 import { sceneFacts } from "../src/agent/scene";
 import { saveString } from "../src/game/archive";
 import { exportBackup, readBackup } from "../src/game/backup";
@@ -13,6 +13,7 @@ import {
 } from "../src/game/letters";
 import { residents } from "../src/game/roles";
 import { Campus } from "../src/game/simulation";
+import { editTrainer, profile } from "../src/game/trainer";
 import { addNote } from "../src/game/vignettes";
 import { letterPage } from "../src/ui/mail";
 import { visit, choose } from "./helpers";
@@ -89,7 +90,7 @@ it("handles a gift, an offline reply, daily limits, HTML and deliberate model fa
   expect(letterPage(letter)).not.toContain("<script>");
   const fallback = letter.text;
   const api = vi.fn().mockRejectedValue(new StageError(429, "限流", 12));
-  expect(await requestLetter(a, letter, api, () => true)).toMatchObject({ ok: false, reason: expect.stringContaining("12 秒") });
+  expect(await requestLetter(g, letter, api)).toMatchObject({ ok: false, reason: expect.stringContaining("12 秒") });
   expect(unread(a)).toBe(1);
   expect(letter.text).toBe(fallback);
   expect(a.bag.rose).toBe(1);
@@ -97,7 +98,7 @@ it("handles a gift, an offline reply, daily limits, HTML and deliberate model fa
   expect(readBackup(exportBackup(a))).toEqual(a);
 });
 
-it("sends only correspondence on explicit request and ignores actions and responses for a closed panel", async () => {
+it("sends only correspondence with a single default title and ignores actions", async () => {
   const g = new Campus(), a = g.a;
   shareBond(a, id, 12);
   addNote(a, 1, "manual", undefined, "私密文字");
@@ -105,16 +106,11 @@ it("sends only correspondence on explicit request and ignores actions and respon
   g.nextDay();
   const l = a.mail!.box[0]!;
   const api = vi.fn().mockResolvedValue({ text: "<b>我也想尝尝。</b>", actions: [{ type: "actor.follow" }] });
-  let current = true;
-  const pending = requestLetter(a, l, api, () => current);
-  current = false;
-  expect(await pending).toMatchObject({ ok: false });
-  expect(l.ai).toBeUndefined();
-  api.mockClear();
-  expect(await requestLetter(a, l, api, () => true)).toEqual({ ok: true });
-  expect(await requestLetter(a, l, api, () => true)).toMatchObject({ ok: false });
+  expect(await requestLetter(g, l, api)).toEqual({ ok: true });
+  expect(await requestLetter(g, l, api)).toMatchObject({ ok: false });
   expect(api).toHaveBeenCalledTimes(1);
   expect(api.mock.calls[0]![0]).toBe("letter");
+  expect(api.mock.calls[0]![2].sender).toBe("训练员");
   const python = process.env.TRACEN_AGENT_PYTHON;
   if (python) execFileSync(python, ["-B", "tools/check_stage_contract.py"], {
     input: JSON.stringify({ letter: api.mock.calls[0]![2] }), encoding: "utf8",
@@ -125,6 +121,55 @@ it("sends only correspondence on explicit request and ignores actions and respon
   expect(sceneFacts(g, id).letter).toContain("草莓");
   expect(sceneFacts(g, "special-week").letter).toBe("");
   expect(readBackup(exportBackup(a)).mail!.box[0]!.text).toBe(l.text);
+});
+
+function pendingReply() {
+  const g = new Campus();
+  editTrainer(g.a, { ...profile(g.a), name: "北原" });
+  shareBond(g.a, id, 12);
+  sendLetter(g.a, id, "日常问候", "今天训练怎么样？");
+  g.nextDay();
+  const l = g.a.mail!.box[0]!;
+  const api = vi.fn().mockResolvedValue({ text: "刚刚跑完最后一圈。" });
+  g.open("mail");
+  const task = requestLetter(g, l, api);
+  return { g, l, api, task };
+}
+
+it("keeps one unread reply on the original profile across mailbox reopens and identity changes", async () => {
+  const { g, l, api, task } = pendingReply();
+  g.open("journal");
+  g.open("mail");
+  expect(pendingLetter(l)).toBe(task);
+  expect(requestLetter(g, l, api)).toBe(task);
+  g.change("special-week");
+  expect(await task).toEqual({ ok: true });
+  expect(api).toHaveBeenCalledTimes(1);
+  expect(api.mock.calls[0]![2].sender).toBe("训练员 · 北原");
+  expect(pendingLetter(l)).toBeUndefined();
+  expect(unread(g.a)).toBe(0);
+  const owner = readBackup(exportBackup(g.a)).lives.trainer!;
+  expect(unread(owner)).toBe(1);
+  expect(owner.mail!.box[0]).toMatchObject({ ai: true, text: "刚刚跑完最后一圈。" });
+  g.change("trainer");
+  expect(await requestLetter(g, l, api)).toMatchObject({ ok: false });
+  expect(api).toHaveBeenCalledTimes(1);
+});
+
+it.each(["reset", "import", "read", "discard"])("ignores stale replies after %s", async action => {
+  const { g, l, task } = pendingReply();
+  if (action === "reset") g.reset();
+  if (action === "import") {
+    g.open("backup");
+    expect(g.importBackup(readBackup(exportBackup(g.a)))).toBe(true);
+  }
+  if (action === "read") readLetter(g.a, l);
+  if (action === "discard") discard(g.a, l);
+  const saved = saveString(g.a);
+  expect(await task).toMatchObject({ ok: false });
+  expect(pendingLetter(l)).toBeUndefined();
+  expect(l.ai).toBeUndefined();
+  expect(saveString(g.a)).toBe(saved);
 });
 
 it("keeps unread and treasured mail under pressure, with delivery after freeing space", () => {
@@ -211,11 +256,11 @@ it("requires the Stage letter protocol, preserves unread local text on errors an
   api.mockRejectedValueOnce(new StageError(504, "超时")).mockResolvedValueOnce({ text: " " })
     .mockResolvedValueOnce({ text: "收到来信了！" });
   for (let n = 0; n < 2; n++) {
-    expect(await requestLetter(a, l, api, () => true)).toMatchObject({ ok: false });
+    expect(await requestLetter(g, l, api)).toMatchObject({ ok: false });
     expect(saveString(a)).toBe(saved);
   }
-  const retry = requestLetter(a, l, api, () => true);
-  expect(await requestLetter(a, l, api, () => true)).toMatchObject({ ok: false });
+  const retry = requestLetter(g, l, api);
+  expect(requestLetter(g, l, api)).toBe(retry);
   expect(await retry).toEqual({ ok: true });
   expect(l).toMatchObject({ text: "收到来信了！", ai: true });
   expect(api).toHaveBeenCalledTimes(7);

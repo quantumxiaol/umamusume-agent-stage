@@ -1,5 +1,5 @@
 import type { Transport } from "../agent/client";
-import { requestLetter, supportsLetters } from "../agent/letter";
+import { pendingLetter, requestLetter, supportsLetters } from "../agent/letter";
 import {
   boxLimit, claim, discard, echoes, enclosed, readLetter, recipients, replyQuick, sendLetter,
   starLimit, titles, topics, treasure, unread, type Letter, type Topic,
@@ -35,7 +35,7 @@ export function mailbox(a: Progress) {
     ${box.length ? box.map((l, i) => `<article class="stationery envelope" data-index="${i}">
       ${portrait(l.peer)}<div><b>${l.star ? "★ " : ""}${roster[l.peer]}</b>
       <small>春 ${l.day} 日 · ${l.topic ? l.topic + "的回信" : titles[l.kind]}${enclosed(l) && !l.claimed ? " · 附礼" : ""}</small></div>
-      <button class="${l.read ? "" : "primary"}" data-read>${l.read ? "重读" : "拆信"}</button>
+      <button class="${l.read ? "" : "primary"}" data-read>${l.read ? "重读" : l.ai ? "拆开 AI 回信" : "拆信"}</button>
     </article>`).reverse().join("") : "<p>信匣里还没有信。试试寄封问候，或指导担当刷新圈速纪录。</p>"}
     <footer>${button("journal", "返回手帐")}</footer>`;
 }
@@ -98,21 +98,21 @@ export function bindMail(panel: HTMLElement, g: Campus, api?: Transport) {
       g.open("mail");
     else panel.querySelector("[role=status]")!.textContent = "请检查正文字数、背包和信匣剩余位置。";
   };
-  const eligible: { card: HTMLElement; l: Letter; read: HTMLButtonElement }[] = [];
+  // A reopened mailbox observes the same request. Only the initiating view
+  // may open the reply automatically, and only if no draft would be lost.
+  const eligible: (() => void)[] = [];
   for (const card of panel.querySelectorAll<HTMLElement>("[data-index]")) {
     const l = a.mail!.box[Number(card.dataset.index)]!;
     const read = card.querySelector<HTMLButtonElement>("[data-read]")!;
     read.onclick = () => show(l);
-    if (!l.read && !l.ai && l.body) eligible.push({ card, l, read });
-  }
-  if (!api || !eligible.length || navigator.onLine === false) return;
-  void supportsLetters(api).then(supported => {
-    if (!supported || !active() || !eligible[0]!.card.isConnected || navigator.onLine === false) return;
-    // Never redraw the mailbox here. The player may already be composing a letter.
-    panel.querySelector(".envelope")!.insertAdjacentHTML("beforebegin",
-      "<p>可选 AI 回信会发送来信、主题、署名、礼物和近期共同回忆，消耗模型额度。直接拆信不调用模型。</p>");
-    for (const { card, l, read } of eligible) {
-      const current = () => active() && card.isConnected;
+    if (l.read || l.ai || !l.body) continue;
+    const current = () => active() && card.isConnected;
+    const running = pendingLetter(l);
+    const offer = () => {
+      if (!current()) return;
+      if (!panel.querySelector("[data-ai-info]"))
+        panel.querySelector(".envelope")!.insertAdjacentHTML("beforebegin",
+          "<p data-ai-info>可选 AI 回信会发送来信、主题、署名、礼物和近期共同回忆，消耗模型额度。直接拆信不调用模型。</p>");
       read.textContent = "直接拆信（本地回信）";
       const ai = document.createElement("button");
       ai.dataset.ai = "";
@@ -120,17 +120,36 @@ export function bindMail(panel: HTMLElement, g: Campus, api?: Transport) {
       const status = document.createElement("small");
       status.setAttribute("role", "status");
       card.append(ai, status);
-      ai.onclick = async () => {
-        if (!current() || ai.disabled) return;
-        const buttons = panel.querySelectorAll("button:enabled");
-        buttons.forEach(b => b.setAttribute("disabled", ""));
-        status.textContent = "正在等回信…";
-        const result = await requestLetter(a, l, api, current);
+      const wait = async (task: ReturnType<typeof requestLetter>, initiated: boolean) => {
+        ai.disabled = read.disabled = true;
+        status.textContent = "正在等回信…关闭信匣后，回信会保留未读。请勿刷新网页。";
+        const result = await task;
+        if (result.ok && initiated) {
+          if (current() && !panel.querySelector("[data-compose][open]") && !panel.querySelector("textarea")?.value)
+            return show(l);
+          g.save();
+        }
         if (!current()) return;
-        if (result.ok) return show(l);
-        buttons.forEach(b => b.removeAttribute("disabled"));
-        status.textContent = result.reason + " 信件仍未拆开，可以稍后重试或直接拆信。";
+        ai.disabled = read.disabled = false;
+        if (result.ok) {
+          read.textContent = "拆开 AI 回信";
+          status.remove();
+        } else {
+          status.textContent = result.reason + " 信件仍未拆开，可以稍后重试或直接拆信。";
+        }
+        if (result.ok || !api || navigator.onLine === false) ai.remove();
+        if (!panel.querySelector("[data-ai]")) panel.querySelector("[data-ai-info]")?.remove();
       };
-    }
+      ai.onclick = () => {
+        if (api && current() && !ai.disabled) void wait(requestLetter(g, l, api), true);
+      };
+      if (running) void wait(running, false);
+    };
+    if (running) offer();
+    else eligible.push(offer);
+  }
+  if (!api || !eligible.length || navigator.onLine === false) return;
+  void supportsLetters(api).then(supported => {
+    if (supported && navigator.onLine !== false) eligible.forEach(offer => offer());
   });
 }
