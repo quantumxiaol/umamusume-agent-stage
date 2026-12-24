@@ -1,4 +1,4 @@
-import { chapterIndex, collection, milestones } from "../game/bonds";
+import { chapterIndex, collection, milestones, storyActions } from "../game/bonds";
 import { isStudent, roster, type StudentId } from "../game/roles";
 import type { Campus } from "../game/simulation";
 import { voices } from "../game/voices";
@@ -10,7 +10,8 @@ import { button } from "./elements";
 import { keepsakeIcon } from "./keepsake";
 import "./storybook.css";
 
-const labels = ["第七话", "新年", "下文", "收藏"];
+const steps = ["初读", "寻访", "回应", "收藏"];
+const unlocks = ["故事 1", "故事 2", "故事 2 的回应", "纪念册"];
 
 const filters = new WeakMap<object, { gifts: boolean; query: string; top: number }>();
 
@@ -29,17 +30,17 @@ function album(g: Campus) {
     const index = chapterIndex(a, id);
     const goal = milestones[index];
     const ready = goal !== undefined && a.hearts[id]! >= goal;
-    const status = goal === undefined ? "★ 已收藏 · 情人节与温泉旅行" :
-      ready ? (index === 1 ? "前往" + names[story.place] : "见面 · " + labels[index]) :
-      "好感 " + goal + " · " + labels[index];
+    const status = goal === undefined ? "★ 已收藏 · 4 篇故事" :
+      ready ? (index === 1 ? "前往" + names[story.place] : "见面 · " + storyActions[index]) :
+      "好感 " + goal + " · " + unlocks[index];
     return button("story/" + id, (goal ? portrait(id) : keepsakeIcon(story.title)) +
       `<span><b>${roster[id]} · ${story.title}</b><small>${status}</small></span><em>♥ ${a.hearts[id]}</em>`,
       goal === undefined ? "collected" : ready ? "available" : "");
   });
   return `<div class="album-heading"><input type="search" class="student-filter" maxlength="64" aria-label="搜索故事角色" placeholder="搜索角色"><button type="button" data-gifts aria-pressed="false">纪念册 ${collection(a)} 本</button></div>
-    <p>${list.length ? "点开故事查看下一步。点「纪念册」可筛选收藏。" : "先去和一位同学打招呼。达到 5 点好感，就能当面翻开第七话。"}</p>
+    <p>${list.length ? "点开故事查看下一步。点「纪念册」可筛选收藏。" : "先去和一位同学打招呼。达到 5 点好感，就能当面翻开故事 1。"}</p>
     <div class="story-list">${cards.join("")}</div>
-    <p class="empty-gifts" hidden>读完新年片段并达到 100 好感，再去见她就能收藏纪念册。</p>
+    <p class="empty-gifts" hidden>读完故事 2 的回应并达到 100 好感，再去见她就能收藏纪念册。</p>
     <footer>${button("people", "去认识同学")}${button("journal", "返回手帐")}</footer>`;
 }
 
@@ -58,20 +59,20 @@ export function chapterPanel(g: Campus, id: StudentId, debug = false) {
   const find = button("seek/" + id, "去找" + roster[id], "primary");
   let hint = "", options = "";
   if (choosing) {
-    hint = reselect ? "旧版进度已保留。请为「新年的抱负」补选一次，原有日期和收藏不变。" :
-      "选一句训练员的回答。达到 80 好感后，和她见面就能翻看对应的片段。";
+    hint = reselect ? "请为故事 2 补选一次回答，原有日期和收藏不变。" :
+      "选一句训练员的回答。达到 80 好感后，再次见面就能看到她的回应。";
     options = event.routes.map((r, i) => record(r.zh, String(i))).join("");
   } else if (!completed) {
     if (heart < goal) {
-      hint = `还差 ${goal - heart} 点好感开启「${labels[index]}」。每天初次问候 +5，赠送粉玫瑰 +15，也可以一起参加活动。`;
+      hint = `还差 ${goal - heart} 点好感就能解锁${unlocks[index]}。每天初次问候 +5，赠送粉玫瑰 +15，也可以一起参加活动。`;
       if (!nearby) options = find;
     } else if (index === 1) {
-      hint = `前往${place}。到达后会自动打开她的新年故事。`;
+      hint = `前往${place}，到达后会自动翻开故事 2。`;
       options = `<button class="primary" data-visit>前往${place}</button>`;
     } else if (ready) {
-      hint = index === 0 ? `达到 50 好感后，可前往${place}，翻看「新年的抱负」。` :
-        index === 2 ? "看看当时的选择让故事有了怎样的下文。" : "收藏后可翻阅情人节和温泉旅行的回忆。";
-      options = record(index === 0 ? "翻开第七话" : index === 2 ? "读下文" : "收藏纪念册");
+      hint = index === 0 ? `达到 50 好感后，可前往${place}翻开故事 2。` :
+        index === 2 ? "看看她会怎样回应你在故事 2 中的选择。" : "收藏纪念册后，可翻阅故事 3 和故事 4。";
+      options = record(storyActions[index]!);
     } else {
       hint = `去${names[g.where(id).place]}，走到${roster[id]}身边，打开「羁绊故事」继续。`;
       options = find;
@@ -89,21 +90,21 @@ export function chapterPanel(g: Campus, id: StudentId, debug = false) {
   };
   const pages: string[] = [];
   if (index > 0 || (index === 0 && ready)) {
-    pages.push(`<p>${step(0, "个人剧情 · 第 7 话")}${quote(story.original, story.personal.storyId, story.personal)}</p>`);
+    pages.push(`<p>${step(0, "故事 1")}${quote("个人剧情 · 第 7 话 · " + story.original, story.personal.storyId, story.personal)}</p>`);
   }
   if (route || choosing) {
-    pages.push(`<p>${step(1, "新年的抱负")}${quote("新年の抱負", event.storyId, event)}
+    pages.push(`<p>${step(1, "故事 2")}${quote("新年の抱負", event.storyId, event)}
       ${route ? '<span class="story-choice">训练员　' + route.zh + '</span>' : ""}</p>`);
     for (const r of route ? [route] : event.routes)
       source?.push(`<p><small>训练员 · #${event.fork} → #${r.next}</small><span lang="ja">${r.ja}</span></p>`);
     if (index >= 3 && route) {
-      pages.push(`<p>${step(2, "新年 · 下文")}${quote("新年の抱負", event.storyId, route.reply)}</p>`);
+      pages.push(`<p>${step(2, "回应")}${quote("新年の抱負", event.storyId, route.reply)}</p>`);
     }
   }
   if (completed) {
     pages.push(`<div class="keepsake">${keepsakeIcon(story.title)}
-      <div>${step(3, "纪念册")}<p><b>情人节</b>　${quote("バレンタイン", story.valentine.storyId, story.valentine)}</p>
-      <p><b>温泉旅行</b>　${quote("温泉旅行", story.onsen.storyId, story.onsen)}</p></div></div>`);
+      <div>${step(3, "纪念册")}<p><b>故事 3</b>　${quote("バレンタイン", story.valentine.storyId, story.valentine)}</p>
+      <p><b>故事 4</b>　${quote("温泉旅行", story.onsen.storyId, story.onsen)}</p></div></div>`);
   }
   if (source) story.home.forEach((v, i) => source.push(
     `<p><small>春季大厅 · ${v.voiceId}</small>${voices[id][i]!.zh}<br><span lang="ja">${v.text}</span></p>`,
@@ -111,7 +112,7 @@ export function chapterPanel(g: Campus, id: StudentId, debug = false) {
   return `<div class="story-head">${portrait(id)}
     <div><small>${roster[id]} · 寻访地点　${place}</small><h2>${story.title}</h2></div><em>♥ ${heart}</em></div>
     <ol class="story-steps">${milestones.map((n, i) =>
-      `<li class="${i < index ? "done" : i === index ? "current" : ""}">${i < index ? "✓" : n} ${labels[i]}</li>`,
+      `<li class="${i < index ? "done" : i === index ? "current" : ""}">${i < index ? "✓" : n} ${steps[i]}</li>`,
     ).join("")}</ol>
     ${pages.length ? '<section class="story-letter">' + pages.join("") + '</section>' : ""}
     ${hint ? `<p class="story-hint">${hint}</p>` : ""}

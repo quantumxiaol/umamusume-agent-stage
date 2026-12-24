@@ -1,4 +1,4 @@
-import { chapterIndex, isChoice, milestones, type Choice } from "./bonds";
+import { chapterIndex, isChoice, milestones, storyNotes, type Choice } from "./bonds";
 import { rememberMoment } from "./community";
 import { isStudent, type StudentId } from "./roles";
 import type { Campus } from "./simulation";
@@ -39,9 +39,9 @@ export function advanceStory(g: Campus, id: string, expected: number, choice?: C
   record.days.push(a.day);
   const story = stories[id];
   // Visiting a site on your own doesn't put the other student there.
-  const note = choice !== undefined ? "新年选项 · " + story.newYear.routes[choice]!.zh :
-    index === 0 ? "翻开第七话" : index === 2 ? "回顾新年片段 · " + story.newYear.routes[record.choice!]!.zh : "收藏纪念册";
-  rememberMoment(a, "story", index === 1 ? undefined : id, story.title + " · " + note);
+  const note = [story.title, storyNotes[index]!];
+  if (index === 1 || index === 2) note.push(story.newYear.routes[record.choice!]!.zh);
+  rememberMoment(a, "story", index === 1 ? undefined : id, note.join(" · "));
   g.save();
   g.onSound(index === 3 ? "reward" : "click");
   return true;

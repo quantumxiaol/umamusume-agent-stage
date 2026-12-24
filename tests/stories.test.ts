@@ -3,8 +3,8 @@ import cast from "../tools/story-cast.json";
 import { expect, it } from "vitest";
 import { saveString } from "../src/game/archive";
 import { exportBackup, readBackup } from "../src/game/backup";
-import { chapterIndex, collection, milestones } from "../src/game/bonds";
-import { rememberMoment } from "../src/game/community";
+import { chapterIndex, collection, milestones, storyLabel } from "../src/game/bonds";
+import { describe, rememberMoment } from "../src/game/community";
 import { isStudent, residents } from "../src/game/roles";
 import { Campus } from "../src/game/simulation";
 import { stories } from "../src/game/stories";
@@ -58,6 +58,37 @@ it("credits the guest instead of making the student speak the guest's line", () 
   g.a.stories = { [guest]: { days: [1, 1, 1], choice: 2, event: "newYear" } };
   expect(chapterPanel(g, guest)).toContain("スペシャルウィーク");
   expect(chapterPanel(g, guest)).toContain("我的胃是无敌的");
+});
+
+it("numbers the four stories independently of the visit and reply milestones", () => {
+  const g = new Campus();
+  meet(g);
+  expect(storyLabel(g.a, id)).toContain("翻开故事 1");
+  expect(chapterPanel(g, id)).toContain("故事 1</small>");
+  expect(chapterPanel(g, id)).not.toMatch(/第\s*[七7]\s*话/);
+  g.a.hearts[id] = 100;
+  g.a.stories = { [id]: { days: [1, 1, 1], event: "newYear", choice: 1 } };
+  const before = chapterPanel(g, id);
+  expect(before).toMatch(/故事 2.*回应/s);
+  expect(before).not.toContain(story.onsen.zh);
+  expect(advanceStory(g, id, 3)).toBe(true);
+  const panel = chapterPanel(g, id);
+  expect(panel.match(/故事 [1-4]/g)).toEqual(["故事 1", "故事 2", "故事 3", "故事 4"]);
+  expect(panel + sceneFacts(g, id).story).not.toMatch(/第\s*[七7]\s*话|新年|情人节|温泉旅行/);
+  expect(chapterPanel(g, id, true)).toMatch(/第 7 话.*41002007.*新年の抱負.*バレンタイン.*温泉旅行/s);
+});
+
+it("updates old story captions for display without modifying stored choices or personal notes", () => {
+  const entry = { day: 1, minute: 500, place: "main_lobby", kind: "story" } as const;
+  const old = story.title + " · ";
+  expect(describe({ ...entry, note: old + "翻开第七话" })).toBe(old + "翻开故事 1");
+  for (const caption of ["新年选项", "回顾新年片段"]) {
+    const note = old + caption + " · 新年快乐！";
+    const saved = { ...entry, note };
+    expect(describe(saved)).toMatch(/故事 2 .*新年快乐！$/);
+    expect(saved.note).toBe(note);
+    expect(describe({ ...saved, kind: "pin" })).toBe(note);
+  }
 });
 
 it("does not silently assign a new route when reading old preview saves", () => {

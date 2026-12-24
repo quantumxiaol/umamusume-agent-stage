@@ -1,4 +1,5 @@
 import { decideFreeTime, finishFreeTime, interruptFreeTime, updateNeeds, lifeContext } from "./autonomy";
+import { storyNotes } from "./bonds";
 import {
   makeLife,
   readLife,
@@ -220,7 +221,14 @@ export function describeWithTrainer(e: Entry, trainerName: string) {
   if (e.kind === "routine") return "自主练习 · " + (projects[e.place] ?? names[e.place]);
   if (e.kind === "pin") return e.note ?? "";
   if (e.kind === "letter") return "书信往来 · " + (other ? other + " · " : "") + (e.note ?? "来信");
-  if (e.kind === "story") return (other ? "和" + other + " · " : "") + (e.note ?? moments.story);
+  if (e.kind === "story") {
+    // Translate only the generated labels in old diaries, without rewriting the save.
+    const note = (e.note ?? moments.story)
+      .replace(/ · 翻开第七话$/, " · " + storyNotes[0])
+      .replace(" · 新年选项 · ", " · " + storyNotes[1] + " · ")
+      .replace(" · 回顾新年片段 · ", " · " + storyNotes[2] + " · ");
+    return (other ? "和" + other + " · " : "") + note;
+  }
   if (e.kind === "activity")
     return (other ? "和" + other + " · " : "") + (e.note ?? "一起活动");
   if (e.kind === "coaching") {

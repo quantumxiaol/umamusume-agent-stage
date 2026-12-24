@@ -201,7 +201,7 @@ async function stories() {
   await meet();
   await page.locator(".story-letter").waitFor();
   assert.equal(loaded.length, 1);
-  await page.getByRole("button", { name: "翻开第七话" }).click();
+  await page.getByRole("button", { name: "翻开故事 1" }).click();
   await page.locator("[data-visit]").click();
   await page.locator("#where").getByText("训练场", { exact: true }).waitFor({ timeout: 30000 });
   await page.locator('[data-record="2"]').waitFor();
@@ -211,7 +211,7 @@ async function stories() {
   await page.locator("#where").getByText("主楼大厅").waitFor({ timeout: 30000 });
   await page.locator(".dialogue").waitFor();
   await act(entry);
-  await page.getByRole("button", { name: "读下文" }).click();
+  await page.getByRole("button", { name: "查看回应" }).click();
   assert.match(await page.locator(".story-letter").textContent(), /散散步/);
   await page.getByRole("button", { name: "收藏纪念册" }).click();
   await page.locator(".keepsake").waitFor();
@@ -226,14 +226,14 @@ async function stories() {
   await page.locator(".collected .souvenir").waitFor();
   await act(entry);
   assert.match(await page.locator(".keepsake").textContent(), /草莓大福/);
-  assert.match(await page.locator(".keepsake").textContent(), /温泉旅行/);
+  assert.match(await page.locator(".story-letter").textContent(), /故事 1.*故事 2.*回应.*故事 3.*故事 4/s);
   await act("story");
   await page.locator("[data-gifts][aria-pressed=true]").waitFor();
   assert.equal(await page.getByRole("searchbox").inputValue(), "铃鹿");
   await act(entry);
   await page.locator(".keepsake").waitFor();
   assert.equal(await page.locator(".story-original").count(), 0);
-  assert.doesNotMatch(await page.locator(".stories").textContent(), /501002101|いちご大福/);
+  assert.doesNotMatch(await page.locator(".stories").textContent(), /第\s*[七7]\s*话|新年|情人节|温泉旅行|501002101|いちご大福/);
   await page.locator(".stories .inside").evaluate((el) => { el.scrollTop = 0; });
   assert.ok(await page.locator(".stories .inside").evaluate((el) => el.scrollWidth <= el.clientWidth));
   if (process.argv.includes("--capture")) await page.screenshot({ path: "draft/story-phone.png" });
@@ -243,6 +243,7 @@ async function stories() {
   await act("story");
   await act(entry);
   await page.locator(".story-original summary").click();
+  assert.match(await page.locator(".story-original").textContent(), /个人剧情 · 第 7 话.*41002007/s);
   assert.match(await page.locator(".story-original").textContent(), /501002101 · #19/);
   assert.match(await page.locator(".story-original").textContent(), /いちご大福/);
   await page.close();
