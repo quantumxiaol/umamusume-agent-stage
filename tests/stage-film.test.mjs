@@ -1,6 +1,19 @@
 import { expect, it } from "vitest";
+import { once } from "node:events";
+import { spawn, spawnSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
 import { Script } from "node:vm";
-import { readFileSync, writeFileSync, mkdtempSync, statSync, unlinkSync, rmdirSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  writeFileSync,
+  rmSync,
+  readFileSync,
+  mkdtempSync,
+  statSync,
+  unlinkSync,
+  rmdirSync,
+} from "node:fs";
 import { resolve } from "node:path";
 import { tmpdir } from "node:os";
 import {
@@ -14,7 +27,15 @@ import {
   choosePlan,
   outputPath,
 } from "../skills/tracen-stage-film/scripts/plan.mjs";
-import { chunks, cardRuns, playlist, chapterMetadata } from "../skills/tracen-stage-film/scripts/encode.mjs";
+import { correlation, pcm16, probeFilter } from "../skills/tracen-stage-film/scripts/audit.mjs";
+import { acquireLock } from "../skills/tracen-stage-film/scripts/lock.mjs";
+import {
+  chunks,
+  cardRuns,
+  playlist,
+  chapterMetadata,
+  pipeFrames,
+} from "../skills/tracen-stage-film/scripts/encode.mjs";
 
 const cue = { id: "l1", type: "dialogue", speakerId: "buena_vista", subtitleZh: "你看。", subtitleJa: "見て。" };
 const script = {
@@ -212,4 +233,167 @@ it("retimes named chapters when trimming and uses full-episode cues for a reorde
   ]);
   expect(() => prepare(script, direction, root, { reel: true, to: "l1" })).toThrow(/试看片/);
   expect(() => prepare(script, { ...direction, chapters: direction.chapters.slice(1) }, root)).toThrow(/章节/);
+});
+
+const scripts = resolve(root, "skills/tracen-stage-film/scripts");
+function sandbox({ onTestFinished }) {
+  const path = mkdtempSync(resolve(tmpdir(), "stage-film-"));
+  onTestFinished(() => rmSync(path, { recursive: true, force: true }));
+  return path;
+}
+
+it("works as a standalone copy with an explicit Stage root and reports a missing repository", (ctx) => {
+  const cwd = sandbox(ctx);
+  cpSync(scripts, resolve(cwd, "copy"), { recursive: true });
+  const run = (envRoot, args) =>
+    spawnSync(process.execPath, args, {
+      cwd,
+      encoding: "utf8",
+      env: { ...process.env, TRACEN_STAGE_ROOT: envRoot },
+    });
+  expect(run("", ["copy/render.mjs", "--help"]).stdout).toContain("TRACEN_STAGE_ROOT");
+  const absent = run(cwd, ["copy/render.mjs", "--script", "absent.json"]);
+  expect(absent.status).toBe(1);
+  expect(absent.stderr).toMatch(/找不到 Stage 仓库.*TRACEN_STAGE_ROOT/);
+  const copied = run(root, [
+    "--input-type=module",
+    "-e",
+    `
+    import { stageModule } from "./copy/stage.mjs";
+    import { outputPath } from "./copy/plan.mjs";
+    import "./copy/audit.mjs";
+    if (!stageModule("playwright").chromium) throw Error("missing browser");
+    console.log(outputPath("film_script.json","Film"));
+  `,
+  ]);
+  expect(copied.status, copied.stderr).toBe(0);
+  expect(copied.stdout.trim()).toBe(resolve(root, "outputs/film_4k60.mp4"));
+});
+
+function directed(settings, sc = {}, options = {}) {
+  return prepare(
+    script,
+    { ...plan, ...options, scenes: { deck: { set: "rail", ...sc } }, cues: { l1: settings } },
+    root,
+    { to: "l1" },
+  );
+}
+it("resolves TV cast aliases and validates a running clip on a powered screen", () => {
+  const replay = { sets: { tv: { layers: ["wall"], effects: ["replay"] } } };
+  const scene = { set: "tv" };
+  const stage = directed({ replayActor: "narita_brian" }, scene, replay);
+  expect(stage.rows[0].cue.replayActor).toBe("narita-brian-uniform");
+  expect(stage.pictures["narita-brian-uniform/run"]).toBeTruthy();
+  const role = directed({ replayActor: "guest", cast: { guest: "narita-brian-race-outfit" } }, scene, replay);
+  expect(role.rows[0].cue.replayActor).toBe("narita-brian-race-outfit");
+  expect(() => directed({ replayActor: "Trainer" }, scene, replay)).toThrow(/l1.*回放角色缺少奔跑图集/);
+  expect(() => directed({}, scene, replay)).toThrow(/l1.*replayActor/);
+  expect(() => directed({ powerOff: true }, scene, replay)).not.toThrow();
+});
+it("rejects invalid per-actor data before drawing and preserves partial direction arrays", () => {
+  for (const invalid of [
+    { facing: "left" },
+    { facing: ["front"] },
+    { facing: ["up", "left", "right"] },
+    { pose: "read" },
+    { pose: ["run"] },
+    { pose: ["sleep"] },
+    { pose: ["invalid"] },
+    { pose: [null, "tail_sway"] },
+    { item: "ice" },
+    { holder: 0 },
+    { item: "can", holder: -1 },
+    { item: "can", holder: 2 },
+    { item: "can", holder: "1" },
+    { actors: ["Trainer"] },
+    { actors: [] },
+  ])
+    expect(() => directed(invalid), JSON.stringify(invalid)).toThrow(/l1/);
+  const result = directed({ facing: [null, "left"], pose: ["tail_sway"], item: "cake", holder: 1 });
+  expect(result.pictures["buena-vista-uniform/tail_sway"]).toBeTruthy();
+});
+
+it("reclaims a dead legacy PID only, and never unlocks an active renderer", (ctx) => {
+  const work = sandbox(ctx);
+  const lock = resolve(work, "render.lock");
+  writeFileSync(lock, String(process.pid));
+  expect(() => acquireLock(work)).toThrow(/已锁定/);
+  writeFileSync(lock, "bad pid");
+  expect(() => acquireLock(work)).toThrow(/无法识别/);
+  const dead = spawnSync(process.execPath, ["-e", "process.exit(0)"]);
+  writeFileSync(lock, String(dead.pid));
+  const release = acquireLock(work);
+  expect(() => acquireLock(work)).toThrow(/已锁定/);
+  release();
+  expect(existsSync(lock)).toBe(false);
+});
+
+for (const signal of ["SIGINT", "SIGTERM", "SIGKILL"]) {
+  it.skipIf(process.platform === "win32")("recovers after " + signal, async (ctx) => {
+    const work = sandbox(ctx);
+    const lock = resolve(work, "render.lock");
+    const child = spawn(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        `
+      import {withRenderLock} from ${JSON.stringify(pathToFileURL(resolve(scripts, "lock.mjs")).href)};
+      await withRenderLock(process.cwd(), signal=>new Promise(done=>{
+        const timer=setInterval(()=>{},1000);
+        signal.addEventListener("abort",()=>{clearInterval(timer);done()},{once:true});
+        console.log("ready");
+      })).catch(()=>{process.exitCode ||= 1;});
+    `,
+      ],
+      { cwd: work },
+    );
+    const exited = once(child, "close");
+    try {
+      const ready = await Promise.race([once(child.stdout, "data"), exited]);
+      expect(String(ready[0]).trim()).toBe("ready");
+      expect(() => acquireLock(work)).toThrow(/已锁定/);
+      child.kill(signal);
+      const [code, reason] = await exited;
+      if (signal === "SIGKILL") expect(reason).toBe(signal);
+      else {
+        expect(code).toBe(signal === "SIGINT" ? 130 : 143);
+        expect(existsSync(lock)).toBe(false);
+      }
+      const release = acquireLock(work);
+      release();
+      expect(existsSync(lock)).toBe(false);
+    } finally {
+      if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
+    }
+  });
+}
+it("handles a missing encoder and a child closing a blocked input pipe", async (ctx) => {
+  const work = sandbox(ctx);
+  const absent = spawn(resolve(work, "missing-encoder"), []);
+  await expect(pipeFrames(absent, [Buffer.from("frame")], "test")).rejects.toMatchObject({ code: "ENOENT" });
+  const quit = spawn(process.execPath, ["-e", "process.exit(9)"]);
+  await expect(pipeFrames(quit, [Buffer.alloc(2 * 1024 * 1024)], "test")).rejects.toThrow(/FFmpeg/);
+});
+
+it("reads unaligned PCM without changing samples and reports flat inputs as a failed match", () => {
+  const bytes = new Uint8Array([0, 0x34, 0x12, 0xfe, 0xff]);
+  expect([...pcm16(bytes.subarray(1))]).toEqual([0x1234, -2]);
+  expect(() => pcm16(bytes)).toThrow(/不完整/);
+  expect(correlation([2, 2], [1, 2])).toBe(0);
+  expect(correlation([1, 2], [2, 2])).toBe(0);
+  expect(correlation([1, 2], [2, 4])).toBeCloseTo(1);
+});
+it("moves long, lazy frame lookup filters out of the FFmpeg argument list", (ctx) => {
+  const dir = sandbox(ctx);
+  const [flag, path] = probeFilter(
+    Array.from({ length: 7000 }, (_, i) => i * 100),
+    dir,
+  );
+  expect(flag).toBe("-/filter:v");
+  const filter = readFileSync(path, "utf8");
+  expect(filter.length).toBeGreaterThan(128 * 1024);
+  expect(filter).toContain("if(lt(n,350000),");
+  expect(filter).toContain("eq(n,699900)");
+  expect(probeFilter([0, 2], dir)[0]).toBe("-vf");
 });

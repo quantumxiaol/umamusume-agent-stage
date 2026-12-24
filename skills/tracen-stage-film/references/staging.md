@@ -40,8 +40,9 @@
 ## 多场景、演员和章节
 
 - 每个场景可给 `cast` 和 `cue`。全篇 `cast`、场景 `cast`、单句 `cue.cast` 后者优先。运动服等附加像素服装通过 `wardrobe` 按演员 ID 指定，可选 `gingham`、`track`、`violet`、`yukata`，为本片的像素体型绘制，换人后须重新检查。标准校服和决胜服用原图集。
-- `offstage` 在顶层列出画外角色 ID。若台词类型为 dialogue，这些人会以麦克风图标和原始署名出现。真正的旁白仍居中显示。可在场景或单句的 `actors` 里明确保留旁白时的在场人物。
-- `cue.facing` 按演员顺序给出 `up`、`down`、`left` 或 `right`。`seated` 安排长椅坐姿，`pose` 按顺序给定正面动作，如 `["read"]`。`item` 可选 `four`、`three`、`sundae`、`lipstick`、`cake`、`can`，`holder` 为从零计数的持物者下标。发言人原有的 jump、tilt、nod 会按原动作时间播放。
+- `offstage` 在顶层列出画外角色 ID。若台词类型为 dialogue，这些人会以麦克风图标和原始署名出现。台上发言的角色必须出现在 `actors` 里。真正的旁白仍居中显示。可在场景或单句的 `actors` 里明确保留旁白时的在场人物。
+- `cue.facing` 和 `cue.pose` 都使用数组，按在场演员顺序填写。单人也要使用数组，比如 `["left"]`。可省略末尾位置，或用 `null` 保留默认值。朝向可选 `up`、`down`、`left` 或 `right`。`seated` 安排长椅坐姿。`pose` 可用角色已有的单列正面动作，如 `["read"]` 或 `[null, "tail_sway"]`。奔跑使用 `run`，半身睡眠图集 `sleep` 不能用作独立姿势。
+- `item` 可选 `four`、`three`、`sundae`、`lipstick`、`cake`、`can`，`holder` 为从零计数的持物者下标。发言人原有的 jump、tilt、nod 会按原动作时间播放。
 - `cue.run` 由近及远为每个演员指定一对起止横坐标。例如 `[[155,260],[245,228]]` 表示前景选手反超。只给含奔跑图集的演员使用。布景包含 `track` 时，跑道、护栏和远看台会分层横移。`finish: true` 加入冲线标志。不同句之间手动衔接起点与终点。
 - `chapters` 是按顺序给定的 `{"startLineId":"line01","title":"第一章"}` 数组，从第一句开始。章名写入 MP4 元数据，画面中不会出现。片段会重算章节时间。
 - `reel` 是试看片的有序台词范围，如 `[["line01","line01"],["line03","line04"]]`。每段包含两端，不能重叠，可重排。配置后加 `--reel` 即可生成独立试看片，不能同时指定 `--from` 或 `--to`。

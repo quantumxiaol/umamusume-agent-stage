@@ -1,10 +1,10 @@
 import { readdirSync, readFileSync, existsSync, openSync, writeSync, closeSync, realpathSync } from "node:fs";
 import { resolve, dirname, basename, extname, sep } from "node:path";
-import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
-import { cuts } from "../../../src/art/sprites.ts";
+import { root, stageModule } from "./stage.mjs";
 
-export const root = fileURLToPath(new URL("../../../", import.meta.url));
+export { root };
+const { cuts } = stageModule("./src/art/sprites.ts");
 export const json = (file) => JSON.parse(readFileSync(file, "utf8"));
 export const FPS = 60,
   RATE = 48000,
@@ -100,6 +100,39 @@ function dataUrl(file) {
   return "data:image/" + mime + ";base64," + readFileSync(file).toString("base64");
 }
 
+function validateDirection(id, cue, bundles, pictures) {
+  // Short lists apply to the first actors. A null slot leaves that actor at its default.
+  for (const field of ["facing", "pose"]) {
+    const list = cue[field];
+    if (list === undefined) continue;
+    check(
+      Array.isArray(list) && list.length <= bundles.length,
+      id + " " + field + " 必须按演员顺序填写数组，长度不能超过在场人数",
+    );
+    list.forEach((value, i) => {
+      if (value === null) return;
+      const location = id + " " + field + "[" + i + "]";
+      if (field === "facing") check(["down", "left", "right", "up"].includes(value), location + " 朝向无效");
+      else {
+        const spec = nonempty(value) && Object.hasOwn(specs, value) && specs[value];
+        check(
+          spec && value !== "sleep" && spec.directions.length === 1 && spec.directions[0] === "down",
+          location + " 需要单列正面动作，奔跑请使用 run",
+        );
+        check(pictures[bundles[i] + "/" + value], location + " 缺少动作图集 " + bundles[i] + "/" + value);
+      }
+    });
+  }
+  if (cue.item !== undefined || cue.holder !== undefined) {
+    check(["four", "three", "sundae", "lipstick", "cake", "can"].includes(cue.item), id + " item 手持道具无效");
+    const holder = cue.holder === undefined ? 0 : cue.holder;
+    check(
+      Number.isInteger(holder) && holder >= 0 && holder < bundles.length,
+      id + " holder 必须是从 0 开始的在场演员下标",
+    );
+  }
+}
+
 export function prepare(script, plan, base, { from, to, reel } = {}) {
   const lines = flatten(script);
   if (plan.projectId) check(plan.projectId === script.projectId, "剧本与演出方案的 projectId 不一致");
@@ -170,20 +203,7 @@ export function prepare(script, plan, base, { from, to, reel } = {}) {
     const file = resolve(root, "content/characters", bundle, "atlas.png");
     check(existsSync(file), lineId + " 找不到 " + id + " 的图集，请在 cast 指定外观");
     pictures["actor/" + bundle] ??= dataUrl(file);
-    for (const motion of [
-      "talk",
-      "blink",
-      "ear_twitch",
-      "sit",
-      "happy",
-      "sad",
-      "angry",
-      "surprised",
-      "read",
-      "eat",
-      "run",
-      "sleep",
-    ]) {
+    for (const motion of Object.keys(specs)) {
       const clip = resolve(root, "src/art/motions", bundle, motion + ".png");
       if (existsSync(clip)) pictures[bundle + "/" + motion] ??= dataUrl(clip);
     }
@@ -244,8 +264,13 @@ export function prepare(script, plan, base, { from, to, reel } = {}) {
       }
       backdrop = locations.get(file);
     }
-    if (cue.replayActor) actor(cue.replayActor, l.id, {});
     const outfits = { ...plan.cast, ...sc.cast, ...cue.cast };
+    if (cue.replayActor !== undefined) {
+      cue.replayActor = actor(cue.replayActor, l.id, outfits);
+      check(pictures[cue.replayActor + "/run"], l.id + " 回放角色缺少奔跑图集 " + cue.replayActor);
+    } else if (sets[set]?.effects?.includes("replay") && !cue.powerOff) {
+      throw Error(l.id + " 电视回放缺少 replayActor。要关闭电视请设置 powerOff");
+    }
     const offstage =
       l.type === "dialogue" && l.showSpeaker !== false && (plan.offstage ?? []).includes(l.speakerId);
     const narration = l.type === "narration" || ["voice-over", "narrator"].includes(slug(l.speakerId ?? ""));
@@ -262,9 +287,14 @@ export function prepare(script, plan, base, { from, to, reel } = {}) {
         slug(id) !== "voice-over" &&
         slug(id) !== "narrator",
     );
-    if (!ids.length && speaker) ids.push(l.speakerId);
+    if (!ids.length && speaker && !cue.actors && !sc.actors) ids.push(l.speakerId);
     check(ids.length <= 5 && new Set(ids).size === ids.length, l.id + " 请在场景 actors 指定最多五位不同的演员");
+    check(
+      !visible || ids.includes(l.speakerId),
+      l.id + " 发言人 " + l.speakerId + " 未列入 actors。画外角色请在 offstage 指定",
+    );
     const bundles = ids.map((id) => actor(id, l.id, outfits));
+    validateDirection(l.id, cue, bundles, pictures);
     const garment = (id) => cue.wardrobe?.[id] ?? sc.wardrobe?.[id] ?? null;
     for (const id of [...ids, l.speakerId])
       check(
@@ -273,7 +303,9 @@ export function prepare(script, plan, base, { from, to, reel } = {}) {
       );
     if (cue.run) {
       check(
-        cue.run.length === ids.length &&
+        Array.isArray(cue.run) &&
+          ids.length > 0 &&
+          cue.run.length === ids.length &&
           cue.run.every(
             (pair) =>
               Array.isArray(pair) &&

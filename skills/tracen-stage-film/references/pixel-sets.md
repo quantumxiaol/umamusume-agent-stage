@@ -60,7 +60,7 @@
 | 环境动态 | `snowfall windowSnow lightsOn sparks waters petals cheers fireworks` |
 | 剧情动态 | `jet paperPlane replay raffle` |
 
-机场用 `jet`，在起飞台词加 `takeoff: true`。烟花可用 `burst: true` 把爆发时间对准一句开头。纸飞机和抽奖分别用 `paper: true`、`roll: true`。电视回放用 `replayActor` 指定有奔跑动作的图集名，`powerOff: true` 关闭屏幕。
+机场用 `jet`，在起飞台词加 `takeoff: true`。烟花可用 `burst: true` 把爆发时间对准一句开头。纸飞机和抽奖分别用 `paper: true`、`roll: true`。布景启用 `replay` 时，在 `cue.replayActor` 里指定演员 ID、`cast` 别名或图集目录名。比如 `narita_brian` 默认取校服，`narita-brian-race-outfit` 取决胜服。角色需要有奔跑动作。关屏时设置 `powerOff: true`，此时可省略演员。
 
 ## 增加新的绘图能力
 

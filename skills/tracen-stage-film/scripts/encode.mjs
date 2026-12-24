@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from "node:child_process";
-import { once } from "node:events";
+import { pipeline } from "node:stream/promises";
 import { resolve } from "node:path";
 import { writeFileSync, renameSync, existsSync } from "node:fs";
 import { FPS, STEP, RATE, check } from "./plan.mjs";
@@ -119,7 +119,31 @@ export function chunks(lines, seconds = 30) {
   }
   return out;
 }
-export async function encode(page, dir, seg, name, encoder) {
+// pipeline listens for errors and premature close during backpressure.
+// Observe the child immediately, even while Chromium is producing a batch.
+export async function pipeFrames(proc, batches, label, signal) {
+  let launchError;
+  proc.once("error", (error) => {
+    launchError = error;
+  });
+  const closed = new Promise((resolve) => proc.once("close", (code, reason) => resolve({ code, reason })));
+  try {
+    await pipeline(batches, proc.stdin, { signal });
+    const { code, reason } = await closed;
+    if (launchError) throw launchError;
+    check(code === 0, "FFmpeg 编码失败 " + label + "，退出码 " + (reason ?? code));
+  } catch (error) {
+    if (proc.exitCode === null && proc.signalCode === null) proc.kill();
+    const { code, reason } = await closed;
+    signal?.throwIfAborted();
+    if (launchError) throw launchError;
+    if (error.code === "ERR_STREAM_PREMATURE_CLOSE" || error.code === "EPIPE")
+      throw new Error("FFmpeg 提前退出 " + label + " (" + (reason ?? code) + ")", { cause: error });
+    throw error;
+  }
+}
+export async function encode(page, dir, seg, name, encoder, signal) {
+  signal?.throwIfAborted();
   const { first, start, frames } = seg;
   const movie = resolve(dir, name);
   if (existsSync(movie)) {
@@ -187,33 +211,23 @@ export async function encode(page, dir, seg, name, encoder) {
     "60000",
     temp,
   ];
-  const proc = spawn("ffmpeg", args, { cwd: dir, stdio: ["pipe", "ignore", "inherit"] });
-  const closed = once(proc, "close");
-  let failure;
-  proc.stdin.on("error", (e) => {
-    failure = e;
-  });
-  try {
+  async function* batches() {
     for (let pos = 0; pos < frames; pos += 12) {
+      signal?.throwIfAborted();
       const count = Math.min(12, frames - pos);
       const images = await page.evaluate((params) => renderBatch(params), {
         index: first,
         start: start + pos,
         count,
       });
-      if (failure) throw failure;
-      const data = Buffer.concat(images.map((s) => Buffer.from(s, "base64")));
-      if (!proc.stdin.write(data)) await once(proc.stdin, "drain");
+      yield Buffer.concat(images.map((s) => Buffer.from(s, "base64")));
     }
-    proc.stdin.end();
-    const [status] = await closed;
-    check(status === 0, "FFmpeg 编码失败 " + name + "，退出码 " + status);
-    verify(resolve(dir, temp), frames);
-    renameSync(resolve(dir, temp), movie);
-    return "完成";
-  } finally {
-    if (proc.exitCode === null && proc.signalCode === null) proc.kill();
   }
+  const proc = spawn("ffmpeg", args, { cwd: dir, stdio: ["pipe", "ignore", "inherit"], signal });
+  await pipeFrames(proc, batches(), name, signal);
+  verify(resolve(dir, temp), frames);
+  renameSync(resolve(dir, temp), movie);
+  return "完成";
 }
 
 export function chapterMetadata(chapters, frames) {
