@@ -1,0 +1,4 @@
+interface:
+  display_name: "特雷森像素剧场"
+  short_description: "绘制像素场景、编排双语配音剧情，导出无播放控件的 4K60 影片"
+  default_prompt: "用 $tracen-stage-film 为这份剧本绘制像素布景，使用现有配音和双语字幕，在 Stage 的 outputs 目录导出 4K60 视频。"

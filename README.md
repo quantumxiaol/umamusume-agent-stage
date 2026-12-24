@@ -37,6 +37,17 @@ pnpm dev
 
 主动发送对白会使用 Agent 的模型额度。日常行走、同学间的自主社交和日程都在本机运行。服务离线时仍可继续游戏。详见[接入、限流和隐私说明](docs/agent-integration.md)。
 
+### 导出配音剧情视频
+
+本地工具 [tracen-stage-film](skills/tracen-stage-film/SKILL.md) 可把 `umamusume-anime` 的剧本 JSON 和已有配音导出为 4K60 MP4。成片保留像素角色、头像、姓名和中日双语对白，隐藏播放器控件。需要本机 FFmpeg、ffprobe 和 Playwright Chromium。视频、音频和中间文件默认留在 Stage 根目录的 `outputs/`，不会随游戏加载。
+
+```sh
+node skills/tracen-stage-film/scripts/render.mjs \
+  --script ../umamusume-anime/draft/example/script.json
+```
+
+剧本、配音及自制素材放在本地 `draft/`，演出方案放在 Stage 的 `draft/films/plans/`。渲染器按 `projectId` 匹配其中的 `*.stage.json`。加 `--preview` 可先看分镜，加 `--reel` 可生成方案中编排的试看片。制作其他章节时，可以[绘制新像素场景](skills/tracen-stage-film/references/pixel-sets.md)，再用 `--stage 文件.stage.json` 指定[人物动作和章节](skills/tracen-stage-film/references/staging.md)。从任何目录调用，默认输出位置都在 Stage 的 `outputs/`。
+
 ## 第一天
 
 1. 点击头顶有对话气泡的同学，自动走近后交谈。每天初次交谈增加好感，还能送一枝粉玫瑰。

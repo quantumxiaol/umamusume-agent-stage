@@ -15,7 +15,16 @@ __pycache__/
 .env.*
 !.env.example
 
+# Local film scripts, direction, voice assets and rendered output
 draft/
+/outputs/
+*.stage.json
+script.json
+*_script.json
+*_audio/
+*.[mM][pP]4
+*.[mM][pP]4.work/
+*.[mM][pP]4.preview/
 
 .pytest_cache/
 .ruff_cache/
